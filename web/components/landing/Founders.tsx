@@ -41,8 +41,8 @@ export default function Founders() {
       <div className="wrap body">
         <h2 className="disp">{t(<>The first ten.<br /><span className="lime">{filled.length ? `${filled.length} of ${slots} taken.` : "Slot 01 is open."}</span></>, <>最初的十个。<br /><span className="lime">{filled.length ? `已有 ${filled.length} / ${slots} 个。` : "01 号位仍空着。"}</span></>)}</h2>
         <p className="lead">{t(
-          "The first ten Fusebox wallets owned by someone outside the team, each read straight from X Layer. Founding testers keep their slot on this wall, and circuit #15 writes them a thank-you on-chain through TapeSend.",
-          "由团队以外的人拥有的前十个 Fusebox 钱包，每一个都直接读取自 X Layer。创始测试者会永久留在这面墙上，电路 #15 还会通过 TapeSend 在链上给他们写一封感谢信。",
+          "The first ten Fusebox wallets owned by someone outside the team, each read straight from X Layer. Founding testers keep their slot on this wall: set up a wallet in three taps and yours appears here.",
+          "由团队以外的人拥有的前十个 Fusebox 钱包，每一个都直接读取自 X Layer。创始测试者会永久留在这面墙上：三步搭建一个钱包，你的名字就会出现在这里。",
         )}</p>
         <div className="fw-grid" aria-busy={list === null}>
           {Array.from({ length: slots }, (_, i) => {

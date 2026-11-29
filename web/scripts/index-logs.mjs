@@ -36,9 +36,13 @@ const known = new Set([...CORE, dep.atlas.toLowerCase(), ...(idx.wallets ?? [])]
 const head = parseInt(await rpc(RPCS[1][0], "eth_blockNumber", []).catch(() => rpc(RPCS[2][0], "eth_blockNumber", [])), 16);
 const blocks = new Set(idx.blocks);
 let from = idx.scannedTo + 1, calls = 0;
+// a deploy must never wait on a long gap: stop after the budget and keep what was scanned (the app reads the rest live)
+const BUDGET = Number(process.env.INDEX_BUDGET_MS || 240_000), started = Date.now();
+let outOfTime = false;
 for (const [url, step, conc] of RPCS) {
   try {
     while (from <= head) {
+      if (Date.now() - started > BUDGET) { outOfTime = true; break; }
       const jobs = [];
       for (let k = 0; k < conc && from <= head; k++, from += step) {
         const a = from, b = Math.min(head, from + step - 1);
@@ -58,4 +62,4 @@ for (const [url, step, conc] of RPCS) {
 idx.blocks = [...blocks].sort((a, b) => a - b);
 idx.wallets = [...known].filter((a) => !CORE.includes(a));
 writeFileSync(idxUrl, JSON.stringify(idx, null, 1) + "\n");
-console.log(`index: scanned to ${idx.scannedTo} (head ${head}) in ${calls} calls · ${idx.blocks.length} blocks with Fusebox events · ${idx.wallets.length} wallets`);
+console.log(`index: scanned to ${idx.scannedTo} (head ${head})${outOfTime ? " · out of time, the rest is read live" : ""} in ${calls} calls · ${idx.blocks.length} blocks with Fusebox events · ${idx.wallets.length} wallets`);
