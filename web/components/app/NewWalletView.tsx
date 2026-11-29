@@ -4,7 +4,7 @@ import { alertsLink } from "@/lib/alerts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { powerOn, useSwapIn } from "@/lib/motion";
 import GuardrailsCard from "./GuardrailsCard";
-import { decodeEventLog, domainSeparator, isAddress, parseSignature, parseUnits, getAddress, toHex, type Address, type Hex } from "viem";
+import { decodeEventLog, domainSeparator, isAddress, parseSignature, parseUnits, getAddress, toHex, type Address, type Hex , type Hash } from "viem";
 import { fuseboxFactoryAbi, fuseboxSetupAbi, fuseboxWalletAbi, fuseRegistryAbi } from "@/lib/abi";
 import { CURRENT, DEP, pub } from "@/lib/client-chain";
 import { useTxQueue, type TxStep } from "@/lib/useTxQueue";
@@ -87,7 +87,7 @@ const FUSES = [
 ] as const;
 type Key = (typeof FUSES)[number]["key"];
 interface Permit { value: bigint; deadline: bigint; v: number; r: Hex; s: Hex }
-interface Ctx { wallet?: Address; block?: number; permit?: Permit }
+interface Ctx { wallet?: Address; tx?: Hash; block?: number; permit?: Permit }
 const NO_PERMIT: Permit = { value: 0n, deadline: 0n, v: 0, r: `0x${"0".repeat(64)}`, s: `0x${"0".repeat(64)}` };
 const PERMIT_TYPES = { Permit: [{ name: "owner", type: "address" }, { name: "spender", type: "address" }, { name: "value", type: "uint256" }, { name: "nonce", type: "uint256" }, { name: "deadline", type: "uint256" }] } as const;
 const clamp = (v: string) => Math.max(0, Math.min(254, Math.floor(Number(v) || 0)));
@@ -134,7 +134,7 @@ export default function NewWalletView() {
   const [quick, setQuick] = useState(true);
   const [starterId, setStarterId] = useState("invoice");
   const [payees, setPayees] = useState<string[]>([""]);
-  const [deposit, setDeposit] = useState("0.1"); const [float, setFloat] = useState("0");
+  const [deposit, setDeposit] = useState("0.05"); const [float, setFloat] = useState("0");
   // an agent with no OKB can't send its payments: the wizard can hand it some gas
   const [gas, setGas] = useState("0.0005");
   const [genKey, setGenKey] = useState<AgentKey | null>(null); const [keepKey, setKeepKey] = useState(true);
@@ -247,7 +247,7 @@ export default function NewWalletView() {
           }, c.permit ?? NO_PERMIT],
         }),
         after: (r, c) => {
-          for (const l of r.logs) { try { const ev = decodeEventLog({ abi: fuseboxSetupAbi, data: l.data, topics: l.topics }); if (ev.eventName === "WalletSetUp") c.wallet = ev.args.wallet; } catch {} }
+          for (const l of r.logs) { try { const ev = decodeEventLog({ abi: fuseboxSetupAbi, data: l.data, topics: l.topics }); if (ev.eventName === "WalletSetUp") { c.wallet = ev.args.wallet; c.tx = r.transactionHash; } } catch {} }
           c.block = Number(r.blockNumber); remember(c);
         },
       },
@@ -263,7 +263,7 @@ export default function NewWalletView() {
         id: "create", label: tr("Create your Fusebox wallet", "创建你的 Fusebox 钱包"), detail: tr(`owner ${short(account!)} · agent ${short(agent.trim())}`, `所有者 ${short(account!)} · 智能体 ${short(agent.trim())}`),
         run: () => write({ address: CURRENT.factory, abi: fuseboxFactoryAbi, functionName: "createWallet", args: [account!, [getAddress(agent.trim().toLowerCase())], toHex(crypto.getRandomValues(new Uint8Array(32)))] }),
         after: (r, c) => {
-          for (const l of r.logs) { try { const ev = decodeEventLog({ abi: fuseboxFactoryAbi, data: l.data, topics: l.topics }); if (ev.eventName === "WalletCreated") c.wallet = ev.args.wallet; } catch {} }
+          for (const l of r.logs) { try { const ev = decodeEventLog({ abi: fuseboxFactoryAbi, data: l.data, topics: l.topics }); if (ev.eventName === "WalletCreated") { c.wallet = ev.args.wallet; c.tx = r.transactionHash; } } catch {} }
           c.block = Number(r.blockNumber); remember(c);
         },
       },
@@ -288,8 +288,13 @@ export default function NewWalletView() {
   };
   const plan = (): TxStep<Ctx>[] => (CURRENT.setup ? planFast(CURRENT.setup) : planClassic());
 
-  const launch = async () => { setMade(null); const ok = await q.start(plan(), {}); if (ok) setMade({ ...(q.ctx() ?? {}) }); };
-  const retry = async () => { const ok = await q.retry(); if (ok) setMade({ ...(q.ctx() ?? {}) }); };
+  // tell Fusebox at once (alerts, sweeps, the Founding Wallets wall); the server checks the factory made it
+  const register = (c: Ctx | undefined) => {
+    if (!c?.wallet) return;
+    fetch("/api/wallets/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: c.wallet, tx: c.tx }) }).catch(() => {});
+  };
+  const launch = async () => { setMade(null); const ok = await q.start(plan(), {}); if (ok) { const c = q.ctx(); setMade({ ...(c ?? {}) }); register(c); } };
+  const retry = async () => { const ok = await q.retry(); if (ok) { const c = q.ctx(); setMade({ ...(c ?? {}) }); register(c); } };
   const failed = q.steps.some((s) => s.state === "error");
   // when the last step lands, bring the "It's live" card into view (on phones it sits under the step list)
   // the key made here belongs to the new wallet now: keep it for the assistant (or not), and drop the pending copy

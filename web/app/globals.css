@@ -669,3 +669,30 @@ details.fx-zip > summary { background-image: linear-gradient(var(--lime), var(--
 /* docs FAQ: the + turns into × */
 .top .tcol { white-space: nowrap; }
 @media (min-width: 761px) { .top.cols { grid-template-columns: repeat(6, minmax(0, 1fr)); } } /* equal columns: one-line info may run into the empty column beside it */
+
+/* ---------- [10] Founding wallets (components/landing/Founders) ---------- */
+.founders-sec { position: relative; z-index: 4; background: var(--bg); border-top: 1px solid var(--hair2); }
+.founders-sec .sh { border-bottom: 1px solid var(--hair2); padding-bottom: 22px; }
+.founders-sec .body { display: grid; grid-template-columns: repeat(6, 1fr); padding-top: 72px; padding-bottom: 110px; }
+.founders-sec h2 { grid-column: 1 / 5; font-size: clamp(44px, 6vw, 96px); }
+.founders-sec .lead { grid-column: 4 / 7; align-self: end; margin-top: 30px; max-width: 48ch; font-size: 17px; line-height: 1.6; color: var(--soft); padding-left: 14px; }
+.fw-grid { grid-column: 1 / 7; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 64px; }
+.fw-slot { display: flex; flex-direction: column; gap: 10px; min-height: 148px; padding: 18px 18px 16px; border: 1px dashed var(--hair3); color: var(--mute); text-decoration: none; transition: border-color 0.3s, background-color 0.3s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.fw-slot .n { font-size: 12px; letter-spacing: 0.12em; }
+.fw-slot b { font-family: var(--display); font-weight: 800; font-stretch: 104%; font-size: 26px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; color: var(--soft); margin-top: auto; overflow-wrap: anywhere; }
+.fw-slot .s { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.fw-slot.on { border: 1px solid var(--lime); background: rgba(187, 254, 47, 0.06); color: var(--soft); }
+.fw-slot.on .n { color: var(--lime); }
+.fw-slot.on b { color: var(--ink); }
+.fw-slot.on:hover { background: rgba(187, 254, 47, 0.12); transform: translateY(-3px); }
+.fw-slot.next { border-style: solid; border-color: var(--lime); color: var(--lime); }
+.fw-slot.next b { color: var(--lime); }
+.fw-slot.next:hover { background: var(--lime); color: var(--lime-ink); transform: translateY(-3px); }
+.fw-slot.next:hover b, .fw-slot.next:hover .n, .fw-slot.next:hover .s { color: var(--lime-ink); }
+@media (max-width: 760px) {
+  .founders-sec .body { display: block; padding-top: 44px; padding-bottom: 72px; }
+  .founders-sec .lead { padding-left: 0; margin-top: 22px; font-size: 16px; }
+  .fw-grid { grid-template-columns: 1fr 1fr; margin-top: 36px; }
+  .fw-slot { min-height: 118px; }
+  .fw-slot b { font-size: 22px; }
+}

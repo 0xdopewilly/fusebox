@@ -188,17 +188,17 @@ async function newWatchers(): Promise<number[]> {
 }
 
 /** Tell every /newwallets chat about a wallet a Fusebox factory just made, once. */
-export async function announceNewWallet(w: { wallet: Address; owner: Address; tx: Hash; version: string }): Promise<number> {
+export async function announceNewWallet(w: { wallet: Address; owner: Address; tx?: Hash; version: string }): Promise<number> {
   if (!TG_READY) return 0;
   const chats = await newWatchers();
   if (!chats.length) return 0;
-  if (!(await putOnce(`tg/newsent/${lc(w.wallet)}.json`, { tx: w.tx, at: Date.now() }))) return 0;
+  if (!(await putOnce(`tg/newsent/${lc(w.wallet)}.json`, { tx: w.tx ?? null, at: Date.now() }))) return 0;
   const team = lc(w.owner) === lc(DEPLOYMENT.owner);
   const text = [
     `🆕 <b>New Fusebox wallet</b> (${w.version})`,
     `<code>${short(w.wallet)}</code>, owned by <code>${short(w.owner)}</code>`,
     team ? `A Fusebox team wallet.` : `<b>A new owner.</b> Say hi: they just wired an agent through the fuses.`,
   ].join("\n");
-  const out = await Promise.all(chats.map((c) => say(c, text, [[{ text: "Open the wallet", url: `${APP}/app/w/${w.wallet}` }, { text: "Transaction", url: `${OKLINK}/tx/${w.tx}` }]])));
+  const out = await Promise.all(chats.map((c) => say(c, text, [[{ text: "Open the wallet", url: `${APP}/app/w/${w.wallet}` }, ...(w.tx ? [{ text: "Transaction", url: `${OKLINK}/tx/${w.tx}` }] : [])]])));
   return out.filter(Boolean).length;
 }

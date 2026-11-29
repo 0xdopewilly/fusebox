@@ -7,7 +7,7 @@ import index from "@/lib/deployments/mainnet-index.json";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-const LOOKBACK = 3600; // blocks (about an hour): the most one sweep reads back
+const MAX_SPAN = 18_000; // blocks per run (about five hours): a late run resumes where the last one stopped, never skips
 const STEP = 100; // the public RPCs' getLogs window
 const CREATED = parseAbiItem("event WalletCreated(address indexed wallet, address indexed owner, address indexed creator, address[] agents)");
 
@@ -32,10 +32,11 @@ export async function GET(req: Request) {
     const head = Number(await client.getBlockNumber());
     const st = await tsState.get();
     const known = new Set<string>((st?.wallets ?? [DEPLOYMENT.atlas, ...(IS_FORK ? [] : (index as { wallets?: string[] }).wallets ?? [])]).map((w) => w.toLowerCase()));
-    const from = Math.max((st?.block ?? head - 600) + 1, head - LOOKBACK);
+    const from = (st?.block ?? head - 600) + 1;
     if (from > head) return Response.json({ from, head, posted: 0 });
+    const to = Math.min(head, from + MAX_SPAN - 1);
     const factories = VERSIONS.map((v) => v.factory);
-    const logs = await logsOf([...factories, ...[...known].map((w) => getAddress(w))], from, head);
+    const logs = await logsOf([...factories, ...[...known].map((w) => getAddress(w))], from, to);
     const fresh: Address[] = [];
     const createdTopic = toEventSelector(CREATED);
     for (const l of logs) {
@@ -50,11 +51,13 @@ export async function GET(req: Request) {
     }
     const ds: Decision[] = logs.map((l) => decisionOf(l)).filter((d): d is Decision => !!d && known.has(d.wallet.toLowerCase()));
     // a wallet made inside this window may already have paid in it
-    if (fresh.length) for (const l of await logsOf(fresh, from, head)) { const d = decisionOf(l); if (d) ds.push(d); }
+    if (fresh.length) for (const l of await logsOf(fresh, from, to)) { const d = decisionOf(l); if (d) ds.push(d); }
     ds.sort((a, b) => a.block - b.block || a.logIndex - b.logIndex);
     const r = await postStops(ds);
-    await tsState.set(head, [...known]);
-    return Response.json({ wallets: known.size, newWallets: fresh.length, from, head, decisions: ds.length, ...r }, { headers: { "cache-control": "no-store" } });
+    // keep any wallet the setup wizard registered while this sweep ran (/api/wallets/register)
+    for (const w of (await tsState.get())?.wallets ?? []) known.add(w.toLowerCase());
+    await tsState.set(to, [...known]);
+    return Response.json({ wallets: known.size, newWallets: fresh.length, from, to, head, decisions: ds.length, ...r }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     console.error("tapesend sweep", (e as Error).message);
     return Response.json({ error: "Couldn't reach X Layer just now." }, { status: 503 });

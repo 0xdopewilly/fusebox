@@ -77,7 +77,7 @@ export default function Closing() {
     <section className="cta reg" ref={root}>
       <Reg />
       <div className="wrap">
-        <div className="m" style={{ marginBottom: 34 }}><span className="lime" data-scr>[10]</span> <span className="mute" data-scr>{t("Get started", "开始使用")}</span></div>
+        <div className="m" style={{ marginBottom: 34 }}><span className="lime" data-scr>[11]</span> <span className="mute" data-scr>{t("Get started", "开始使用")}</span></div>
         <h2 className="disp" aria-label={t("Wire it up", "立即接入")}><span className="txt" aria-hidden="true">{t("Wire it up", "立即接入")}</span><span className="dot" aria-hidden="true" /></h2>
         <div className="row2">
           <p>{t("Give your agent a wallet with fuses on X Layer, or tape out a fuse of your own and earn from every decision it makes.", "在 X Layer 上给你的智能体配一个带保险丝的钱包，或者流片一个你自己的保险丝，从它做出的每次决策中赚取收入。")}</p>

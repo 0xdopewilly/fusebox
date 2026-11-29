@@ -11,6 +11,7 @@ import Users from "@/components/landing/Users";
 import StudioPitch from "@/components/landing/StudioPitch";
 import Designers from "@/components/landing/Designers";
 import Builders from "@/components/landing/Builders";
+import Founders from "@/components/landing/Founders";
 import Closing from "@/components/landing/Closing";
 import { LangKeyed } from "@/lib/i18n";
 
@@ -32,6 +33,7 @@ export default function Home() {
         <StudioPitch />
         <Designers />
         <Builders />
+        <Founders />
         <Closing />
       </main>
       </LangKeyed>
