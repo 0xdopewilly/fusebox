@@ -18,8 +18,8 @@ import { LangSwitch, useLang } from "@/lib/i18n";
 const TABS = [["/app", "Start", "Start"], ["/app/try", "Try to scam it", "Try"], ["/app/studio", "Build a rule", "Build"], ["/app/market", "Fuse market", "Market"]] as const;
 const TABS_ZH: Record<string, [string, string]> = { "/app": ["开始", "开始"], "/app/try": ["试着骗它", "试骗"], "/app/studio": ["设计规则", "设计"], "/app/market": ["保险丝市场", "市场"] };
 /** everything else, one click away without crowding the bar */
-const MORE_ZH: Record<string, string> = { "/app/mine": "我的钱包", "/app/new": "创建钱包", "/app/assistant": "聊天付款", "/app/approve": "审批", "/app/designers": "出售保险丝", "/app/simulate": "线路模拟器", "/app/rob": "打劫智能体", "/app/x402": "按次付费（x402）", "/app/status": "运行状态" };
-const MORE = [["/app/mine", "My wallets"], ["/app/new", "Wire up a wallet"], ["/app/assistant", "Pay by chatting"], ["/app/approve", "Approvals"], ["/app/designers", "Sell a fuse"], ["/app/simulate", "Line simulator"], ["/app/rob", "Rob the agent"], ["/app/x402", "Pay per call (x402)"], ["/app/status", "Status"]] as const;
+const MORE_ZH: Record<string, string> = { "/app/explorer": "浏览器", "/app/mine": "我的钱包", "/app/new": "创建钱包", "/app/assistant": "聊天付款", "/app/approve": "审批", "/app/designers": "出售保险丝", "/app/simulate": "线路模拟器", "/app/rob": "打劫智能体", "/app/x402": "按次付费（x402）", "/app/status": "运行状态" };
+const MORE = [["/app/explorer", "Explorer"], ["/app/mine", "My wallets"], ["/app/new", "Wire up a wallet"], ["/app/assistant", "Pay by chatting"], ["/app/approve", "Approvals"], ["/app/designers", "Sell a fuse"], ["/app/simulate", "Line simulator"], ["/app/rob", "Rob the agent"], ["/app/x402", "Pay per call (x402)"], ["/app/status", "Status"]] as const;
 
 /** "More" powers on like a circuit (lib/motion): the wire draws, the panel unrolls, a scan sweeps, page names decode. */
 const moreParts = (d: HTMLDetailsElement) => { const menu = d.querySelector<HTMLElement>(".more-menu")!; return { menu, rows: menu.querySelectorAll(".mm-head, a"), labels: menu.querySelectorAll(".mm-t") }; };
@@ -50,9 +50,9 @@ export default function AppBar() {
     return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", close); };
   }, []);
   // phones show the page's name in the bar; the sections live in the dock at the bottom
-  const title = path === "/app" ? "Fusebox" : path?.startsWith("/app/w/") ? "Wallet" : path?.startsWith("/app/try") ? "Try to scam it" : path?.startsWith("/app/market") ? "Fuse market" : path?.startsWith("/app/fuse/") ? "Fuse" : path?.startsWith("/app/simulate") ? "Line simulator" : path?.startsWith("/app/rob") ? "Rob the agent" : path?.startsWith("/app/x402") ? "Pay per call" : path?.startsWith("/app/status") ? "Status" : path?.startsWith("/app/studio") ? "Fuse Studio"
+  const title = path === "/app" ? "Fusebox" : path?.startsWith("/app/w/") ? "Wallet" : path?.startsWith("/app/try") ? "Try to scam it" : path?.startsWith("/app/market") ? "Fuse market" : path?.startsWith("/app/fuse/") ? "Fuse" : path?.startsWith("/app/simulate") ? "Line simulator" : path?.startsWith("/app/rob") ? "Rob the agent" : path?.startsWith("/app/x402") ? "Pay per call" : path?.startsWith("/app/status") ? "Status" : path?.startsWith("/app/explorer") ? "Explorer" : path?.startsWith("/app/studio") ? "Fuse Studio"
     : path?.startsWith("/app/designers") ? "Sell a fuse" : path?.startsWith("/app/approve") ? "Approvals" : path?.startsWith("/app/new") ? "Wire up a wallet" : path?.startsWith("/app/mine") ? "My wallets" : "App";
-  const TITLE_ZH: Record<string, string> = { Wallet: "钱包", "Try to scam it": "试着骗它", "Fuse market": "保险丝市场", Fuse: "保险丝", "Line simulator": "线路模拟器", "Rob the agent": "打劫智能体", "Pay per call": "按次付费", "Sell a fuse": "出售保险丝", Approvals: "审批", "Wire up a wallet": "搭建钱包", "My wallets": "我的钱包", App: "应用", Status: "运行状态", Assistant: "助手", "Fuse Studio": "Fuse Studio", "Your first payment": "第一笔付款" };
+  const TITLE_ZH: Record<string, string> = { Wallet: "钱包", "Try to scam it": "试着骗它", "Fuse market": "保险丝市场", Fuse: "保险丝", "Line simulator": "线路模拟器", "Rob the agent": "打劫智能体", "Pay per call": "按次付费", "Sell a fuse": "出售保险丝", Approvals: "审批", "Wire up a wallet": "搭建钱包", "My wallets": "我的钱包", App: "应用", Status: "运行状态", Explorer: "浏览器", Assistant: "助手", "Fuse Studio": "Fuse Studio", "Your first payment": "第一笔付款" };
   const pageTitle = zh ? TITLE_ZH[title] ?? title : title;
   return (
     <header className={`appbar${chrome?.back ? " has-back" : ""}`}>

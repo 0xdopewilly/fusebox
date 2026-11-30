@@ -11,6 +11,7 @@ import ChainNetlist from "./ChainNetlist";
 import VerifyLinks from "./VerifyLinks";
 import ProofCert from "./ProofCert";
 import MarketInstall from "./MarketInstall";
+import RunCircuit from "./RunCircuit";
 import Loading from "./Loading";
 import { Responsive } from "./m/useMobile";
 import { FuseMobile, textZh } from "./m/MarketMobile";
@@ -100,7 +101,8 @@ export default function FuseView({ id }: { id: number }) {
           <VerifyLinks processor={f.processor} circuitId={f.circuitId} fuseId={f.fuseId} />
         </div>
       </section>
-      <div className="fv-back m"><Link className="lime" href="/app/market">{t("← Every fuse", "← 所有保险丝")}</Link>{f.onAtlas ? <> · <Link className="lime" href={ATLAS_PATH}>{t("Running on Atlas →", "在 Atlas 上运行 →")}</Link></> : null}</div>
+      <div id="run"><RunCircuit processor={f.processor} circuitId={f.circuitId} socket={f.socket} nIn={f.nIn} nState={f.nState} /></div>
+      <div className="fv-back m"><Link className="lime" href="/app/market">{t("← Every fuse", "← 所有保险丝")}</Link> · <Link className="lime" href="/app/explorer">{t("Every decision in the explorer →", "在浏览器中查看每一次决策 →")}</Link>{f.onAtlas ? <> · <Link className="lime" href={ATLAS_PATH}>{t("Running on Atlas →", "在 Atlas 上运行 →")}</Link></> : null}</div>
     </div>
   } />;
 }

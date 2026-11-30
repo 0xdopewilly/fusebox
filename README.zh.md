@@ -18,6 +18,7 @@ Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能�
 | | |
 |---|---|
 | **试着骗它**（无需钱包，资金不会移动） | https://fusebox-xlayer.vercel.app/app/try?lang=zh |
+| **查看每一次决策，并在 TapeOut 上重新运行**（Fusebox 浏览器） | https://fusebox-xlayer.vercel.app/app/explorer?lang=zh |
 | **观看演示**（2:30） | https://youtu.be/vcopkuNdhkc |
 | **打开链上版本**（DeWEB，由 TapeKit 提供） | https://15-2-272.tapekit.org/ |
 | **给你的智能体一个钱包**（三步） | https://fusebox-xlayer.vercel.app/app/new?lang=zh |
@@ -103,7 +104,7 @@ sequenceDiagram
 | [Two-Strike Breaker](https://fusebox-xlayer.vercel.app/app/fuse/8?lang=zh) | Breaker | #24 · 16 NAND + 2 LATCH | 第一次付给陌生地址被拒绝并记下，第二次让它熔断 |
 | [Lead Approver](https://fusebox-xlayer.vercel.app/app/fuse/9?lang=zh) | Two of Three | #25 · 43 NAND | 超过阈值时需要两人签名，且其中一人必须是 1 号席位 |
 
-**自己核验。**每个保险丝的页面都实时读取 X Layer：从 TapeOut 处理器读取网表（并与注册表上架时锁定的哈希比对）、门数、决策次数和收益，并附有 OKLink 上的[处理器](https://www.oklink.com/x-layer/evm/address/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355)和[电路 NFT 合集](https://www.oklink.com/x-layer/evm/token/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355)链接。在 [tapeout.net](https://tapeout.net) 上：切换到 X Layer，打开 Processors，再进入 OrderGuard 和对应的电路编号。
+**自己核验。**[Fusebox 浏览器](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh)列出了每个 Fusebox 钱包的每一次付款决策，无论放行还是拦截。每个钱包的 `Decision` 事件都按保险丝记录了钱包交给电路的确切输入比特和电路回答的比特，所以决策页面会把这些比特解码成具名字段，并在你的浏览器里对 TapeOut 的处理器重新运行每个保险丝：普通保险丝用 `eval`，有记忆的保险丝用 `step` 从每种锁存器状态运行，并显示记录的回答来自哪种状态。每个保险丝页面还有一个“在链上运行”面板：设置输入，询问真实的电路，或者实时运行它的完整真值表（最多 64 种情况），并附上对应的 `cast call`，方便在 Fusebox 之外复现。每个保险丝的页面都实时读取 X Layer：从 TapeOut 处理器读取网表（并与注册表上架时锁定的哈希比对）、门数、决策次数和收益，并附有 OKLink 上的[处理器](https://www.oklink.com/x-layer/evm/address/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355)和[电路 NFT 合集](https://www.oklink.com/x-layer/evm/token/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355)链接。在 [tapeout.net](https://tapeout.net) 上：切换到 X Layer，打开 Processors，再进入 OrderGuard 和对应的电路编号。
 
 ## 基于 TapeOut 构建
 

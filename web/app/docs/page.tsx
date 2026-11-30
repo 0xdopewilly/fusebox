@@ -800,6 +800,7 @@ await wallet.sendTransaction(…);`}</Code>
                 }
               />
               <p className="small"><T en="Remaining trust: TapeOut's factory owner can upgrade code (fails closed), USD₮0's issuer can freeze addresses, and the wallet owner is fully trusted." zh="仍需信任的部分：TapeOut 工厂合约的所有者可以升级代码（出错即拦截），USD₮0 的发行方可以冻结地址，钱包所有者则被完全信任。" /></p>
+              <p className="small"><T en={<>Every payment decision from every Fusebox wallet is on the <Link href="/app/explorer">explorer</Link>: the bits each circuit was given, what it answered, and a one-click re-run on TapeOut&apos;s processor. The same data is JSON at <code>/api/explorer</code>.</>} zh={<>每个 Fusebox 钱包的每一次付款决策都在<Link href="/app/explorer">浏览器</Link>里：每个电路收到的比特、它的回答，以及一键在 TapeOut 处理器上重新运行。同样的数据以 JSON 形式提供在 <code>/api/explorer</code>。</>} /></p>
               <p className="small"><T en={<>Live health of everything Fusebox depends on (X Layer&apos;s RPCs, TapeOut&apos;s processor trust, Atlas&apos;s fees, the AI agent, the x402 sellers, alerts) is on the <Link href="/app/status">status page</Link>, and as JSON at <code>/api/status</code>.</>} zh={<>Fusebox 所依赖的一切（X Layer 的 RPC、TapeOut 处理器的信任状态、Atlas 的费用、AI 智能体、x402 卖方、提醒）的实时健康状况，都在<Link href="/app/status">状态页</Link>上，也可以通过 <code>/api/status</code> 获取 JSON。</>} /></p>
             </section>
 

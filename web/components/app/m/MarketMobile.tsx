@@ -12,6 +12,7 @@ import { useLang } from "@/lib/i18n";
 import type { useMarket } from "@/lib/useMarket";
 import Netlist from "@/components/landing/Netlist";
 import ChainNetlist from "../ChainNetlist";
+import RunCircuit from "../RunCircuit";
 import MarketInstall from "../MarketInstall";
 import { Glyph, type GlyphName } from "../Pixel";
 import { PageChrome } from "./chrome";
@@ -145,8 +146,10 @@ export function FuseMobile({ data, f }: { data: Market; f: Fuse }) {
       <MStats items={[[t("Gates", "门"), f.gates, f.nState ? t(`+${f.nState} latch`, `+${f.nState} 锁存器`) : undefined], [t("Inputs", "输入"), f.nIn], [t("Listed", "上架"), f.listedAt ? new Date(f.listedAt * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "—"]]} />
       {meta?.rule && <div className="mcard" style={{ padding: 12 }}><div className="m mute">{t("Rule", "规则")}</div><code className="m" style={{ display: "block", marginTop: 8, color: "var(--ink)", textTransform: "none", letterSpacing: 0, overflowWrap: "anywhere" }}>{meta.rule}</code></div>}
       {f.listed ? <MarketInstall fuseId={f.fuseId} name={name} /> : <p className="mnote" style={{ color: "var(--red)" }}>{t("Delisted: wallets already running it keep it, but it can't be installed.", "已下架：已在使用它的钱包会继续保留，但无法再安装。")}</p>}
+      <div id="run" className="mcard m-run"><RunCircuit processor={f.processor} circuitId={f.circuitId} socket={f.socket} nIn={f.nIn} nState={f.nState} /></div>
       <MLabel>{t("More", "更多")}</MLabel>
       <div className="mrows">
+        <MRow href="/app/explorer" icon={<Glyph name="find" size={16} />} title={t("Every decision it made", "它做出的每一次决策")} sub={t("In the Fusebox explorer", "在 Fusebox 浏览器里")} />
         {f.listed && <MRow href={`/app/simulate?f=${f.fuseId}`} icon={<Glyph name="sim" size={16} />} title={t("Try it on payments", "用付款试试")} sub={t("In the line simulator", "在线路模拟器里")} />}
         <MRow onClick={() => setSheet("pins")} icon={<Glyph name="docs" size={16} />} title={t("Pinout", "引脚")} sub={t("What the wallet tells the circuit", "钱包告诉电路什么")} />
         <MRow onClick={() => setSheet("chain")} icon={<Glyph name="ext" size={16} />} title={t("On X Layer", "在 X Layer 上")} sub={t("Processor, designer, netlist hash, where to check it", "处理器、设计者、网表哈希，以及在哪里核验")} />

@@ -16,6 +16,7 @@ import { errZh } from "@/lib/errZh";
 const TABS = [["/app", "Start"], ["/app/try", "Try"], ["/app/studio", "Build"], ["/app/market", "Market"]] as const;
 const TABS_ZH: Record<string, string> = { "/app": "开始", "/app/try": "试一试", "/app/studio": "设计", "/app/market": "市场" };
 const GO: readonly [string, string, GlyphName][] = [
+  ["/app/explorer", "Explorer", "find"],
   ["/app/assistant", "Assistant", "rob"],
   ["/app/mine", "My wallets", "mine"],
   ["/app/new", "Wire up a wallet", "new"],
@@ -26,6 +27,7 @@ const GO: readonly [string, string, GlyphName][] = [
   ["/app/x402", "Pay per call", "x402"],
 ];
 const GO_ZH: Record<string, string> = {
+  "/app/explorer": "浏览器",
   "/app/assistant": "助手", "/app/mine": "我的钱包", "/app/new": "搭建一个钱包", "/app/approve": "审批",
   "/app/designers": "出售保险丝", "/app/simulate": "线路模拟器", "/app/rob": "打劫智能体", "/app/x402": "按次付费",
 };

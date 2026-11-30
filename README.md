@@ -21,6 +21,7 @@ Fusebox is a wallet for AI agents on X Layer. The agent's key can only ask the w
 | | |
 |---|---|
 | **Try to scam it** (no wallet, nothing moves) | https://fusebox-xlayer.vercel.app/app/try |
+| **See every decision and re-run it on TapeOut** (the Fusebox explorer) | https://fusebox-xlayer.vercel.app/app/explorer |
 | **Watch the demo** (2:30) | https://youtu.be/vcopkuNdhkc |
 | **Open the on-chain edition** (DeWEB, served by TapeKit) | https://15-2-272.tapekit.org/ |
 | **Give your agent a wallet** (3 taps) | https://fusebox-xlayer.vercel.app/app/new |
@@ -36,7 +37,7 @@ Fusebox is a wallet for AI agents on X Layer. The agent's key can only ask the w
 | **Product readiness and UX** | A scam demo that needs no wallet, a 3-tap wallet setup, a first-payment guide, an approvals inbox, Telegram and phone alerts, a phone app layout, the whole site in English and Chinese, and an MCP server, SDK and framework tools on npm. | [/app](https://fusebox-xlayer.vercel.app/app) · [For developers](#for-developers) |
 | **Demo video** | 2:30: the problem, the product, who it's for and how it earns, and how it uses TapeOut. | [youtu.be/vcopkuNdhkc](https://youtu.be/vcopkuNdhkc) |
 
-TapeOut processor `0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355` · circuits **15, 16, 17, 18, 21** (the five originals) and **22, 23, 24, 25** (four rival designs) · first commit 2026-11-13: all of Fusebox is event work · live usage at [/app/status](https://fusebox-xlayer.vercel.app/app/status).
+TapeOut processor `0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355` · circuits **15, 16, 17, 18, 21** (the five originals) and **22, 23, 24, 25** (four rival designs) · first commit 2026-11-13: all of Fusebox is event work · every decision at [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer) · live health at [/app/status](https://fusebox-xlayer.vercel.app/app/status).
 
 ## The problem
 
@@ -111,7 +112,7 @@ A **socket** is one kind of rule: it fixes what the wallet tells the circuit and
 | [Two-Strike Breaker](https://fusebox-xlayer.vercel.app/app/fuse/8) | Breaker | #24 · 4 inputs · 16 NAND + 2 LATCH | One odd payee is a typo; two is a pattern. The first is refused, the second blows the breaker. | 0.0005 USDT0 |
 | [Lead Approver](https://fusebox-xlayer.vercel.app/app/fuse/9) | Two of Three | #25 · 19 inputs · 43 NAND | Above the threshold, two must sign and one of them must be seat 1. | 0.002 USDT0 |
 
-**Check them yourself.** Each fuse's page reads it live from X Layer: the netlist from the TapeOut processor (checked against the hash the registry pinned at listing), gates, decisions and earnings, with links to [the processor](https://www.oklink.com/x-layer/evm/address/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355) and [the circuit-NFT collection](https://www.oklink.com/x-layer/evm/token/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355) on OKLink. On [tapeout.net](https://tapeout.net): switch to X Layer, open Processors, then OrderGuard and the circuit number.
+**Check them yourself.** The [Fusebox explorer](https://fusebox-xlayer.vercel.app/app/explorer) lists every payment decision from every Fusebox wallet, paid or stopped. Each wallet's `Decision` event records, per fuse, the exact input bits the wallet gave the circuit and the bits it answered, so a decision's page decodes those bits into named fields and re-runs each fuse against TapeOut's processor from your browser: a plain fuse with `eval`, a fuse with memory with `step` from every latch state, showing which state the recorded answer came from. Every fuse page also has a *Run it on chain* panel: set the inputs, ask the real circuit, or run its whole truth table live (up to 64 cases), with the matching `cast call` to repeat it outside Fusebox. Each fuse's page reads it live from X Layer: the netlist from the TapeOut processor (checked against the hash the registry pinned at listing), gates, decisions and earnings, with links to [the processor](https://www.oklink.com/x-layer/evm/address/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355) and [the circuit-NFT collection](https://www.oklink.com/x-layer/evm/token/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355) on OKLink. On [tapeout.net](https://tapeout.net): switch to X Layer, open Processors, then OrderGuard and the circuit number.
 
 ## Built on TapeOut
 
