@@ -150,6 +150,10 @@
 }
 @media (max-width: 1500px) { .appbar .right .blk { display: none; } }
 @media (max-width: 1240px) { .appbar .right .docs-l.x4 { display: none; } }
+/* five tabs: short labels, then the badges step aside, so the bar never runs past the screen */
+@media (max-width: 1360px) and (min-width: 901px) { .tabs-nav .lg { display: none; } .tabs-nav .sh { display: inline; padding: 0; } .tabs-nav a { padding: 0 13px; } .appbar { gap: 22px; } }
+@media (max-width: 1240px) and (min-width: 901px) { .appbar .right .badge.main, .appbar .right .badge.warn { display: none; } }
+@media (max-width: 1120px) and (min-width: 901px) { .appbar .right .badge.tape { display: none; } .tabs-nav a { padding: 0 10px; } .appbar { gap: 16px; } }
 /* phones: the bar and tabs are handled in "phone shell" below */
 @media (max-width: 900px) { .linepanel .wire-wrap { padding: 24px 16px 18px; } }
 

@@ -56,7 +56,7 @@ export default function Fuses() {
   return (
     <section className="fuses reg" ref={root} id="fuses">
       <Reg />
-      <div className="wrap sh"><div className="m lime" data-scr>[05]</div><div className="m mute" data-scr>{t("The fuses", "保险丝")}</div></div>
+      <div className="wrap sh"><div className="m lime" data-scr>[06]</div><div className="m mute" data-scr>{t("The fuses", "保险丝")}</div></div>
       <div className="wrap">
         <div className="head">
           <h2 className="disp">{t(<>Five sockets.<br /><span className="lime">[9]</span> circuits.<br />All on&#8209;chain.</>, <>5 个插槽。<br /><span className="lime">[9]</span> 个电路。<br />全部上链。</>)}</h2>

@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { gsap, SplitText, useGSAP, reduced, whenNear } from "@/lib/gsap";
 import { useLang } from "@/lib/i18n";
 
-/** [07] Need a circuit? The answer to "getting a TapeOut circuit built is hard": Fuse Studio builds, proves and tapes
+/** [08] Need a circuit? The answer to "getting a TapeOut circuit built is hard": Fuse Studio builds, proves and tapes
  *  it out, with no NAND design and nobody to hire. */
 export default function StudioPitch() {
   const root = useRef<HTMLElement>(null);
@@ -35,7 +35,7 @@ export default function StudioPitch() {
   return (
     <section className="studio-sec" ref={root} id="studio">
       <div className="wrap sh">
-        <div className="m lime">[07]</div><div className="m mute">Fuse Studio</div>
+        <div className="m lime">[08]</div><div className="m mute">Fuse Studio</div>
         <div className="m mute" style={{ gridColumn: "5 / 7" }}>{t("No NAND design. Nobody to hire.", "不用学 NAND 设计，也不用请人。")}</div>
       </div>
       <div className="wrap body">

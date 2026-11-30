@@ -34,8 +34,8 @@ export function Logo() {
   );
 }
 
-const NavLink = ({ href, label }: { href: string; label: string }) => (
-  <a className="navlink" href={href}><span>{label}</span><span aria-hidden="true">{label}</span></a>
+const NavLink = ({ href, label, live }: { href: string; label: string; live?: boolean }) => (
+  <a className={`navlink${live ? " nav-xp" : ""}`} href={href}><span>{live && <i className="live" />}{label}</span><span aria-hidden="true">{live && <i className="live" />}{label}</span></a>
 );
 
 export default function Header() {
@@ -78,6 +78,7 @@ export default function Header() {
         <NavLink href="#tapeout" label="TapeOut" />
         <NavLink href="#fuses" label={t("Fuses", "保险丝")} />
         <NavLink href="#designers" label={t("Designers", "设计者")} />
+        <NavLink href="/app/explorer" label={t("Explorer", "浏览器")} live />
         <NavLink href="/docs" label={t("Docs", "文档")} />
         <LangSwitch className="navlang" />
         <a className="btn lime" href="/app" data-cursor="Enter"><span className="roll"><span>{t("Open app", "打开应用")}</span><span aria-hidden="true">{t("Open app", "打开应用")}</span></span> <span className="k">↗</span></a>

@@ -31,7 +31,7 @@ export default function Users() {
   return (
     <section className="users reg" ref={root} id="who">
       <Reg />
-      <div className="wrap sh"><div className="m lime" data-scr>[06]</div><div className="m mute" data-scr>{t("Who it's for", "适用对象")}</div><div className="m mute" style={{ gridColumn: "5 / 7" }} data-scr>{t("Pay per decision. No seats, no subscriptions.", "按决策付费。不按席位，没有订阅。")}</div></div>
+      <div className="wrap sh"><div className="m lime" data-scr>[07]</div><div className="m mute" data-scr>{t("Who it's for", "适用对象")}</div><div className="m mute" style={{ gridColumn: "5 / 7" }} data-scr>{t("Pay per decision. No seats, no subscriptions.", "按决策付费。不按席位，没有订阅。")}</div></div>
       <div className="wrap body">
         <h2 className="disp">{t(<>For anyone who lets an agent <span className="lime">[touch money]</span>.</>, <>适合每个让智能体<span className="lime">[碰钱]</span>的人。</>)}</h2>
       </div>

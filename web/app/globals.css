@@ -696,3 +696,57 @@ details.fx-zip > summary { background-image: linear-gradient(var(--lime), var(--
   .fw-slot { min-height: 118px; }
   .fw-slot b { font-size: 22px; }
 }
+
+/* ---------- [05] on the record: the explorer on the landing page ---------- */
+.onrec { padding: 0 0 120px; position: relative; border-top: 1px solid var(--hair2); }
+.onrec .ot-links a { color: var(--lime); }
+.or-body { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 64px; border: 1px solid var(--hair2); }
+.or-feed { grid-column: 1 / 5; min-width: 0; }
+.or-cap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--hair2); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.or-cap b { font-weight: 500; }
+.or-row { display: grid; grid-template-columns: 84px 92px 112px auto minmax(0, 1fr) 24px; gap: 14px; align-items: center; padding: 15px 18px; border-bottom: 1px solid var(--hair); color: var(--ink); text-decoration: none; transition: background-color 0.35s; }
+.or-row:last-child { border-bottom: 0; }
+.or-row .m { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+a.or-row:hover { background: rgba(187, 254, 47, 0.04); }
+a.or-row:hover .or-go { transform: translateX(5px); }
+.or-go { text-align: right; transition: transform 0.45s var(--ease-out); }
+.or-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.or-v { display: inline-block; justify-self: start; padding: 4px 8px; font-weight: 600; letter-spacing: 0.1em; }
+.or-v.ok { background: var(--lime); color: var(--lime-ink); }
+.or-v.no { background: var(--red); color: #160300; }
+.or-chips { display: inline-flex; gap: 4px; }
+.or-chips i { width: 13px; height: 13px; border: 1px solid var(--lime); background: rgba(187, 254, 47, 0.18); }
+.or-chips i.no { border-color: var(--red); background: var(--red); box-shadow: 0 0 10px rgba(255, 82, 50, 0.5); }
+.or-ghost { height: 52px; grid-template-columns: 84px 92px 1fr; }
+.or-ghost i { height: 10px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04)); background-size: 200% 100%; animation: or-shim 1.4s linear infinite; }
+@keyframes or-shim { to { background-position: -200% 0; } }
+.or-replay { grid-column: 5 / 7; min-width: 0; border-left: 1px solid var(--hair2); padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(180deg, rgba(255, 82, 50, 0.06), transparent 55%), var(--panel, #0b0b0b); }
+.or-k { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.or-replay h3 { font-size: clamp(30px, 2.6vw, 42px); line-height: 0.95; letter-spacing: -0.03em; }
+.or-meta { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.or-pins { display: flex; flex-wrap: wrap; gap: 6px; }
+.or-pins span { display: inline-flex; gap: 8px; align-items: baseline; border: 1px solid var(--hair2); padding: 6px 10px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+.or-pins em { font-style: normal; color: var(--lime); }
+.or-pins b { color: var(--ink); font-size: 14px; }
+.or-term { background: #000; border: 1px solid var(--hair2); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; letter-spacing: 0.02em; color: var(--ink); overflow-wrap: anywhere; }
+.or-live { border-top: 1px dashed var(--hair2); padding-top: 9px; min-height: 30px; }
+.or-live.ok { color: var(--lime); } .or-live.ok b { color: var(--red); font-weight: 500; }
+.or-live.no { color: var(--red); }
+.or-caret { display: inline-block; width: 7px; height: 13px; margin-left: 6px; vertical-align: -2px; background: var(--lime); animation: pulse 1s steps(2) infinite; }
+.or-acts { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: auto; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.or-acts button { background: none; border: 1px solid var(--hair3); color: var(--ink); height: 34px; padding: 0 12px; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; transition: border-color 0.3s, color 0.3s; }
+.or-acts button:hover { border-color: var(--lime); color: var(--lime); }
+.or-acts button:disabled { opacity: 0.5; }
+@media (max-width: 1100px) { .or-feed { grid-column: 1 / -1; } .or-replay { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--hair2); } }
+@media (max-width: 900px) { .onrec .ot-links { grid-column: 1 / -1 !important; justify-content: flex-start; padding-left: 0 !important; margin-top: 8px; } }
+@media (max-width: 640px) {
+  .onrec { padding-bottom: 90px; }
+  .or-body { margin-top: 40px; }
+  .or-row { grid-template-columns: auto 1fr auto; grid-template-areas: "v amt go" "chips who who" "when when when"; row-gap: 8px; padding: 14px; }
+  .or-row > :nth-child(1) { grid-area: when; } .or-row > :nth-child(2) { grid-area: v; } .or-row > :nth-child(3) { grid-area: amt; }
+  .or-row > :nth-child(4) { grid-area: chips; } .or-row > :nth-child(5) { grid-area: who; text-align: right; } .or-row > :nth-child(6) { grid-area: go; }
+  .or-replay { padding: 18px 14px 20px; }
+  .onrec .ot-cta .btn { width: 100%; justify-content: space-between; }
+}
+/* the explorer link in the header carries a live dot */
+.navlink.nav-xp .live { width: 5px; height: 5px; margin-right: 7px; vertical-align: 2px; }

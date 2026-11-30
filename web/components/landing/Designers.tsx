@@ -47,7 +47,7 @@ export default function Designers() {
   }, []);
   return (
     <section className="flood" ref={root} id="designers">
-      <div className="wrap sh"><div className="m">[08]</div><div className="m">{t("For circuit designers", "面向电路设计者")}</div><div className="m" style={{ gridColumn: "5 / 7" }}>{t("Tape out on TapeOut. Every fee goes to whoever owns the circuit NFT", "在 TapeOut 上流片。每笔费用都归电路 NFT 的所有者")}</div></div>
+      <div className="wrap sh"><div className="m">[09]</div><div className="m">{t("For circuit designers", "面向电路设计者")}</div><div className="m" style={{ gridColumn: "5 / 7" }}>{t("Tape out on TapeOut. Every fee goes to whoever owns the circuit NFT", "在 TapeOut 上流片。每笔费用都归电路 NFT 的所有者")}</div></div>
       <div className="wrap body">
         <h2 className="disp">{t("A fuse is a product. It pays you every time it decides.", "保险丝就是产品。它每做一次决策，都给你付一次钱。")}</h2>
         <p className="studio-lead">{t(

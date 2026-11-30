@@ -15,11 +15,11 @@ import { useChrome } from "./m/chrome";
 import { MSheet } from "./m/ui";
 import { LangSwitch, useLang } from "@/lib/i18n";
 
-const TABS = [["/app", "Start", "Start"], ["/app/try", "Try to scam it", "Try"], ["/app/studio", "Build a rule", "Build"], ["/app/market", "Fuse market", "Market"]] as const;
-const TABS_ZH: Record<string, [string, string]> = { "/app": ["开始", "开始"], "/app/try": ["试着骗它", "试骗"], "/app/studio": ["设计规则", "设计"], "/app/market": ["保险丝市场", "市场"] };
+const TABS = [["/app", "Start", "Start"], ["/app/try", "Try to scam it", "Try"], ["/app/studio", "Build a rule", "Build"], ["/app/market", "Fuse market", "Market"], ["/app/explorer", "Explorer", "Explorer"]] as const;
+const TABS_ZH: Record<string, [string, string]> = { "/app": ["开始", "开始"], "/app/try": ["试着骗它", "试骗"], "/app/studio": ["设计规则", "设计"], "/app/market": ["保险丝市场", "市场"], "/app/explorer": ["浏览器", "浏览器"] };
 /** everything else, one click away without crowding the bar */
 const MORE_ZH: Record<string, string> = { "/app/explorer": "浏览器", "/app/mine": "我的钱包", "/app/new": "创建钱包", "/app/assistant": "聊天付款", "/app/approve": "审批", "/app/designers": "出售保险丝", "/app/simulate": "线路模拟器", "/app/rob": "打劫智能体", "/app/x402": "按次付费（x402）", "/app/status": "运行状态" };
-const MORE = [["/app/explorer", "Explorer"], ["/app/mine", "My wallets"], ["/app/new", "Wire up a wallet"], ["/app/assistant", "Pay by chatting"], ["/app/approve", "Approvals"], ["/app/designers", "Sell a fuse"], ["/app/simulate", "Line simulator"], ["/app/rob", "Rob the agent"], ["/app/x402", "Pay per call (x402)"], ["/app/status", "Status"]] as const;
+const MORE = [["/app/mine", "My wallets"], ["/app/new", "Wire up a wallet"], ["/app/assistant", "Pay by chatting"], ["/app/approve", "Approvals"], ["/app/designers", "Sell a fuse"], ["/app/simulate", "Line simulator"], ["/app/rob", "Rob the agent"], ["/app/x402", "Pay per call (x402)"], ["/app/status", "Status"]] as const;
 
 /** "More" powers on like a circuit (lib/motion): the wire draws, the panel unrolls, a scan sweeps, page names decode. */
 const moreParts = (d: HTMLDetailsElement) => { const menu = d.querySelector<HTMLElement>(".more-menu")!; return { menu, rows: menu.querySelectorAll(".mm-head, a"), labels: menu.querySelectorAll(".mm-t") }; };

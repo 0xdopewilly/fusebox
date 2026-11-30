@@ -7,7 +7,7 @@ interface Founder { n: number; wallet: string; owner: string; payments: number; 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** [10] Founding wallets: the first ten Fusebox wallets owned outside the team, read live from X Layer. Open slots
+/** [11] Founding wallets: the first ten Fusebox wallets owned outside the team, read live from X Layer. Open slots
  *  invite the next tester in. */
 export default function Founders() {
   const root = useRef<HTMLElement>(null);
@@ -35,7 +35,7 @@ export default function Founders() {
   return (
     <section className="founders-sec" ref={root} id="founders">
       <div className="wrap sh">
-        <div className="m lime">[10]</div><div className="m mute">{t("Founding wallets", "创始钱包")}</div>
+        <div className="m lime">[11]</div><div className="m mute">{t("Founding wallets", "创始钱包")}</div>
         <div className="m mute" style={{ gridColumn: "5 / 7" }}>{t("Read live from X Layer", "实时读取自 X Layer")}</div>
       </div>
       <div className="wrap body">

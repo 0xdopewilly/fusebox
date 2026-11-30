@@ -105,7 +105,7 @@ export default function Builders() {
   return (
     <section className="dev reg" ref={root} id="build">
       <Reg />
-      <div className="wrap sh"><div className="m lime" data-scr>[09]</div><div className="m mute" data-scr>{t("For agent builders", "面向智能体开发者")}</div></div>
+      <div className="wrap sh"><div className="m lime" data-scr>[10]</div><div className="m mute" data-scr>{t("For agent builders", "面向智能体开发者")}</div></div>
       <div className="wrap body">
         <div className="left">
           <h2 className="disp">{t(<>One call before <span className="lime">every</span> payment.</>, <><span className="lime">每一笔</span>付款前，只需一次调用。</>)}</h2>

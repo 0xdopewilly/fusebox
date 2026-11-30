@@ -4,10 +4,11 @@
 
 **你的智能体付款。电路说了算。**
 
-Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能体的密钥只能请求钱包付款，而每一笔付款都必须先通过钱包的「保险丝」：在 [TapeOut](https://tapeout.net) 上流片的小型逻辑电路，与付款在同一笔交易里、在 X Layer 链上完成检查。只要有一个保险丝说不，资金就不会移动。每个保险丝每检查一次付款，都会向电路的设计者支付费用。
+Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能体的密钥只能请求钱包付款，而每一笔付款都必须先通过钱包的「保险丝」：在 [TapeOut](https://tapeout.net) 上流片的小型逻辑电路，与付款在同一笔交易里、在 X Layer 链上完成检查。只要有一个保险丝说不，资金就不会移动。每个保险丝每检查一次付款，都会向电路的设计者支付费用。而且每一次决策都是公开的：[Fusebox 浏览器](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh)会展示每个电路收到了什么，并在你的浏览器里用 TapeOut 的处理器重新运行它。
 
 [![X Layer 主网](https://img.shields.io/badge/X%20Layer-主网%20·%20链%20196-bbfe2f?labelColor=0b0b0a)](https://www.oklink.com/xlayer/address/0x2583928546a614A2fD993B5C106ED9aD0E781AB6)
 [![TapeOut 电路](https://img.shields.io/badge/TapeOut-9%20个电路在线-bbfe2f?labelColor=0b0b0a)](https://fusebox-xlayer.vercel.app/app/market?lang=zh)
+[![浏览器](https://img.shields.io/badge/浏览器-每次决策都可重跑-bbfe2f?labelColor=0b0b0a)](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh)
 [![fusebox-sdk](https://img.shields.io/npm/v/fusebox-sdk?label=fusebox-sdk&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-sdk)
 [![fusebox-mcp](https://img.shields.io/npm/v/fusebox-mcp?label=fusebox-mcp&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-mcp)
 
@@ -18,7 +19,7 @@ Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能�
 | | |
 |---|---|
 | **试着骗它**（无需钱包，资金不会移动） | https://fusebox-xlayer.vercel.app/app/try?lang=zh |
-| **查看每一次决策，并在 TapeOut 上重新运行**（Fusebox 浏览器） | https://fusebox-xlayer.vercel.app/app/explorer?lang=zh |
+| **查看每一次决策，并在 TapeOut 上重跑任意一次**（Fusebox 浏览器） | https://fusebox-xlayer.vercel.app/app/explorer?lang=zh |
 | **观看演示**（2:30） | https://youtu.be/vcopkuNdhkc |
 | **打开链上版本**（DeWEB，由 TapeKit 提供） | https://15-2-272.tapekit.org/ |
 | **给你的智能体一个钱包**（三步） | https://fusebox-xlayer.vercel.app/app/new?lang=zh |
@@ -29,12 +30,12 @@ Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能�
 | 评审标准 | Fusebox 做了什么 | 在哪里看 |
 |---|---|---|
 | **用户价值与商业潜力** | 持有资金的 AI 智能体可能被一封邮件骗走钱，链上无法撤回。Fusebox 把支出规则放在任何消息都无法说服的地方。面向让智能体付发票、做采购、发放款项的团队，以及为它们提供服务的智能体平台。按次检查收费：90% 归电路设计者，10% 归 Fusebox（合约上限 20%）。 | [docs/BUSINESS.md](docs/BUSINESS.md)（英文）· [/app/try](https://fusebox-xlayer.vercel.app/app/try?lang=zh) |
-| **创新性** | 电路作为付款规则，在付款交易内执行；带记忆的保险丝（Breaker 的锁存、Repeat Guard 的记忆）；开放市场，设计者每次求值都有收入，竞争设计在同一插槽上同台竞争；Fuse Studio 把简单规则编译成 NAND 门，并在流片前对所有可能的输入证明其正确。 | [/app/studio](https://fusebox-xlayer.vercel.app/app/studio?lang=zh) · [/app/market](https://fusebox-xlayer.vercel.app/app/market?lang=zh) |
-| **生态集成** | **TapeOut 电路**：OrderGuard 处理器上的 9 个保险丝，每笔付款调用 `eval`/`step`。**DeWEB + TapeKit**：应用本身存放在电路 #15 的容器里。**TapeSend**：每一次拦截都由电路 #15 发送到钱包的链上收件箱。 | [基于 TapeOut 构建](#基于-tapeout-构建) |
-| **产品完成度与体验** | 无需钱包的诈骗演示、三步搭建钱包、第一笔付款引导、审批收件箱、Telegram 与手机提醒、手机应用布局、全站中英双语，以及 npm 上的 MCP 服务器、SDK 和框架工具。 | [/app](https://fusebox-xlayer.vercel.app/app?lang=zh) |
+| **创新性** | 电路作为付款规则，在付款交易内执行；带记忆的保险丝（Breaker 的锁存、Repeat Guard 的记忆）；开放市场，设计者每次求值都有收入，竞争设计在同一插槽上同台竞争；Fuse Studio 把简单规则编译成 NAND 门，并在流片前对所有可能的输入证明其正确；每一次记录在案的决策都能重放：钱包记下每个保险丝的输入与输出比特，浏览器用 TapeOut 的处理器重新运行它们。 | [/app/studio](https://fusebox-xlayer.vercel.app/app/studio?lang=zh) · [/app/market](https://fusebox-xlayer.vercel.app/app/market?lang=zh) · [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh) |
+| **生态集成** | **TapeOut 电路**：OrderGuard 处理器上的 9 个保险丝，每笔付款调用 `eval`/`step`。**DeWEB + TapeKit**：应用本身存放在电路 #15 的容器里。**TapeSend**：每一次拦截都由电路 #15 发送到钱包的链上收件箱。**可在 TapeOut 上核验**：浏览器用处理器自己的 `eval`/`step` 重跑任意一次记录在案的决策，每个保险丝页面都能实时运行它的电路。 | [基于 TapeOut 构建](#基于-tapeout-构建) · [亲自核验任意决策](#亲自核验任意一次决策) |
+| **产品完成度与体验** | 无需钱包的诈骗演示、公开的全量决策浏览器、三步搭建钱包、第一笔付款引导、审批收件箱、Telegram 与手机提醒、手机应用布局、全站中英双语，以及 npm 上的 MCP 服务器、SDK 和框架工具。 | [/app](https://fusebox-xlayer.vercel.app/app?lang=zh) |
 | **演示视频** | 2:30：问题、产品、目标用户与商业模式，以及如何使用 TapeOut。 | [youtu.be/vcopkuNdhkc](https://youtu.be/vcopkuNdhkc) |
 
-TapeOut 处理器 `0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355` · 电路 **15、16、17、18、21**（5 个原始保险丝）与 **22、23、24、25**（4 个竞争设计）· 首次提交 2026-11-13：Fusebox 全部是赛期内完成的工作 · 实时数据：[/app/status](https://fusebox-xlayer.vercel.app/app/status?lang=zh)
+TapeOut 处理器 `0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355` · 电路 **15、16、17、18、21**（5 个原始保险丝）与 **22、23、24、25**（4 个竞争设计）· 首次提交 2026-11-13：Fusebox 全部是赛期内完成的工作 · 每一次决策：[/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh) · 运行状态：[/app/status](https://fusebox-xlayer.vercel.app/app/status?lang=zh)
 
 ## 解决什么问题
 
@@ -81,6 +82,21 @@ sequenceDiagram
     Note over W: 拦截还会由电路 15 发送到钱包的 TapeSend 收件箱
 ```
 
+## 亲自核验任意一次决策
+
+Fusebox 不要求你相信它的界面。每个钱包的 `Decision` 事件都按线路上的每个保险丝，记录了钱包构造的确切输入字节和 TapeOut 处理器回答的输出字节。[Fusebox 浏览器](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh)读取所有 Fusebox 钱包的这些事件，任何人都能用实时电路重放它们。
+
+| 每一次决策 | 重放一次决策 | 亲自运行保险丝 |
+|---|---|---|
+| ![Fusebox 浏览器：所有钱包的每一次决策](docs/img/explorer.jpg) | ![一笔被拦截的付款：每个保险丝都在 TapeOut 处理器上重新运行](docs/img/decision.jpg) | ![Repeat Guard 的真值表，实时来自 X Layer](docs/img/run.jpg) |
+| 每个 Fusebox 钱包的每一笔付款，放行或拦截，以及说“否”的那个保险丝。可按钱包、智能体、收款方、交易哈希或电路编号搜索，按结果或保险丝筛选。 | 每个电路收到的比特被解码成具名引脚（`repeat = 1`、`cleared = 0`）。每个保险丝都在你的浏览器里于处理器上重新运行，回答一致就打 ✓，并附上可在任何地方复现的 `cast call`。 | 每个保险丝页面都有“在链上运行”面板：设置输入并询问真实电路，或实时运行它的完整真值表（最多 64 种情况）。 |
+
+- **全部可以重放。**主网上迄今的每一次决策（14 次决策、60 次保险丝检查）今天在 TapeOut 处理器上重新运行，回答都一致。
+- **有记忆的保险丝。**决策记录里没有锁存器状态，所以浏览器会从每种锁存器状态运行 Breaker，并显示哪一种能重现记录的回答。Atlas 在 [11 月 15 日拦截的一张普通发票](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x7cb1d7e9fb507fbbb6f05c55fcf71dcd7902a43fad0205b26fbbe3131e5a1559?lang=zh)只与锁存器 1 吻合：紧挨着它之前那笔付给陌生地址的退款已经让 Breaker 熔断。
+- **在 Fusebox 之外。**[Repeat Guard 的那次拦截](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x502bd9f3fe577c7a74f0c43696003559f95d2cff3929f45a5e88ec678baf22ad?lang=zh)就是 `cast call 0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355 "eval(uint256,bytes)(bytes)" 21 0x01 --rpc-url https://rpc.xlayer.tech`，返回 `0x00`。
+- **作为数据。**`GET /api/explorer` 以 JSON 返回每个钱包和每一次决策，包括每个保险丝的输入与输出字节。
+- **在首页。**第 [05] 节展示最新的决策，并在你滚动到那里时用 TapeOut 的处理器重跑最近一次拦截。
+
 ## 保险丝：5 个插槽，9 个电路
 
 **插槽（socket）**就是一种规则：它规定了钱包要告诉电路什么，以及所有者的设置是什么意思。Fusebox 定义了 5 个插槽，为某个插槽流片的任何电路都可以作为保险丝上架。**目前有 9 个保险丝在线：**Fusebox 的 5 个原始保险丝（每个插槽一个），以及在 1–4 号插槽上与它们竞争的 4 个竞争设计。钱包所有者自行选择安装哪一个。
@@ -104,7 +120,7 @@ sequenceDiagram
 | [Two-Strike Breaker](https://fusebox-xlayer.vercel.app/app/fuse/8?lang=zh) | Breaker | #24 · 16 NAND + 2 LATCH | 第一次付给陌生地址被拒绝并记下，第二次让它熔断 |
 | [Lead Approver](https://fusebox-xlayer.vercel.app/app/fuse/9?lang=zh) | Two of Three | #25 · 43 NAND | 超过阈值时需要两人签名，且其中一人必须是 1 号席位 |
 
-**自己核验。**[Fusebox 浏览器](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh)列出了每个 Fusebox 钱包的每一次付款决策，无论放行还是拦截。每个钱包的 `Decision` 事件都按保险丝记录了钱包交给电路的确切输入比特和电路回答的比特，所以决策页面会把这些比特解码成具名字段，并在你的浏览器里对 TapeOut 的处理器重新运行每个保险丝：普通保险丝用 `eval`，有记忆的保险丝用 `step` 从每种锁存器状态运行，并显示记录的回答来自哪种状态。每个保险丝页面还有一个“在链上运行”面板：设置输入，询问真实的电路，或者实时运行它的完整真值表（最多 64 种情况），并附上对应的 `cast call`，方便在 Fusebox 之外复现。每个保险丝的页面都实时读取 X Layer：从 TapeOut 处理器读取网表（并与注册表上架时锁定的哈希比对）、门数、决策次数和收益，并附有 OKLink 上的[处理器](https://www.oklink.com/x-layer/evm/address/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355)和[电路 NFT 合集](https://www.oklink.com/x-layer/evm/token/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355)链接。在 [tapeout.net](https://tapeout.net) 上：切换到 X Layer，打开 Processors，再进入 OrderGuard 和对应的电路编号。
+**自己核验。**每个保险丝做过的每一次决策都在[浏览器](#亲自核验任意一次决策)里，每个保险丝页面都能在链上运行它的电路。保险丝页面还会实时读取 X Layer：从 TapeOut 处理器读取网表（并与注册表上架时锁定的哈希比对）、门数、决策次数和收益，并附有 OKLink 上的[处理器](https://www.oklink.com/x-layer/evm/address/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355)和[电路 NFT 合集](https://www.oklink.com/x-layer/evm/token/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355)链接。在 [tapeout.net](https://tapeout.net) 上：切换到 X Layer，打开 Processors，再进入 OrderGuard 和对应的电路编号。
 
 ## 基于 TapeOut 构建
 
@@ -113,6 +129,7 @@ sequenceDiagram
 | **电路** | 9 个保险丝都是 OrderGuard 处理器上的 TapeOut 电路。每笔付款都在交易内调用 `eval`（带锁存的用 `step`），没有任何决定在链下做出。[`circuits/`](circuits) 工具链构建、编码并模拟 TAP-02 网表，通过 TapeOut 官方测试向量。 | [保险丝页面](https://fusebox-xlayer.vercel.app/app/fuse/1?lang=zh) |
 | **DeWEB + TapeKit** | [`deweb/`](deweb) 是一个自包含的 Fusebox 版本，存放在 X Layer 上电路 #15 的容器里，绑定 `15.2.272.tape`，由 TapeKit 提供。不依赖任何链下资源，所有数字都由你的浏览器直接从 X Layer 读取。 | [15-2-272.tapekit.org](https://15-2-272.tapekit.org/) |
 | **TapeSend** | 钱包的保险丝每拦截一笔付款，都会由电路 #15 的容器发送一次到该钱包在 X Layer 上的 TapeSend 收件箱。钱包页面从 hub 读回收件箱，并逐条与链上摘要核对。 | [一个钱包的提醒](https://fusebox-xlayer.vercel.app/app/w/0x6292Ea57a1d50c74A5E918CfDC4Dc1Dbf87a577c?lang=zh) |
+| **可核验的决策** | 每个 `Decision` 事件都带有每个保险丝的输入与输出字节。浏览器解码它们，并在处理器上重新运行（`eval`，或从每种锁存器状态运行 `step`）；主网迄今的 60 次保险丝检查全部一致。每个保险丝页面都能实时运行它的电路，直至完整真值表。 | [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh) · [一次重放的拦截](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x502bd9f3fe577c7a74f0c43696003559f95d2cff3929f45a5e88ec678baf22ad?lang=zh) |
 
 ## 产品
 
@@ -130,6 +147,8 @@ npm install fusebox-tools                         # Vercel AI SDK、LangChain、
 ```
 
 MCP 服务器已收录于官方 MCP Registry。完整参考见[文档](https://fusebox-xlayer.vercel.app/docs?lang=zh)。
+
+**公开数据，无需密钥：**`GET /api/explorer`（每个钱包和每一次决策，含每个保险丝的输入与输出字节）、`/api/market`（保险丝市场与收益）、`/api/status`（运行状态）。
 
 ## 商业模式
 

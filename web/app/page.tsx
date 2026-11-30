@@ -6,6 +6,7 @@ import Problem from "@/components/landing/Problem";
 import LiveProof from "@/components/landing/LiveProof";
 import How from "@/components/landing/How";
 import OnTapeOut from "@/components/landing/OnTapeOut";
+import OnRecord from "@/components/landing/OnRecord";
 import Fuses from "@/components/landing/Fuses";
 import Users from "@/components/landing/Users";
 import StudioPitch from "@/components/landing/StudioPitch";
@@ -28,6 +29,7 @@ export default function Home() {
         <Problem />
         <How />
         <OnTapeOut />
+        <OnRecord />
         <Fuses />
         <Users />
         <StudioPitch />
