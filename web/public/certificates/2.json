@@ -1,0 +1,34 @@
+{
+  "format": "fusebox-proof/1",
+  "fuse": {
+    "id": 2,
+    "key": "payee-guard",
+    "title": "Payee Guard",
+    "story": "Only saved payees get paid. A payee added today can receive a small test payment, not the invoice."
+  },
+  "circuit": {
+    "chainId": 196,
+    "processor": "0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355",
+    "id": 16
+  },
+  "netlist": {
+    "encoding": "TAP-02",
+    "bytes": 553,
+    "keccak256": "0x2d1dc771d9dad9741dd0c7225ac7408860c1900f13696a32914b2cc515569099",
+    "inputs": 33,
+    "outputs": 1,
+    "latches": 0
+  },
+  "rule": "listed AND (age >= cooldown OR amount <= trial)",
+  "proof": {
+    "method": "bdd-equivalence",
+    "cases": "8589934592",
+    "mismatches": "0",
+    "result": "proved"
+  },
+  "tool": {
+    "repo": "https://github.com/0xdopewilly/fusebox",
+    "path": "circuits/scripts/certificates.ts"
+  },
+  "check": "Read the circuit's bytes from TapeOut's processor (or the hash the FuseRegistry pinned when the fuse was listed): their keccak-256 must equal netlist.keccak256. Re-run: cd circuits && node scripts/certificates.ts"
+}

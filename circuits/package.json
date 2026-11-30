@@ -13,7 +13,8 @@
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit -p .",
     "check": "npm run typecheck && npm test && npm run build && npm run build:rivals",
-    "build:rivals": "node scripts/build-rivals.ts"
+    "build:rivals": "node scripts/build-rivals.ts",
+    "certificates": "node scripts/certificates.ts"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

@@ -1,0 +1,34 @@
+{
+  "format": "fusebox-proof/1",
+  "fuse": {
+    "id": 8,
+    "key": "two-strike-breaker",
+    "title": "Two-Strike Breaker",
+    "story": "One odd payee is a typo; two is a pattern. The first is refused, the second blows the breaker."
+  },
+  "circuit": {
+    "chainId": 196,
+    "processor": "0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355",
+    "id": 24
+  },
+  "netlist": {
+    "encoding": "TAP-02",
+    "bytes": 120,
+    "keccak256": "0x646a8a93391809155e5341cbbaa10d5a6cffac29fa08a8df23bc5ca53445275e",
+    "inputs": 4,
+    "outputs": 1,
+    "latches": 2
+  },
+  "rule": "the first payment to a stranger is refused and remembered; the second blows the breaker; the owner's reset clears both",
+  "proof": {
+    "method": "every-state-and-input",
+    "cases": "64",
+    "mismatches": "0",
+    "result": "proved"
+  },
+  "tool": {
+    "repo": "https://github.com/0xdopewilly/fusebox",
+    "path": "circuits/scripts/certificates.ts"
+  },
+  "check": "Read the circuit's bytes from TapeOut's processor (or the hash the FuseRegistry pinned when the fuse was listed): their keccak-256 must equal netlist.keccak256. Re-run: cd circuits && node scripts/certificates.ts"
+}

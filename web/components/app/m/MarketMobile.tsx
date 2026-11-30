@@ -1,5 +1,6 @@
 "use client";
 import VerifyLinks from "../VerifyLinks";
+import ProofCert from "../ProofCert";
 import Link from "next/link";
 import { ATLAS_PATH } from "../HomeView";
 import { useState } from "react";
@@ -165,6 +166,7 @@ export function FuseMobile({ data, f }: { data: Market; f: Fuse }) {
           {meta?.source && <><span>{t("Source", "源码")}</span><span><a href={meta.source} target="_blank" rel="noreferrer">{t("code ↗", "代码 ↗")}</a></span></>}
           <span>{t("Split", "分成")}</span><span>{t(`${100 - data.protocolBps / 100}% designer · ${data.protocolBps / 100}% Fusebox`, `设计者 ${100 - data.protocolBps / 100}% · Fusebox ${data.protocolBps / 100}%`)}</span>
         </div>
+        <ProofCert fuseId={f.fuseId} pinned={f.netlistHash} />
         <VerifyLinks processor={f.processor} circuitId={f.circuitId} fuseId={f.fuseId} />
       </MSheet>
     </div>

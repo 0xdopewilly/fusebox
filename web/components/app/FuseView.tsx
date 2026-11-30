@@ -9,6 +9,7 @@ import { short, fmt, OKLINK } from "@/lib/hooks";
 import Netlist from "@/components/landing/Netlist";
 import ChainNetlist from "./ChainNetlist";
 import VerifyLinks from "./VerifyLinks";
+import ProofCert from "./ProofCert";
 import MarketInstall from "./MarketInstall";
 import Loading from "./Loading";
 import { Responsive } from "./m/useMobile";
@@ -64,6 +65,7 @@ export default function FuseView({ id }: { id: number }) {
         <div className="fv-sch">
           <div className="m mute fv-k">{t("Netlist · read from TapeOut", "网表 · 读取自 TapeOut")}</div>
           <div className="sch">{layout && <Netlist f={layout} />}<ChainNetlist processor={f.processor} circuitId={f.circuitId} nIn={f.nIn} pinned={f.netlistHash} draw={!layout} /></div>
+          <ProofCert fuseId={f.fuseId} pinned={f.netlistHash} />
         </div>
         <div className="fv-say">
           {meta?.description && <p>{textZh(meta.description, zh)}</p>}
