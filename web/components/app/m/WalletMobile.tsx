@@ -15,6 +15,7 @@ import SpendView from "../SpendView";
 import DecisionTools from "../DecisionTools";
 import { Glyph, Plate } from "../Pixel";
 import { PageChrome } from "./chrome";
+import { OfficialBadge } from "../Official";
 import { MActions, MHero, MLabel, MRow, MSeg, MSheet, MStats, type Action } from "./ui";
 import Term from "./Term";
 import { feeRunway, readableMemo } from "@/lib/plain";
@@ -101,6 +102,7 @@ export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number
         </>}
       />
       {!a.isAtlas && <AcceptOwnership wallet={a.wallet} />}
+      <OfficialBadge version={a.version} registry={a.registry} compact />
       <MHero
         label={t("In the wallet", "钱包余额")}
         right={a.paused ? t("Paused", "已暂停") : blown ? t(`${blown.name} blown`, `${blown.name} 已熔断`) : <><i className="kc-live" />{a.fuses.length === 1 ? t("Its fuse is holding", "保险丝完好") : t(`All ${a.fuses.length} fuses holding`, `${a.fuses.length} 个保险丝全部完好`)}</>}

@@ -1339,3 +1339,17 @@ html.panel-open .msticky { visibility: hidden; }
 .vfy-copy:hover { border-color: var(--lime); color: var(--lime); }
 .ms .vfy { margin-top: 20px; }
 .vfy .vfy-list li a { text-decoration: none; } /* beats the site-wide "li a" underline */
+/* "Official Fusebox wallet" badge and the not-a-wallet warning (components/app/Official.tsx) */
+.official { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 14px 0 4px; }
+.official-b { display: inline-flex; align-items: center; gap: 8px; background: rgba(187, 254, 47, 0.08); border: 1px solid rgba(187, 254, 47, 0.55); color: var(--lime); font: inherit; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 10px; cursor: pointer; transition: background-color 0.25s; }
+.official-b:hover { background: rgba(187, 254, 47, 0.16); }
+.official-d { font-size: 12px; line-height: 1.6; color: var(--soft); max-width: 640px; text-transform: none; letter-spacing: 0.02em; }
+.official-d a { color: var(--ink); }
+.official.compact { margin: 6px 0 12px; }
+.notfb { max-width: 760px; margin: 120px 0 80px; padding: 34px 32px; border: 1px solid rgba(255, 82, 50, 0.6); background: rgba(255, 82, 50, 0.06); position: relative; z-index: 2; }
+.notfb-k { color: var(--red); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 14px; }
+.notfb h2 { font-size: clamp(30px, 4vw, 52px); margin-bottom: 16px; }
+.notfb p { color: var(--soft); line-height: 1.6; overflow-wrap: anywhere; }
+.notfb .m { color: var(--ink); }
+.notfb-go { margin-top: 22px; display: flex; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 760px) { .notfb { margin: 72px 16px 40px; padding: 24px 20px; } }

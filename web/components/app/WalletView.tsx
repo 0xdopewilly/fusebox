@@ -14,6 +14,7 @@ import OwnerConsole from "./OwnerConsole";
 import DecisionTools from "./DecisionTools";
 import SpendView from "./SpendView";
 import Loading from "./Loading";
+import { NotFusebox, OfficialBadge } from "./Official";
 import { Responsive } from "./m/useMobile";
 import WalletMobile from "./m/WalletMobile";
 import Term from "./m/Term";
@@ -86,6 +87,7 @@ export default function WalletView({ address, from }: { address?: string; from?:
   useGSAP(() => { if (sel !== null && detailRef.current && !reduced()) gsap.fromTo(detailRef.current, { height: 0, autoAlpha: 0 }, { height: "auto", autoAlpha: 1, duration: 0.6, ease: "snap" }); }, { dependencies: [sel] });
 
   const live: WireStatus[] = useMemo(() => (data ? data.fuses.map((f) => (f.latched ? "latched" : "pass")) : []), [data]);
+  if (!data && address && error === "This address isn't a Fusebox wallet.") return <div className="page"><div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><NotFusebox address={address} /></div>;
   if (!data) return <div className="page"><div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><Loading label={address ? t("Reading this wallet from X Layer", "正在从 X Layer 读取这个钱包") : t("Reading Atlas from X Layer", "正在从 X Layer 读取 Atlas")} error={error} /></div>;
 
   const a: Atlas = data;
@@ -112,6 +114,7 @@ export default function WalletView({ address, from }: { address?: string; from?:
         <div className="who" data-b>
           <div className="m">{a.isAtlas ? <><span className="lime">[<Term k="atlas">Atlas</Term>]</span> <span className="mute">{t("a live AI agent's wallet on X Layer · try to trick it into paying a scammer", "X Layer 上一个真实 AI 智能体的钱包 · 试着骗它付钱给骗子")}</span></> : <><span className="lime">{t("[Fusebox wallet]", "[Fusebox 钱包]")}</span> <span className="mute">{t("owner", "所有者")} {short(a.owner)} · {t("agent", "智能体")} {short(a.agent)}</span></>}</div>
           <div className="m addr">{a.wallet}<button onClick={copy} data-cursor={t("Copy", "复制")}>{copied ? t("Copied", "已复制") : t("Copy", "复制")}</button><a href={`${OKLINK}/address/${a.wallet}`} target="_blank" rel="noreferrer" data-cursor="OKLink">↗</a>{a.isAtlas ? <a href={`https://repo.sourcify.dev/196/${a.wallet}`} target="_blank" rel="noreferrer" data-cursor={t("Source", "源码")} style={{ color: "var(--dim)" }}>{t("Verified source ↗", "已验证源码 ↗")}</a> : null}</div>
+          <OfficialBadge version={a.version} registry={a.registry} />
           <div className="bal"><b><Count value={Number(a.balance)} /></b><span className="m">{t("USD₮0 in the wallet", "USD₮0 钱包余额")}</span></div>
           <div className={`state-line${blown || a.paused ? " bad" : ""}`}>
             <i />{a.paused ? t(<span><b>Paused.</b> The owner froze the wallet; nothing pays until they unfreeze it.</span>, <span><b>已暂停。</b>所有者冻结了钱包；解冻之前不会付出任何款项。</span>)
