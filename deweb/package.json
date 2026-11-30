@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node build.mjs",
     "publish:fork": "node publish.mjs --rpc http://127.0.0.1:8547 --unlocked",
-    "publish:mainnet": "node publish.mjs --rpc https://rpc.xlayer.tech"
+    "publish:mainnet": "node publish.mjs --rpc https://rpc.xlayer.tech",
+    "verify": "node verify.mjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

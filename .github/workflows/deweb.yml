@@ -1,0 +1,27 @@
+# Reads the DeWEB edition back from circuit #15's container on X Layer, byte by byte, and checks it is exactly the
+# build this repository published (deweb/published.json) and that 15.2.272.tape is live. Read-only: no keys.
+name: DeWEB on-chain check
+on:
+  push:
+    branches: [main]
+    paths: ["deweb/**", ".github/workflows/deweb.yml"]
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: deweb
+      - run: npm run build
+        working-directory: deweb
+      - run: npm run verify
+        working-directory: deweb

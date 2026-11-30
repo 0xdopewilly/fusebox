@@ -1,0 +1,11 @@
+{
+  "name": "15.2.272.tape",
+  "container": "0x7af0647557909b07E0D92C4a8F63396120F8BDB3",
+  "circuit": 15,
+  "processor": "0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355",
+  "path": "index.html",
+  "bytes": 164087,
+  "sha256": "0xdd038cb242740c01976d68020cd716bceda8cded28cac8d79867c2aeab2141ae",
+  "publishedAt": "2026-11-21T21:57:36Z",
+  "note": "The DeWEB edition as published on X Layer mainnet. verify.mjs reads it back from the chain and fails if it ever differs."
+}

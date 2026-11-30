@@ -10,6 +10,8 @@ Fusebox is a wallet for AI agents on X Layer. The agent's key can only ask the w
 [![TapeOut circuits](https://img.shields.io/badge/TapeOut-9%20circuits%20live-bbfe2f?labelColor=0b0b0a)](https://fusebox-xlayer.vercel.app/app/market)
 [![fusebox-sdk](https://img.shields.io/npm/v/fusebox-sdk?label=fusebox-sdk&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-sdk)
 [![fusebox-mcp](https://img.shields.io/npm/v/fusebox-mcp?label=fusebox-mcp&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-mcp)
+[![Tests](https://github.com/0xdopewilly/fusebox/actions/workflows/ci.yml/badge.svg)](https://github.com/0xdopewilly/fusebox/actions/workflows/ci.yml)
+[![DeWEB on-chain check](https://github.com/0xdopewilly/fusebox/actions/workflows/deweb.yml/badge.svg)](https://github.com/0xdopewilly/fusebox/actions/workflows/deweb.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f2f2ee?labelColor=0b0b0a)](#license)
 
 ![Fusebox: Your agent pays. Circuits decide.](docs/img/hero.jpg)
@@ -116,7 +118,7 @@ A **socket** is one kind of rule: it fixes what the wallet tells the circuit and
 | Capability | How Fusebox uses it | Proof |
 |---|---|---|
 | **Circuits** | All nine fuses are TapeOut circuits on the OrderGuard processor. Every payment calls `eval` (or `step` for latches) on X Layer inside the payment transaction; nothing is decided off-chain. Fusebox's [`circuits/`](circuits) toolchain builds, encodes and simulates TAP-02 netlists and passes TapeOut's official test vectors. | [fuse pages](https://fusebox-xlayer.vercel.app/app/fuse/1) · [processor](https://www.oklink.com/xlayer/address/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355) |
-| **DeWEB + TapeKit** | [`deweb/`](deweb) is a self-contained edition of Fusebox stored on X Layer in circuit #15's container, bound to `15.2.272.tape` and served by TapeKit. No off-chain references: your browser reads every number from X Layer, including a live "scam Atlas" `check()`. Published Nov 21; the SHA-256 read back from the chain matched the build. | [15-2-272.tapekit.org](https://15-2-272.tapekit.org/) |
+| **DeWEB + TapeKit** | [`deweb/`](deweb) is a self-contained edition of Fusebox stored on X Layer in circuit #15's container, bound to `15.2.272.tape` and served by TapeKit. No off-chain references: your browser reads every number from X Layer, including a live "scam Atlas" `check()`. A daily CI job ([`deweb/verify.mjs`](deweb/verify.mjs)) reads all 164,087 bytes back from the chain and checks them against the published build. | [15-2-272.tapekit.org](https://15-2-272.tapekit.org/) · [check](https://github.com/0xdopewilly/fusebox/actions/workflows/deweb.yml) |
 | **TapeSend** | Every payment a wallet's fuses stop is posted, once, to that wallet's TapeSend inbox on X Layer (endpoint `uint32(0) ‖ uint64(196) ‖ wallet` on the DeWEB hub), sent by circuit #15's container. The wallet page reads the inbox back from the hub and checks each message against its on-chain digest. | [a wallet's alerts](https://fusebox-xlayer.vercel.app/app/w/0x6292Ea57a1d50c74A5E918CfDC4Dc1Dbf87a577c) · [`FuseboxHerald`](contracts/src/FuseboxHerald.sol) |
 | **Netlist integrity** | The market and every fuse page read each circuit's bytes straight from the processor and compare them with the hash pinned at listing; circuits without a hand-drawn schematic get their real wiring drawn from those bytes. | [/app/market](https://fusebox-xlayer.vercel.app/app/market) |
 
