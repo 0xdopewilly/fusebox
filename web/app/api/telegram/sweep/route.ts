@@ -1,6 +1,7 @@
 import { client } from "@/lib/chain";
 import { cronAuthorized, cronDenied } from "@/lib/cron";
 import { announce, decisionsBetween, followedWallets, sweepState, TG_READY } from "@/lib/telegram";
+import { sweepEnd } from "@/lib/sweepRange";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
     const last = (await sweepState.get())?.block ?? head - 600;
     const from = last + 1;
     if (!wallets.length || from > head) { await sweepState.set(head); return Response.json({ wallets: wallets.length, from, head, sent: 0 }); }
-    const to = Math.min(head, from + MAX_SPAN - 1);
+    const to = sweepEnd(from, head, MAX_SPAN);
     const ds = (await decisionsBetween(wallets, from, to)).sort((a, b) => a.block - b.block || a.logIndex - b.logIndex);
     let sent = 0;
     for (const d of ds) sent += await announce(d);

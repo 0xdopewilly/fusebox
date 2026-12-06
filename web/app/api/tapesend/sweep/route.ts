@@ -4,19 +4,18 @@ import { cronAuthorized, cronDenied } from "@/lib/cron";
 import { announceNewWallet, decisionOf, type Decision } from "@/lib/telegram";
 import { postStops, tsState, TS_READY } from "@/lib/tapesend";
 import index from "@/lib/deployments/mainnet-index.json";
+import { sweepEnd, sweepWindows } from "@/lib/sweepRange";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-const MAX_SPAN = 18_000; // blocks per run (about five hours): a late run resumes where the last one stopped, never skips
+const MAX_SPAN = 18_000; // unindexed blocks per run (about five hours): a late run resumes where the last one stopped, never skips
 const STEP = 100; // the public RPCs' getLogs window
 const CREATED = parseAbiItem("event WalletCreated(address indexed wallet, address indexed owner, address indexed creator, address[] agents)");
 
 /** Logs of `addresses` between two blocks, in windows the public RPCs accept. */
 async function logsOf(addresses: Address[], from: number, to: number): Promise<Log[]> {
   const out: Log[] = [];
-  for (let a = from; a <= to; a += STEP) {
-    out.push(...(await client.getLogs({ address: addresses, fromBlock: BigInt(a), toBlock: BigInt(Math.min(to, a + STEP - 1)) })));
-  }
+  for (const [a, b] of sweepWindows(from, to, STEP)) out.push(...(await client.getLogs({ address: addresses, fromBlock: BigInt(a), toBlock: BigInt(b) })));
   return out;
 }
 
@@ -34,7 +33,7 @@ export async function GET(req: Request) {
     const known = new Set<string>((st?.wallets ?? [DEPLOYMENT.atlas, ...(IS_FORK ? [] : (index as { wallets?: string[] }).wallets ?? [])]).map((w) => w.toLowerCase()));
     const from = (st?.block ?? head - 600) + 1;
     if (from > head) return Response.json({ from, head, posted: 0 });
-    const to = Math.min(head, from + MAX_SPAN - 1);
+    const to = sweepEnd(from, head, MAX_SPAN);
     const factories = VERSIONS.map((v) => v.factory);
     const logs = await logsOf([...factories, ...[...known].map((w) => getAddress(w))], from, to);
     const fresh: Address[] = [];
