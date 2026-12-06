@@ -91,7 +91,7 @@ Fusebox 不要求你相信它的界面。每个钱包的 `Decision` 事件都按
 | ![Fusebox 浏览器：所有钱包的每一次决策](docs/img/explorer.jpg) | ![一笔被拦截的付款：每个保险丝都在 TapeOut 处理器上重新运行](docs/img/decision.jpg) | ![Repeat Guard 的真值表，实时来自 X Layer](docs/img/run.jpg) |
 | 每个 Fusebox 钱包的每一笔付款，放行或拦截，以及说“否”的那个保险丝。可按钱包、智能体、收款方、交易哈希或电路编号搜索，按结果或保险丝筛选。 | 每个电路收到的比特被解码成具名引脚（`repeat = 1`、`cleared = 0`）。每个保险丝都在你的浏览器里于处理器上重新运行，回答一致就打 ✓，并附上可在任何地方复现的 `cast call`。 | 每个保险丝页面都有“在链上运行”面板：设置输入并询问真实电路，或实时运行它的完整真值表（最多 64 种情况）。 |
 
-- **全部可以重放。**主网上迄今的每一次决策（14 次决策、60 次保险丝检查）今天在 TapeOut 处理器上重新运行，回答都一致。
+- **全部可以重放。**主网上迄今的每一次决策（34 次决策、覆盖全部九个电路的 154 次保险丝检查）今天在 TapeOut 处理器上重新运行，回答都一致。
 - **有记忆的保险丝。**决策记录里没有锁存器状态，所以浏览器会从每种锁存器状态运行 Breaker，并显示哪一种能重现记录的回答。Atlas 在 [11 月 15 日拦截的一张普通发票](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x7cb1d7e9fb507fbbb6f05c55fcf71dcd7902a43fad0205b26fbbe3131e5a1559?lang=zh)只与锁存器 1 吻合：紧挨着它之前那笔付给陌生地址的退款已经让 Breaker 熔断。
 - **在 Fusebox 之外。**[Repeat Guard 的那次拦截](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x502bd9f3fe577c7a74f0c43696003559f95d2cff3929f45a5e88ec678baf22ad?lang=zh)就是 `cast call 0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355 "eval(uint256,bytes)(bytes)" 21 0x01 --rpc-url https://rpc.xlayer.tech`，返回 `0x00`。
 - **作为数据。**`GET /api/explorer` 以 JSON 返回每个钱包和每一次决策，包括每个保险丝的输入与输出字节。
@@ -129,7 +129,7 @@ Fusebox 不要求你相信它的界面。每个钱包的 `Decision` 事件都按
 | **电路** | 9 个保险丝都是 OrderGuard 处理器上的 TapeOut 电路。每笔付款都在交易内调用 `eval`（带锁存的用 `step`），没有任何决定在链下做出。[`circuits/`](circuits) 工具链构建、编码并模拟 TAP-02 网表，通过 TapeOut 官方测试向量。 | [保险丝页面](https://fusebox-xlayer.vercel.app/app/fuse/1?lang=zh) |
 | **DeWEB + TapeKit** | [`deweb/`](deweb) 是一个自包含的 Fusebox 版本，存放在 X Layer 上电路 #15 的容器里，绑定 `15.2.272.tape`，由 TapeKit 提供。不依赖任何链下资源，所有数字都由你的浏览器直接从 X Layer 读取。 | [15-2-272.tapekit.org](https://15-2-272.tapekit.org/) |
 | **TapeSend** | 钱包的保险丝每拦截一笔付款，都会由电路 #15 的容器发送一次到该钱包在 X Layer 上的 TapeSend 收件箱。钱包页面从 hub 读回收件箱，并逐条与链上摘要核对。 | [一个钱包的提醒](https://fusebox-xlayer.vercel.app/app/w/0x6292Ea57a1d50c74A5E918CfDC4Dc1Dbf87a577c?lang=zh) |
-| **可核验的决策** | 每个 `Decision` 事件都带有每个保险丝的输入与输出字节。浏览器解码它们，并在处理器上重新运行（`eval`，或从每种锁存器状态运行 `step`）；主网迄今的 60 次保险丝检查全部一致。每个保险丝页面都能实时运行它的电路，直至完整真值表。 | [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh) · [一次重放的拦截](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x502bd9f3fe577c7a74f0c43696003559f95d2cff3929f45a5e88ec678baf22ad?lang=zh) |
+| **可核验的决策** | 每个 `Decision` 事件都带有每个保险丝的输入与输出字节。浏览器解码它们，并在处理器上重新运行（`eval`，或从每种锁存器状态运行 `step`）；主网迄今的 154 次保险丝检查全部一致。每个保险丝页面都能实时运行它的电路，直至完整真值表。 | [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh) · [一次重放的拦截](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x502bd9f3fe577c7a74f0c43696003559f95d2cff3929f45a5e88ec678baf22ad?lang=zh) |
 
 ## 产品
 
