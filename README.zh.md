@@ -127,7 +127,7 @@ Fusebox 不要求你相信它的界面。每个钱包的 `Decision` 事件都按
 | 能力 | Fusebox 如何使用 | 证明 |
 |---|---|---|
 | **电路** | 9 个保险丝都是 OrderGuard 处理器上的 TapeOut 电路。每笔付款都在交易内调用 `eval`（带锁存的用 `step`），没有任何决定在链下做出。[`circuits/`](circuits) 工具链构建、编码并模拟 TAP-02 网表，通过 TapeOut 官方测试向量。 | [保险丝页面](https://fusebox-xlayer.vercel.app/app/fuse/1?lang=zh) |
-| **DeWEB + TapeKit** | [`deweb/`](deweb) 是一个自包含的 Fusebox 版本，存放在 X Layer 上电路 #15 的容器里，绑定 `15.2.272.tape`，由 TapeKit 提供。不依赖任何链下资源，所有数字都由你的浏览器直接从 X Layer 读取。 | [15-2-272.tapekit.org](https://15-2-272.tapekit.org/) |
+| **DeWEB + TapeKit** | [`deweb/`](deweb) 是一个自包含的 Fusebox 版本，存放在 X Layer 上电路 #15 的容器里，绑定 `15.2.272.tape`，由 TapeKit 提供。不依赖任何链下资源，所有数字都由你的浏览器直接从 X Layer 读取，包括对五保险丝演示钱包（含 Repeat Guard）的实时诈骗检查。12 月 6 日通过持有电路 #15 的 `FuseboxHerald` 重新发布；每日 CI 会从链上读回全部 165,064 字节，并与发布的版本逐字节比对。 | [15-2-272.tapekit.org](https://15-2-272.tapekit.org/) |
 | **TapeSend** | 钱包的保险丝每拦截一笔付款，都会由电路 #15 的容器发送一次到该钱包在 X Layer 上的 TapeSend 收件箱。钱包页面从 hub 读回收件箱，并逐条与链上摘要核对。 | [一个钱包的提醒](https://fusebox-xlayer.vercel.app/app/w/0x6292Ea57a1d50c74A5E918CfDC4Dc1Dbf87a577c?lang=zh) |
 | **可核验的决策** | 每个 `Decision` 事件都带有每个保险丝的输入与输出字节。浏览器解码它们，并在处理器上重新运行（`eval`，或从每种锁存器状态运行 `step`）；主网迄今的 154 次保险丝检查全部一致。每个保险丝页面都能实时运行它的电路，直至完整真值表。 | [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh) · [一次重放的拦截](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x502bd9f3fe577c7a74f0c43696003559f95d2cff3929f45a5e88ec678baf22ad?lang=zh) |
 

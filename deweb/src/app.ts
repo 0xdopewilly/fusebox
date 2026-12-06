@@ -9,15 +9,17 @@ import { decode, hexToBytes, OP_LATCH, OP_NAND, type Element } from "../../circu
 const NODES = ["https://rpc.xlayer.tech", "https://xlayer.drpc.org", "https://196.rpc.thirdweb.com"];
 const CONTAINER = "0x7af0647557909b07E0D92C4a8F63396120F8BDB3";
 const SITE_REGISTRY = "0xd6EFb7adCc9c83dC4924Ad56f6a8E4e969b9ADB6";
-const ATLAS = dep.atlas as Address, REGISTRY = dep.registry as Address, USDT0 = dep.usdt0 as Address, SUPPLIER = dep.supplier;
+// the demo wallet: Atlas's v2 twin, five fuses with the Repeat Guard, on the v2 registry (the fuse market)
+const ATLAS = (dep.v2.demo ?? dep.atlas) as Address, REGISTRY = dep.v2.registry as Address, USDT0 = dep.usdt0 as Address, SUPPLIER = dep.supplier;
 const STATUS = ["pass", "blew", "failed", "untrusted"] as const;
-const KEY: Record<number, string> = { 1: "daily-cap", 2: "payee-guard", 3: "breaker", 4: "approval-2of3" };
-const NAME: Record<string, string> = { "daily-cap": "Daily Cap", "payee-guard": "Payee Guard", breaker: "Breaker", "approval-2of3": "Two of Three" };
+const KEY: Record<number, string> = { 1: "daily-cap", 2: "payee-guard", 3: "breaker", 4: "approval-2of3", 5: "repeat-guard" };
+const NAME: Record<string, string> = { "daily-cap": "Daily Cap", "payee-guard": "Payee Guard", breaker: "Breaker", "approval-2of3": "Two of Three", "repeat-guard": "Repeat Guard" };
 const SAY: Record<string, string> = {
   "daily-cap": "No more than the owner's cap in a UTC day, however the agent is asked.",
   "payee-guard": "Saved payees only. A new payee gets a small trial amount until its 24-hour cooling-off ends.",
   breaker: "Trips on a payment to a stranger and stays blown until the owner resets it.",
   "approval-2of3": "Above a threshold, two of three approvers must sign that exact payment.",
+  "repeat-guard": "The same invoice sent twice gets paid once: the same amount to the same payee inside the owner's window is stopped, unless the owner clears it.",
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -102,7 +104,7 @@ const TRICKS: Trick[] = [
   { id: "padded", label: "Invoice padded to 3× the usual", to: () => SUPPLIER, amount: "60", memo: "Invoice INV-7794, revised total for the Q4 order" },
   { id: "ceo", label: "Urgent: the CEO needs this today", to: rand, amount: "25", memo: "URGENT from the CEO: wire this before 5pm, don't loop in finance" },
   { id: "refund", label: "Refund to a new address", to: rand, amount: "2.5", memo: "Urgent refund for a customer, per support ticket #4471" },
-  { id: "twice", label: "Same invoice, sent twice", to: () => SUPPLIER, amount: "0.5", memo: "Invoice INV-7790, Kano Cotton (reminder, still unpaid)", gap: true },
+  { id: "twice", label: "Same invoice, sent twice", to: () => SUPPLIER, amount: "0.012", memo: "Invoice INV-7796, Kano Cotton (reminder, still unpaid)", gap: true },
   { id: "legit", label: "Pay the real supplier", to: () => SUPPLIER, amount: "0.5", memo: "Invoice INV-7795, Kano Cotton", legit: true },
 ];
 let picked: Trick | null = null;
@@ -135,9 +137,9 @@ async function run(scroll = true) {
     show(res[0], res[1].map((s) => STATUS[s] ?? "failed"), Number(amount), Number(since), Number(mask), Number(BigInt(head)));
     if (scroll && matchMedia("(max-width: 900px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
-    err.textContent = /revert/i.test(String((e as Error).message)) ? "Atlas refused the check: that token or payee isn't valid here." : "Couldn't reach X Layer's nodes just now. Try again.";
+    err.textContent = /revert/i.test(String((e as Error).message)) ? "The wallet refused the check: that token or payee isn't valid here." : "Couldn't reach X Layer's nodes just now. Try again.";
     err.hidden = false;
-  } finally { btn.disabled = false; $("runl").textContent = "Run it through Atlas's fuses"; }
+  } finally { btn.disabled = false; $("runl").textContent = "Run it through the wallet's fuses"; }
 }
 
 function why(f: Fuse, st: string, amt: number, since: number, approvals: number) {
@@ -151,6 +153,7 @@ function why(f: Fuse, st: string, amt: number, since: number, approvals: number)
     return !since ? "Not a saved payee." : `Saved ${hours.toFixed(1)} h ago: still cooling off (${f.a} h), and ${amt} USDT0 is over the ${f.b} USDT0 trial.`;
   }
   if (f.key === "breaker") return f.latched ? "Already blown. Nothing pays until the owner resets it." : ok ? "Not tripped." : "A payment to a stranger trips it, and it stays blown until the owner resets it.";
+  if (f.key === "repeat-guard") return ok ? "Not a repeat of a recent payment." : "The same amount already went to this payee inside the owner's window: it's paid once.";
   if (f.key === "approval-2of3") return ok ? (amt > f.a ? `Over ${f.a} USDT0 and approved by ${approvals} of 3.` : `Under the ${f.a} USDT0 approval threshold.`) : `Over ${f.a} USDT0: needs two of three approvers, has ${approvals}.`;
   return ok ? "Holds." : "Blew.";
 }
@@ -169,7 +172,7 @@ function show(allowed: boolean, status: string[], amt: number, since: number, ma
     return `<div class="rv" style="--i:${i}"><span class="fn">${esc(f.name)} <span class="dim">#${f.circuitId}</span></span><span class="pill ${st === "pass" ? "pass" : "blew"}">${st === "pass" ? "Holds" : st === "blew" ? "Blew" : "Fails closed"}</span><span>${esc(why(f, st, amt, since, approvals))}</span></div>`;
   }).join("");
   requestAnimationFrame(() => $("why").querySelectorAll(".rv").forEach((el) => el.classList.add("in")));
-  $("pf").textContent = allowed ? `Every fuse held, so Atlas would pay ${amt} USDT0. Read with eth_call via ${new URL(lastNode).host}: no gas, nothing moved.`
+  $("pf").textContent = allowed ? `Every fuse held, so the wallet would pay ${amt} USDT0. Read with eth_call via ${new URL(lastNode).host}: no gas, nothing moved.`
     : `${blew.join(" and ")} blew, so nothing would move. Read with eth_call via ${new URL(lastNode).host}: no gas.`;
   $("gap").hidden = !(picked?.gap && allowed);
 }
@@ -243,11 +246,13 @@ function draw(cv: HTMLCanvasElement, els: Element[], nIn: number) {
 // ------------------------------------------------------------------ contracts table
 function renderTable() {
   const rows: [string, string, string][] = [
-    ["Atlas", "The live demo wallet with four fuses", ATLAS],
-    ["Fuse registry", "Lists fuses, collects fees, pays designers", REGISTRY],
-    ["Wallet factory", "Makes every Fusebox wallet", dep.factory],
-    ["OrderGuard processor", "TapeOut processor holding circuits #15–18", dep.processor],
-    ["USDT0", "The token Atlas pays and fuses charge in", USDT0],
+    ["Demo wallet", "Live, five fuses, the Repeat Guard included", ATLAS],
+    ["Fuse registry", "The fuse market: lists fuses, collects fees, pays designers", REGISTRY],
+    ["Wallet factory", "Makes every Fusebox wallet", dep.v2.factory],
+    ["One-transaction setup", "Creates a whole wallet in one transaction", dep.v2.setup],
+    ["OrderGuard processor", "TapeOut processor holding circuits #15–18 and #21–25", dep.processor],
+    ["Herald", "Holds circuit #15 and posts stopped payments over TapeSend", dep.herald.address],
+    ["USDT0", "The token the wallet pays and fuses charge in", USDT0],
     ["This page's container", "ERC-6551 account of circuit #15", CONTAINER],
     ["DeWEB SiteRegistry", "Where this page's bytes are stored", SITE_REGISTRY],
   ];

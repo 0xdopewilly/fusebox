@@ -35,18 +35,18 @@
 
   <section class="strip" id="strip">
     <div class="first m"><span><span class="dot live"></span> Live on X Layer</span><span class="mute" id="asof">Reading the chain…</span></div>
-    <div><b data-k="decisions">—</b><span class="lab m">Fuse decisions on Atlas</span></div>
+    <div><b data-k="decisions">—</b><span class="lab m">Checks by these five circuits</span></div>
     <div><b data-k="blocked" class="red">—</b><span class="lab m">Payments stopped</span></div>
     <div><b data-k="earned">—</b><span class="lab m">USDT0 earned by designers</span></div>
     <div><b data-k="fuses">—</b><span class="lab m">Fuses in the registry</span></div>
-    <div><b data-k="circuits" class="lime" style="font-size:24px">—</b><span class="lab m">TapeOut circuits on Atlas</span></div>
+    <div><b data-k="circuits" class="lime" style="font-size:24px">—</b><span class="lab m">TapeOut circuits on the demo wallet</span></div>
   </section>
 
   <section class="sec" id="try">
     <div class="head">
       <div class="n m rv">[02] Try to scam it</div>
-      <h2 class="disp rv" style="--i:1">Scam <span class="lime">[Atlas]</span>.</h2>
-      <p class="rv" style="--i:2">Atlas is a live Fusebox wallet on X Layer with four fuses. Pick a trick an invoice scammer would use, and your browser asks Atlas's <code class="m lime">check()</code> what its fuses would do. It's a read-only call: no wallet, no gas, nothing moves.</p>
+      <h2 class="disp rv" style="--i:1">Try to <span class="lime">[scam it]</span>.</h2>
+      <p class="rv" style="--i:2">The demo wallet is a live Fusebox wallet on X Layer with five fuses. Pick a trick an invoice scammer would use, and your browser asks the wallet's <code class="m lime">check()</code> what its fuses would do. It's a read-only call: no wallet, no gas, nothing moves.</p>
     </div>
     <div class="try">
       <div class="left">
@@ -56,18 +56,18 @@
           <div class="field"><label class="m" for="amount">Amount, USDT0</label><input id="amount" inputmode="decimal" autocomplete="off"></div>
         </div>
         <p class="memo" id="memo"></p>
-        <button class="run" id="run"><span id="runl">Run it through Atlas's fuses</span><span class="k">→</span></button>
+        <button class="run" id="run"><span id="runl">Run it through the wallet's fuses</span><span class="k">→</span></button>
         <p class="err m" id="err" hidden></p>
       </div>
       <div class="right">
         <div class="panel" id="panel">
-          <div class="ph m"><span>Atlas · check()</span><span id="pblock">Waiting</span></div>
+          <div class="ph m"><span>Demo wallet · check()</span><span id="pblock">Waiting</span></div>
           <div class="art"><img class="intact" src="__IMG_INTACT__" width="1539" height="729" alt=""><img class="blown" src="__IMG_BLOWN__" width="1539" height="729" alt=""></div>
           <div class="verdict idle" id="verdict">Pick a trick.</div>
           <div class="why" id="why"></div>
           <div class="pf m" id="pf">Each fuse is a NAND circuit on TapeOut's OrderGuard processor. The wallet runs them all in one call.</div>
         </div>
-        <div class="gap-note" id="gap" hidden><b>No fuse on this line checks for duplicate invoices.</b> That's an honest gap and an opening: anyone can design a duplicate-invoice fuse, tape it out on TapeOut and earn a fee every time a wallet uses it.</div>
+        <div class="gap-note" id="gap" hidden><b>That invoice was paid longer ago than the Repeat Guard's window,</b> so it counts as a new payment. Any payment the wallet makes becomes the next invoice to try twice.</div>
       </div>
     </div>
   </section>
@@ -75,7 +75,7 @@
   <section class="sec" id="fuses">
     <div class="head">
       <div class="n m rv">[03] The circuits</div>
-      <h2 class="disp rv" style="--i:1">Four fuses, <span class="lime">[four netlists]</span>.</h2>
+      <h2 class="disp rv" style="--i:1">Five fuses, <span class="lime">[five netlists]</span>.</h2>
       <p class="rv" style="--i:2">Each fuse is a circuit someone taped out on TapeOut. The wiring below is each circuit's real netlist, read from the processor as this page loaded: lime is a NAND gate, white is a one-bit latch.</p>
     </div>
     <div class="fuses" id="fcards"></div>
@@ -85,7 +85,7 @@
     <div class="head">
       <div class="n m rv">[04] The contracts</div>
       <h2 class="disp rv" style="--i:1">Every <span class="lime">[address]</span>.</h2>
-      <p class="rv" style="--i:2">All on X Layer mainnet, chain 196. The registry, factory and Atlas have verified source on Sourcify. This page links nowhere off-chain, so copy an address into any explorer.</p>
+      <p class="rv" style="--i:2">All on X Layer mainnet, chain 196. The registry, factory and wallet have verified source on Sourcify. This page links nowhere off-chain, so copy an address into any explorer.</p>
     </div>
     <div class="table" id="table"></div>
   </section>
@@ -93,6 +93,7 @@
   <footer class="foot">
     <div class="lines m">
       <div class="mute">The full app, with wallets you can wire up<b>fusebox-xlayer.vercel.app</b></div>
+      <div class="mute">Every decision, re-run on TapeOut<b>fusebox-xlayer.vercel.app/app/explorer</b></div>
       <div class="mute">Give your agent a Fusebox wallet<b>npx -y fusebox-mcp</b></div>
       <div class="mute">Source, MIT<b>github.com/0xdopewilly/fusebox</b></div>
     </div>

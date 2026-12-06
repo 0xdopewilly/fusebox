@@ -7,7 +7,7 @@
 //   node publish.mjs --rpc https://rpc.xlayer.tech --yes        mainnet, for real (DEPLOYER_PRIVATE_KEY from ../.env)
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createPublicClient, createWalletClient, formatEther, http, parseAbi } from "viem";
+import { createPublicClient, createWalletClient, encodeFunctionData, formatEther, http, parseAbi } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { xLayer } from "viem/chains";
 
@@ -42,8 +42,14 @@ const chunks = Array.from({ length: Math.ceil(page.length / CHUNK) }, (_, i) => 
 const chain = { ...xLayer, rpcUrls: { default: { http: [RPC] } } };
 const pub = createPublicClient({ chain, transport: http(RPC, { timeout: 60_000 }) });
 const owner = await pub.readContract({ address: PROCESSOR, abi: nftAbi, functionName: "ownerOf", args: [CIRCUIT] });
-const account = UNLOCKED ? owner : privateKeyToAccount(env.DEPLOYER_PRIVATE_KEY);
-if (!UNLOCKED && account.address.toLowerCase() !== owner.toLowerCase()) throw new Error(`The deployer key isn't circuit #15's holder (${owner}).`);
+// Since Nov 22 circuit #15 is held by FuseboxHerald: its admin (the deployer) writes through Herald.execute,
+// so the SiteRegistry still sees the circuit's holder as the caller.
+const HERALD = "0xBf385a2A9368cC08EA234FF1965B6a486a6b0b81";
+const viaHerald = owner.toLowerCase() === HERALD.toLowerCase();
+const heraldAbi = parseAbi(["function execute(address target, uint256 value, bytes data) payable returns (bytes)", "function admin() view returns (address)"]);
+const signer = viaHerald ? await pub.readContract({ address: HERALD, abi: heraldAbi, functionName: "admin" }) : owner;
+const account = UNLOCKED ? signer : privateKeyToAccount(env.DEPLOYER_PRIVATE_KEY);
+if (!UNLOCKED && account.address.toLowerCase() !== signer.toLowerCase()) throw new Error(`The deployer key can't write for circuit #15 (holder ${owner}, signer ${signer}).`);
 const wallet = createWalletClient({ chain, transport: http(RPC, { timeout: 120_000 }), account });
 
 const [container, opened, fee, monthly, gasPrice, bal] = await Promise.all([
@@ -51,18 +57,21 @@ const [container, opened, fee, monthly, gasPrice, bal] = await Promise.all([
   pub.readContract({ address: OPENER, abi: openerAbi, functionName: "isOpened", args: [PROCESSOR, CIRCUIT] }),
   pub.readContract({ address: OPENER, abi: openerAbi, functionName: "FEE" }),
   pub.readContract({ address: BINDING, abi: bindingAbi, functionName: "monthlyFee" }),
-  pub.getGasPrice(), pub.getBalance({ address: owner }),
+  pub.getGasPrice(), pub.getBalance({ address: viaHerald ? signer : owner }),
 ]);
 const gasGuess = BigInt(chunks.length) * 5_600_000n + 600_000n + (opened ? 0n : 400_000n);
 const need = (opened ? 0n : fee) + monthly * MONTHS + gasGuess * gasPrice;
 console.log(`page      ${page.length} bytes, ${chunks.length} chunks, sha256 ${sha}`);
-console.log(`holder    ${owner}  balance ${formatEther(bal)} OKB`);
+console.log(`holder    ${owner}${viaHerald ? ` (FuseboxHerald; writes signed by its admin ${signer})` : ""}  balance ${formatEther(bal)} OKB`);
 console.log(`container ${container}  opened: ${opened}`);
 console.log(`cost      open ${opened ? "already paid" : formatEther(fee) + " OKB"} + name ${formatEther(monthly * MONTHS)} OKB + gas ≈ ${formatEther(gasGuess * gasPrice)} OKB (at ${Number(gasPrice) / 1e9} gwei) = ${formatEther(need)} OKB`);
 if (bal < need) throw new Error(`The holder needs about ${formatEther(need - bal)} OKB more.`);
 if (!UNLOCKED && !YES) { console.log("\nPlan only. Re-run with --yes to publish on mainnet."); process.exit(0); }
 
-const send = async (label, req) => {
+const send = async (label, req0) => {
+  const req = viaHerald
+    ? { address: HERALD, abi: heraldAbi, functionName: "execute", args: [req0.address, req0.value ?? 0n, encodeFunctionData({ abi: req0.abi, functionName: req0.functionName, args: req0.args })], value: req0.value ?? 0n }
+    : req0;
   const hash = await wallet.writeContract(req);
   let r = null;
   for (let k = 0; !r && k < 40; k++) { // RPCs sometimes stall on receipts: keep asking rather than resend

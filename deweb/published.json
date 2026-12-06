@@ -4,8 +4,8 @@
   "circuit": 15,
   "processor": "0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355",
   "path": "index.html",
-  "bytes": 164087,
-  "sha256": "0xdd038cb242740c01976d68020cd716bceda8cded28cac8d79867c2aeab2141ae",
-  "publishedAt": "2026-11-21T21:57:36Z",
-  "note": "The DeWEB edition as published on X Layer mainnet. verify.mjs reads it back from the chain and fails if it ever differs."
+  "bytes": 165064,
+  "sha256": "0x0d5793746ab523d2a46877ee230e14b77ff2fd60a1f0b97287a10724437fcc9f",
+  "publishedAt": "2026-12-06T18:15:57Z",
+  "note": "The DeWEB edition as published on X Layer mainnet (republished Dec 6 through FuseboxHerald, which holds circuit #15). verify.mjs reads it back from the chain and fails if it ever differs."
 }
