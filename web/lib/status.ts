@@ -83,7 +83,7 @@ export async function getStatus(origin: string): Promise<Status> {
     const behind = r.v ? best - r.v : 0;
     checks.push({ key: `rpc-${host(r.u)}`, group: "X Layer", name: `RPC · ${host(r.u)}`, ms: r.ms,
       level: r.e ? (heads.length ? "warn" : "down") : r.ms > 3000 || behind > 20 ? "warn" : "ok",
-      value: r.e ? "no answer" : `${r.ms} ms`, detail: r.e ? `${r.e}; reads fall back to the other RPCs` : `block ${r.v!.toLocaleString("en-US")}${behind ? `, ${behind} behind` : ""}` });
+      value: r.e ? "no answer" : `${r.ms} ms`, detail: r.e ? `${/not valid JSON|DOCTYPE/i.test(r.e) ? "it answered with a web page instead of JSON (its firewall is refusing this server)" : r.e}; reads fall back to the other RPCs` : `block ${r.v!.toLocaleString("en-US")}${behind ? `, ${behind} behind` : ""}` });
   }
   const lag = best ? best - index.scannedTo : 0;
   checks.push({ key: "index", group: "X Layer", name: "Event index", level: !best ? "warn" : lag > 50_000 ? "warn" : "ok",
@@ -132,7 +132,10 @@ export async function getStatus(origin: string): Promise<Status> {
     { key: "use-tapesend", group: "Usage on mainnet", name: "On-chain alerts", level: "ok", value: u ? `${u.posts} posted` : "unknown",
       detail: "Stopped payments posted to wallets' TapeSend inboxes by circuit #15's container (FuseboxHerald)." },
   ];
-  const level: Level = checks.some((c) => c.level === "down") ? "down" : checks.some((c) => c.level === "warn") ? "warn" : "ok";
+  // the RPCs back each other up: one refusing us is shown on its row, but while two others answer it isn't an outage
+  const rpcOk = checks.filter((c) => c.key.startsWith("rpc-") && c.level === "ok").length;
+  const counts = (c: Check) => !(c.key.startsWith("rpc-") && c.level === "warn" && rpcOk >= 2);
+  const level: Level = checks.some((c) => c.level === "down") ? "down" : checks.filter(counts).some((c) => c.level === "warn") ? "warn" : "ok";
   cached = { at: Date.now(), level, checks: [...checks, ...usageRows] };
   return cached;
 }
