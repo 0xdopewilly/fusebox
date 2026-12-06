@@ -91,7 +91,7 @@ export default function ExplorerView({ initial }: { initial: Explorer | null }) 
       </section>
 
       <section className="stats m mute" data-a>
-        <div>{t("Wallets", "钱包")}<b>{T.wallets}</b></div>
+        <div>{t("Wallets", "钱包")}<b>{T.wallets}<small>{t(`${T.outside ?? 0} outside`, `外部 ${T.outside ?? 0}`)}</small></b></div>
         <div>{t("Payments decided", "已决策付款")}<b>{T.decisions}</b></div>
         <div>{t("Paid", "放行")}<b className="lime">{T.paid}</b></div>
         <div>{t("Stopped", "拦截")}<b className="red">{T.stopped}</b></div>
@@ -163,11 +163,11 @@ export default function ExplorerView({ initial }: { initial: Explorer | null }) 
         </table>
       </div>
 
-      <div className="blockhead" data-a><h2 className="disp">{t("Wallets", "钱包")}</h2><span className="m mute">{t("made by Fusebox's factories, newest first", "由 Fusebox 工厂创建，最新的在前")}</span></div>
+      <div className="blockhead" data-a><h2 className="disp">{t("Wallets", "钱包")}</h2><span className="m mute">{t("made by Fusebox's factories, newest first · team = our own demo and test wallets", "由 Fusebox 工厂创建，最新的在前 · 团队 = 我们自己的演示与测试钱包")}</span></div>
       <div className="xp-wallets" data-a>
         {data.wallets.map((w) => (
           <Link key={w.address} href={`/app/w/${w.address}`} className="xp-w m">
-            <span>{short(w.address)} <small className="mute">{w.version}</small></span>
+            <span>{short(w.address)} <small className="mute">{w.version}</small>{w.team ? <small className="xp-team">{t("team", "团队")}</small> : <small className="xp-out">{t("outside", "外部")}</small>}</span>
             <span className="mute">{t(`${w.decisions} decisions`, `${w.decisions} 次决策`)}{w.stopped ? <> · <span className="red">{t(`${w.stopped} stopped`, `拦截 ${w.stopped} 笔`)}</span></> : null}</span>
           </Link>
         ))}

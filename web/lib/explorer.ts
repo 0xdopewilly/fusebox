@@ -21,11 +21,11 @@ export interface ExCircuit {
   fuseId: number; name: string; circuitId: number; processor: Address; socket: number; gates: number; nState: number; nIn: number;
   decisions: number; stopped: number; lifetimeEarned: string; original: boolean; netlistHash: Hex;
 }
-export interface ExWallet { address: Address; version: "v1" | "v2"; block: number; decisions: number; stopped: number }
+export interface ExWallet { address: Address; version: "v1" | "v2"; block: number; decisions: number; stopped: number; /** owned by the Fusebox team: a demo or test wallet */ team: boolean }
 export interface Explorer {
   block: number; time: number;
   wallets: ExWallet[]; decisions: ExDecision[]; circuits: ExCircuit[];
-  totals: { wallets: number; decisions: number; paid: number; stopped: number; volume: string; fees: string; designers: string; protocolBps: number };
+  totals: { wallets: number; outside: number; decisions: number; paid: number; stopped: number; volume: string; fees: string; designers: string; protocolBps: number };
 }
 
 const cachedBlockTime = unstable_cache(async (b: number) => Number((await client.getBlock({ blockNumber: BigInt(b) })).timestamp), ["fusebox-blocktime", RPC], { revalidate: false });
@@ -50,12 +50,16 @@ async function build(): Promise<Explorer> {
   const head = await client.getBlock();
   const [logs, market] = await Promise.all([fuseboxLogs(Number(head.number)), getMarket()]);
   const v2Factory = V2.factory.toLowerCase();
-  const wallets = new Map<string, ExWallet>([[DEPLOYMENT.atlas.toLowerCase(), { address: DEPLOYMENT.atlas, version: "v1", block: DEPLOYMENT.block, decisions: 0, stopped: 0 }]]);
+  const wallets = new Map<string, ExWallet>([[DEPLOYMENT.atlas.toLowerCase(), { address: DEPLOYMENT.atlas, version: "v1", block: DEPLOYMENT.block, decisions: 0, stopped: 0, team: true }]]);
   for (const l of logs) {
     if (l.topics[0] !== TOPIC.walletCreated || !l.topics[1]) continue;
     const w = ("0x" + l.topics[1].slice(26)).toLowerCase();
-    wallets.set(w, { address: w as Address, version: l.address.toLowerCase() === v2Factory ? "v2" : "v1", block: l.blockNumber, decisions: 0, stopped: 0 });
+    wallets.set(w, { address: w as Address, version: l.address.toLowerCase() === v2Factory ? "v2" : "v1", block: l.blockNumber, decisions: 0, stopped: 0, team: true });
   }
+  // who owns each wallet: the team's demo and test wallets are labelled as such, everything else is an outside wallet
+  const team = DEPLOYMENT.owner.toLowerCase();
+  const owners = await Promise.all([...wallets.values()].map((w) => client.readContract({ address: w.address, abi: fuseboxWalletAbi, functionName: "owner" }).catch(() => null)));
+  [...wallets.values()].forEach((w, i) => { w.team = !owners[i] || (owners[i] as string).toLowerCase() === team; });
   const dlogs = logs.filter((l) => l.topics[0] === TOPIC.decision && wallets.has(l.address.toLowerCase()));
   // three at a time: the client batches parallel reads, and X Layer's public RPCs refuse big batches (drpc: 3)
   const need = [...new Set(dlogs.map((l) => l.blockNumber))].filter((b) => !blockTime.has(b));
@@ -93,7 +97,7 @@ async function build(): Promise<Explorer> {
     wallets: [...wallets.values()].sort((x, y) => y.block - x.block),
     decisions, circuits,
     totals: {
-      wallets: wallets.size, decisions: decisions.length, paid, stopped: decisions.length - paid,
+      wallets: wallets.size, outside: [...wallets.values()].filter((w) => !w.team).length, decisions: decisions.length, paid, stopped: decisions.length - paid,
       volume: formatUnits(volume, 6), fees: formatUnits(fees, 6), designers: market.totalEarned, protocolBps: market.protocolBps,
     },
   };

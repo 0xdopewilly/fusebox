@@ -46,8 +46,11 @@ contract HeraldForkTest is Test {
         }
         herald = new FuseboxHerald(ITapeSendHub(HUB), ORDERGUARD, 15, DEPLOYER, crier);
         assertEq(IHubRead(HUB).accountOf(ORDERGUARD, 15), CONTAINER);
-        vm.prank(DEPLOYER);
-        IERC721(ORDERGUARD).safeTransferFrom(DEPLOYER, address(herald), 15);
+        // circuit #15 lives in the live FuseboxHerald since Nov 22 (before that, the deployer held it):
+        // take it from whoever holds it on this fork
+        address holder = IERC721(ORDERGUARD).ownerOf(15);
+        vm.prank(holder);
+        IERC721(ORDERGUARD).transferFrom(holder, address(herald), 15);
         assertEq(IERC721(ORDERGUARD).ownerOf(15), address(herald));
     }
 

@@ -1406,6 +1406,8 @@ a.xp-row:hover .xp-go { transform: translateX(4px); }
 .xp-wallets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0; border-top: 1px solid var(--hair2); border-left: 1px solid var(--hair); }
 .xp-w { display: flex; flex-direction: column; gap: 6px; padding: 16px 14px; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); color: var(--ink); text-decoration: none; font-size: 12px; transition: background-color 0.3s; }
 .xp-w:hover { background: rgba(187, 254, 47, 0.05); }
+.xp-team, .xp-out { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--hair3); color: var(--mute); }
+.xp-out { border-color: var(--lime); color: var(--lime); }
 @media (max-width: 900px) {
   .xp-th { display: none; }
   .xp-row { grid-template-columns: auto 1fr auto; grid-template-areas: "v amt go" "when wallet wallet" "fuses fuses fuses"; row-gap: 8px; padding: 14px 2px; }
