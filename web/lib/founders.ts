@@ -3,6 +3,7 @@ import { parseAbi, type Address } from "viem";
 import { client, DEPLOYMENT, VERSIONS } from "./chain";
 import { fuseboxWalletAbi } from "./abi";
 import { tsState } from "./tapesend";
+import { controllersOf } from "./timelockRead";
 import index from "./deployments/mainnet-index.json";
 import handles from "./founders.json";
 
@@ -34,12 +35,12 @@ export async function founders(): Promise<Founder[]> {
   if (cache && Date.now() - cache.at < 60_000) return cache.v;
   const wallets = (await knownWallets()) as Address[];
   const [owners, counts] = await Promise.all([
-    Promise.all(wallets.map((w) => client.readContract({ address: w, abi: fuseboxWalletAbi, functionName: "owner" }) as Promise<Address>)),
+    Promise.all(wallets.map((w) => client.readContract({ address: w, abi: fuseboxWalletAbi, functionName: "owner" }) as Promise<Address>)).then(controllersOf),
     Promise.all(wallets.map((w) => client.readContract({ address: w, abi: fuseboxWalletAbi, functionName: "decisionCount" }) as Promise<bigint>)),
   ]);
   const team = DEPLOYMENT.owner.toLowerCase();
   const v = wallets
-    .map((w, i) => ({ wallet: w, owner: owners[i], payments: Number(counts[i]) }))
+    .map((w, i) => ({ wallet: w, owner: owners[i] as Address, payments: Number(counts[i]) }))
     .filter((x) => x.owner.toLowerCase() !== team)
     .slice(0, SLOTS)
     .map((x, i) => ({ n: i + 1, ...x, handle: H[x.wallet.toLowerCase()]?.x?.replace(/^@/, "") || null }));

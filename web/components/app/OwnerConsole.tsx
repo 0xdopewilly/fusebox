@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { growOpen, shrinkClosed, usePresence } from "@/lib/motion";
-import { encodeAbiParameters, encodeFunctionData, formatUnits, getAddress, isAddress, keccak256, parseUnits, type Address, type Hash } from "viem";
-import { fuseboxWalletAbi, fuseRegistryAbi } from "@/lib/abi";
+import { decodeEventLog, encodeAbiParameters, encodeFunctionData, formatUnits, getAddress, isAddress, keccak256, parseUnits, type Address, type Hash } from "viem";
+import { fuseboxTimelockAbi, fuseboxTimelockFactoryAbi, fuseboxWalletAbi, fuseRegistryAbi } from "@/lib/abi";
+import { INSTANT, span } from "@/lib/timelock";
 import { erc20Abi } from "@/lib/erc20";
 import { DEP, pub } from "@/lib/client-chain";
 import { useTxQueue, type TxStep } from "@/lib/useTxQueue";
@@ -21,6 +22,27 @@ const toAddr = (s: string) => getAddress(s.trim().toLowerCase());
 const okAddr = (s: string) => isAddress(s.trim(), { strict: false });
 const okMoney = (s: string) => /^\d+(\.\d{1,6})?$/.test(s.trim()) && Number(s) > 0;
 const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+
+type WriteFn = ReturnType<typeof useWallet>["write"];
+/** Under an owner timelock every control on this page goes through the timelock: tightening at once, the rest queued. */
+const OwnerWrite = createContext<WriteFn | null>(null);
+function useOwnerWrite(): WriteFn { const { write } = useWallet(); return useContext(OwnerWrite) ?? write; }
+function viaTimelock(write: WriteFn, timelock: Address, wallet: Address): WriteFn {
+  const T = { address: timelock, abi: fuseboxTimelockAbi } as const;
+  return (a) => {
+    if (!same(a.address, wallet)) return write(a); // the owner's own calls (approve, deposit) stay theirs
+    const fn = a.functionName as string, args = ((a as { args?: readonly unknown[] }).args ?? []) as readonly unknown[];
+    if (INSTANT[fn]?.(args)) {
+      if (fn === "freeze") return write({ ...T, functionName: "freeze", args: [wallet] });
+      if (fn === "setPaused") return write({ ...T, functionName: "pause", args: [wallet] });
+      if (fn === "setAgent") return write({ ...T, functionName: "removeAgent", args: [wallet, args[0] as Address] });
+      if (fn === "removePayee") return write({ ...T, functionName: "removePayee", args: [wallet, args[0] as Address] });
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = encodeFunctionData({ abi: fuseboxWalletAbi, functionName: fn, args } as any);
+    return write({ ...T, functionName: "queue", args: [wallet, 0n, data] });
+  };
+}
 
 type Tab = "safety" | "fuses" | "payees" | "people" | "money" | "owner";
 type One = (label: string, run: () => Promise<Hash | null>) => void;
@@ -93,7 +115,7 @@ const repeatKey = (token: Address, to: Address, amount: bigint) => keccak256(enc
  * lapses after the approval window if it isn't used.
  */
 function Repeats({ data, busy, one }: Pick<P, "data" | "busy" | "one">) {
-  const { write } = useWallet();
+  const write = useOwnerWrite();
   const { t } = useLang();
   const guard = data.fuses.find((f) => f.key === "repeat-guard");
   const W = { address: data.wallet, abi: fuseboxWalletAbi } as const;
@@ -144,7 +166,7 @@ function Repeats({ data, busy, one }: Pick<P, "data" | "busy" | "one">) {
 
 // ------------------------------------------------------------------------------------------------ safety
 function Safety({ data, busy, one }: P) {
-  const { write } = useWallet();
+  const write = useOwnerWrite();
   const { t } = useLang();
   const W = { address: data.wallet, abi: fuseboxWalletAbi } as const;
   const lim = data.limits;
@@ -182,7 +204,7 @@ function Safety({ data, busy, one }: P) {
 
 // ------------------------------------------------------------------------------------------------ fuses
 function FuseRow({ f, i, data, busy, one }: P & { f: FuseSlot; i: number }) {
-  const { write } = useWallet();
+  const write = useOwnerWrite();
   const { t, zh } = useLang();
   const W = { address: data.wallet, abi: fuseboxWalletAbi } as const;
   const spec = SOCKETS[f.socket];
@@ -226,7 +248,7 @@ function FuseRow({ f, i, data, busy, one }: P & { f: FuseSlot; i: number }) {
 
 /** Install a listed fuse on a wallet: pick it, set its parameters, accept its fee. Also used by the market. */
 export function InstallFuse({ wallet, version, installed, busy, one, preset, lock }: { wallet: Address; version?: "v1" | "v2"; installed: number[]; busy: boolean; one: One; preset?: number; lock?: boolean }) {
-  const { write } = useWallet();
+  const write = useOwnerWrite();
   const { t, zh } = useLang();
   const { data: market } = useMarket();
   // the market is v2's registry; a v1 wallet installs the same circuit under its v1 id, and can't take newer fuses
@@ -292,7 +314,7 @@ function Fuses(p: P) {
 
 // ------------------------------------------------------------------------------------------------ payees
 function Payees({ data, busy, one }: P) {
-  const { write } = useWallet();
+  const write = useOwnerWrite();
   const { t } = useLang();
   const W = { address: data.wallet, abi: fuseboxWalletAbi } as const;
   const [payee, setPayee] = useState("");
@@ -325,7 +347,7 @@ function Payees({ data, busy, one }: P) {
 
 // ------------------------------------------------------------------------------------------------ people
 function People({ data, busy, one }: P) {
-  const { write } = useWallet();
+  const write = useOwnerWrite();
   const { t } = useLang();
   const W = { address: data.wallet, abi: fuseboxWalletAbi } as const;
   const agents = data.agents ?? (data.agent !== ZERO ? [data.agent] : []);
@@ -369,7 +391,7 @@ function People({ data, busy, one }: P) {
 
 // ------------------------------------------------------------------------------------------------ money
 function Money({ data, busy, one, many, account }: P) {
-  const { write } = useWallet();
+  const write = useOwnerWrite();
   const { t: tr } = useLang();
   const W = { address: data.wallet, abi: fuseboxWalletAbi } as const;
   const [mine, setMine] = useState<bigint | null>(null);
@@ -414,9 +436,19 @@ function Money({ data, busy, one, many, account }: P) {
 }
 
 // ------------------------------------------------------------------------------------------------ ownership
-function Ownership({ data, busy, one, account }: P) {
-  const { write } = useWallet();
+function Ownership({ data, busy, one, many, account }: P) {
+  const write = useOwnerWrite();
   const { t } = useLang();
+  const factory = (DEP as { timelock?: { factory: Address } }).timelock?.factory;
+  const [guardian, setGuardian] = useState("");
+  const [hours, setHours] = useState(24);
+  const gErr = !guardian.trim() ? null : !okAddr(guardian) ? t("Not an address", "不是有效地址") : same(guardian.trim(), account) ? t("Pick a key other than your own", "请选择与你自己不同的密钥") : (data.agents ?? []).some((a) => same(a, guardian.trim())) ? t("Not an agent key", "不能是智能体密钥") : null;
+  const lockUp = () => many([
+    { id: "make", label: t("Make the timelock", "创建时间锁"), run: () => write({ address: factory!, abi: fuseboxTimelockFactoryAbi, functionName: "create", args: [guardian.trim() ? toAddr(guardian) : ZERO, hours * 3600] }),
+      after: (r, ctx) => { for (const l of r.logs) { try { const ev = decodeEventLog({ abi: fuseboxTimelockFactoryAbi, data: l.data, topics: l.topics }); if (ev.eventName === "TimelockCreated") (ctx as { tl?: Address }).tl = ev.args.timelock as Address; } catch { /* another event */ } } } },
+    { id: "name", label: t("Name it the next owner", "指定它为下一任所有者"), run: (ctx) => write({ address: data.wallet, abi: fuseboxWalletAbi, functionName: "transferOwnership", args: [(ctx as { tl: Address }).tl] }) },
+    { id: "take", label: t("The timelock takes the wallet", "时间锁接管钱包"), run: (ctx) => write({ address: (ctx as { tl: Address }).tl, abi: fuseboxTimelockAbi, functionName: "acceptOwnership", args: [data.wallet] }) },
+  ]);
   const W = { address: data.wallet, abi: fuseboxWalletAbi } as const;
   const [to, setTo] = useState("");
   const pending = data.pendingOwner && data.pendingOwner !== ZERO ? data.pendingOwner : null;
@@ -426,6 +458,16 @@ function Ownership({ data, busy, one, account }: P) {
       {pending && (
         <Row title={t("Handover in progress", "移交进行中")} say={t(<>{short(pending)} can accept ownership from their own wallet. Until they do, you stay the owner and can cancel.</>, <>{short(pending)} 可以用自己的钱包接受所有权。在对方接受之前，你仍是所有者，并且可以取消。</>)}>
           <button className="btn" disabled={busy} onClick={() => one(t("Cancel handover", "取消移交"), () => write({ ...W, functionName: "transferOwnership", args: [ZERO] }))}>{t("Cancel handover", "取消移交")}</button>
+        </Row>
+      )}
+      {factory && !data.timelock && (
+        <Row title={t("Put a timelock in charge", "交给时间锁管理")} say={t(<>Three signatures. A Fusebox timelock becomes the owner and you keep it. From then on, freezing, pausing and removing an agent or payee still happen at once, but anything that loosens a fuse or moves money waits <b>{hours} h</b> in public, and you or your <b>guardian</b> (a second key: a friend, a hardware wallet) can cancel it. A stolen owner key can&apos;t empty the wallet before you notice.</>, <>需要三次签名。一个 Fusebox 时间锁成为所有者，由你持有。此后冻结、暂停、移除智能体或收款方仍立即生效，但任何放宽保险丝或转出资金的操作都要公开等待 <b>{hours} 小时</b>，你或你的<b>守护人</b>（第二把密钥：朋友或硬件钱包）可以取消。即使所有者密钥被盗，也无法在你察觉之前清空钱包。</>)}>
+          <input aria-label={t("Guardian address (optional)", "守护人地址（可选）")} value={guardian} onChange={(e) => setGuardian(e.target.value)} placeholder={t("Guardian 0x… (optional)", "守护人 0x…（可选）")} spellCheck={false} />
+          {gErr && <span className="oc-err">{gErr}</span>}
+          <select aria-label={t("Delay", "延迟")} value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+            {[6, 24, 48, 72].map((h) => <option key={h} value={h}>{t(`${h} h delay`, `延迟 ${h} 小时`)}</option>)}
+          </select>
+          <Confirm label={t("Put the timelock in charge", "交给时间锁")} sure={t(`Changes will wait ${hours} h. Sure?`, `之后的变更需等待 ${hours} 小时，确定吗？`)} disabled={busy || !!gErr} onConfirm={lockUp} />
         </Row>
       )}
       <Row title={t("Hand the wallet over", "移交钱包")} say={t("Two steps, so a typo can't lose the wallet: you name the new owner, then they accept from that address. They get every control on this page; you keep none.", "分两步进行，输错地址也不会丢失钱包：你先指定新所有者，对方再用那个地址接受。对方将获得本页的全部控制权，你不再保留任何权限。")}>
@@ -450,9 +492,11 @@ export default function OwnerConsole({ data }: { data: Atlas }) {
   const { t: tr, zh } = useLang();
   const q = useTxQueue<object>();
   const [tab, setTab] = useState<Tab>("safety");
-  const isOwner = same(account ?? "", data.owner);
+  const tl = data.timelock;
+  const isOwner = same(account ?? "", data.owner) || (!!tl && same(account ?? "", tl.owner));
   const isPending = !isOwner && !!data.pendingOwner && data.pendingOwner !== ZERO && same(account ?? "", data.pendingOwner);
   if (!account || (!isOwner && !isPending)) return null;
+  const routed = tl ? viaTimelock(write, tl.address, data.wallet) : null;
 
   const one: One = (label, run) => { q.start([{ id: label, label, run }], {}); };
   const many = (list: TxStep<object>[]) => { q.start(list, {}); };
@@ -480,9 +524,10 @@ export default function OwnerConsole({ data }: { data: Atlas }) {
     owner: data.pendingOwner && data.pendingOwner !== ZERO ? "pending" : "",
   };
   return (
+    <OwnerWrite.Provider value={routed}>
     <section className="owner" data-b aria-label={tr("Owner console", "所有者控制台")}>
       <h2 className="sr">{tr("Owner console", "所有者控制台")}</h2>
-      <div className="oh m"><span className="lime">{tr("You own this wallet", "你是这个钱包的所有者")}</span><span className="mute" role="status">{status}</span></div>
+      <div className="oh m"><span className="lime">{tl ? tr(`You own this wallet through its timelock · changes queue for ${span(tl.delay)}`, `你通过时间锁持有这个钱包 · 变更需排队 ${span(tl.delay, true)}`) : tr("You own this wallet", "你是这个钱包的所有者")}</span><span className="mute" role="status">{status}</span></div>
       <div className="oc">
         <div className="oc-tabs m" role="tablist" aria-label={tr("Owner console", "所有者控制台")} onKeyDown={(e) => {
           // arrow keys move between tabs, as a tab list should
@@ -507,5 +552,6 @@ export default function OwnerConsole({ data }: { data: Atlas }) {
         </div>
       </div>
     </section>
+    </OwnerWrite.Provider>
   );
 }

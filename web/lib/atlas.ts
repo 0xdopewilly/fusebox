@@ -1,4 +1,6 @@
 import "server-only";
+import { timelockBehind } from "./timelockRead";
+import type { TimelockView } from "./timelock";
 import { unstable_cache } from "next/cache";
 import { decodeEventLog, encodeAbiParameters, formatUnits, keccak256, type Address, type Hex } from "viem";
 import { fuseboxLogs } from "./logs";
@@ -35,6 +37,8 @@ export interface Atlas {
   paidToDesigners: string;
   /** Owner-console fields (absent from older snapshots). */
   agents?: Address[]; pendingOwner?: Address; approvalTtl?: number;
+  /** The owner is a Fusebox owner timelock: its owner, guardian, delay and every queued change. */
+  timelock?: TimelockView;
   limits?: { maxDecisions: number; maxBlocked: number; decisionsToday: number; blockedToday: number; day: number };
   /** The log history is still being read (a long gap after an RPC outage): decisions and payees fill in on a later poll. */
   historyLoading?: boolean;
@@ -175,6 +179,7 @@ async function build(addr: Address): Promise<Atlas> {
   }));
   // The wallet's live state never waits on its history: a long log catch-up keeps running in the background (the scan
   // is shared and resumable) and a later poll picks it up.
+  const timelock = await timelockBehind(owner as Address).catch(() => null);
   const hist = await Promise.race([histP, new Promise<null>((r) => setTimeout(() => r(null), HISTORY_WAIT_MS))]) ?? { rows: [] as DecisionRow[], payees: new Map<Address, number>(), agents: new Set<Address>(), loading: true };
   const paidToDesigners = usd(hist.rows.reduce((t, r) => t + BigInt(Math.round(Number(r.fee) * 1e6)), 0n));
   return {
@@ -186,6 +191,7 @@ async function build(addr: Address): Promise<Atlas> {
     payees: [...hist.payees].map(([address, since]) => ({ address, since })), approvers: [...approvers],
     paidToDesigners, isAtlas: isAtlas(addr),
     agents: [...hist.agents], pendingOwner, approvalTtl: Number(approvalTtl),
+    ...(timelock ? { timelock } : {}),
     // the counters roll over at the first decision of a new UTC day; before that, today's count is 0
     ...("loading" in hist ? { historyLoading: true } : {}),
     limits: { maxDecisions: Number(maxDec), maxBlocked: Number(maxBlk), day: Number(day),

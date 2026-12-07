@@ -1475,3 +1475,12 @@ a.xp-row:hover .xp-go { transform: translateX(4px); }
   .xd-fuse { padding: 16px 14px; }
 }
 .m-run { padding: 0 !important; } .m-run .rc { margin-top: 0; border: 0; background: transparent; }
+
+/* owner timelock: a waiting change has a dim lime edge, a ready one full lime, finished ones fade */
+.tlk { margin-top: 18px; }
+.tlk .tlk-op h3 { text-transform: none; letter-spacing: 0.02em; font-size: 12.5px; }
+.tlk .tlk-op[data-state="waiting"] { box-shadow: inset 2px 0 0 rgba(187, 254, 47, 0.4); }
+.tlk .tlk-op[data-state="ready"] { box-shadow: inset 2px 0 0 var(--lime); }
+.tlk .tlk-op[data-state="done"], .tlk .tlk-op[data-state="cancelled"] { opacity: 0.55; }
+.mrows + .tlk, .tlk + .mlabel { margin-top: 14px; }
+@media (max-width: 760px) { .tlk .oc-row { grid-template-columns: 1fr; gap: 12px; padding: 16px; } }

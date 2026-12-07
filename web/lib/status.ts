@@ -1,4 +1,5 @@
 import "server-only";
+import { controllersOf } from "./timelockRead";
 import { formatUnits, parseAbi, type Address } from "viem";
 import { client, DEPLOYMENT, RPCS, VERSIONS } from "./chain";
 import { fuseboxWalletAbi, fuseRegistryAbi } from "./abi";
@@ -39,7 +40,7 @@ async function usage() {
   const st = await tsState.get().catch(() => null);
   const wallets = [...new Set([DEPLOYMENT.atlas, ...((index as { wallets?: string[] }).wallets ?? []), ...(st?.wallets ?? [])].map((w) => w.toLowerCase()))] as Address[];
   const [owners, counts] = await Promise.all([
-    Promise.all(wallets.map((w) => client.readContract({ address: w, abi: fuseboxWalletAbi, functionName: "owner" }) as Promise<Address>)),
+    Promise.all(wallets.map((w) => client.readContract({ address: w, abi: fuseboxWalletAbi, functionName: "owner" }) as Promise<Address>)).then(controllersOf),
     Promise.all(wallets.map((w) => client.readContract({ address: w, abi: fuseboxWalletAbi, functionName: "decisionCount" }) as Promise<bigint>)),
   ]);
   let earned = 0n, evals = 0n;
@@ -54,7 +55,7 @@ async function usage() {
   }
   const posts = HERALD ? Number(await client.readContract({ address: HERALD.hub, abi: parseAbi(["function outboxCount(address) view returns (uint256)"]), functionName: "outboxCount", args: [HERALD.container] })) : 0;
   return {
-    wallets: wallets.length, outside: owners.filter((o) => o.toLowerCase() !== DEPLOYMENT.owner.toLowerCase()).length,
+    wallets: wallets.length, outside: owners.filter((o) => !!o && o.toLowerCase() !== DEPLOYMENT.owner.toLowerCase()).length,
     payments: counts.reduce((a, b) => a + BigInt(b), 0n), evals, earned: formatUnits(earned, 6), posts,
   };
 }

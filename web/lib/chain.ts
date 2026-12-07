@@ -12,6 +12,8 @@ export interface Deployment {
   v2: { registry: Address; factory: Address; fromBlock: number; block: number; circuitIds: number[]; fuseIds: number[]; demo?: Address };
   /** FuseboxHerald: holds circuit #15 and posts fuse alerts over TapeSend (mainnet only) */
   herald?: { address: Address; hub: Address; circuitId: number; container: Address; crier: Address; block: number };
+  /** FuseboxTimelockFactory: owner timelocks (mainnet only) */
+  timelock?: { factory: Address; block: number; tx: string };
 }
 
 /** Which Fusebox deployment the app reads: X Layer mainnet, or the local fork rehearsal with FUSEBOX_DEPLOYMENT=fork. */

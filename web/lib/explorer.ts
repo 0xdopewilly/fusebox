@@ -1,4 +1,5 @@
 import "server-only";
+import { controllersOf } from "./timelockRead";
 import { unstable_cache } from "next/cache";
 import { decodeEventLog, formatUnits, type Address, type Hex } from "viem";
 import { fuseboxLogs, TOPIC } from "./logs";
@@ -58,7 +59,8 @@ async function build(): Promise<Explorer> {
   }
   // who owns each wallet: the team's demo and test wallets are labelled as such, everything else is an outside wallet
   const team = DEPLOYMENT.owner.toLowerCase();
-  const owners = await Promise.all([...wallets.values()].map((w) => client.readContract({ address: w.address, abi: fuseboxWalletAbi, functionName: "owner" }).catch(() => null)));
+  // a wallet under an owner timelock counts as its timelock owner's
+  const owners = await controllersOf(await Promise.all([...wallets.values()].map((w) => (client.readContract({ address: w.address, abi: fuseboxWalletAbi, functionName: "owner" }) as Promise<Address>).catch(() => null))));
   [...wallets.values()].forEach((w, i) => { w.team = !owners[i] || (owners[i] as string).toLowerCase() === team; });
   const dlogs = logs.filter((l) => l.topics[0] === TOPIC.decision && wallets.has(l.address.toLowerCase()));
   // three at a time: the client batches parallel reads, and X Layer's public RPCs refuse big batches (drpc: 3)

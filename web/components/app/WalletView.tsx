@@ -11,6 +11,7 @@ import type { Atlas, DecisionRow } from "@/lib/atlas";
 import LineWire, { type WireStatus } from "./LineWire";
 import Netlist from "@/components/landing/Netlist";
 import OwnerConsole from "./OwnerConsole";
+import TimelockCard from "./TimelockCard";
 import DecisionTools from "./DecisionTools";
 import SpendView from "./SpendView";
 import Loading from "./Loading";
@@ -140,6 +141,7 @@ export default function WalletView({ address, from }: { address?: string; from?:
         <div>{t("Paid to circuit designers", "已付给电路设计者")}<b><Count value={Number(a.paidToDesigners)} d={4} /><small>USD₮0</small></b></div>
       </section>
 
+      <TimelockCard data={a} />
       <OwnerConsole data={a} />
 
       <div className="blockhead" data-b><h2 className="disp">{t("The line", "线路")}</h2><span className="m mute">{t(`${a.fuses.length} TapeOut circuits in series · click one to inspect it`, `${a.fuses.length} 个 TapeOut 电路串联 · 点击查看详情`)}</span></div>

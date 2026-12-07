@@ -11,6 +11,7 @@ import { OKLINK, fmt, short } from "@/lib/hooks";
 import Netlist from "@/components/landing/Netlist";
 import { useWallet } from "../WalletProvider";
 import OwnerConsole from "../OwnerConsole";
+import TimelockCard from "../TimelockCard";
 import SpendView from "../SpendView";
 import DecisionTools from "../DecisionTools";
 import { Glyph, Plate } from "../Pixel";
@@ -62,7 +63,7 @@ function fuseText(f: FuseSlot, zh = false) {
 export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number> }) {
   const { account } = useWallet();
   const { t, zh } = useLang();
-  const owner = !!account && account.toLowerCase() === a.owner.toLowerCase();
+  const owner = !!account && (account.toLowerCase() === a.owner.toLowerCase() || account.toLowerCase() === a.timelock?.owner.toLowerCase());
   const [tab, setTab] = useState<"act" | "fuses" | "spend" | "owner">("act");
   const tabBox = useRef<HTMLDivElement>(null);
   const tabDir = useRef<1 | -1>(1);
@@ -153,6 +154,7 @@ export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number
               title={f.name} sub={((zh ? GLOSS_ZH : GLOSS)[f.key] ?? `TapeOut #${f.circuitId}`)} value={fmt(f.fee, 4)} valueSub={f.latched ? <span className="mtag no">{t("Blown", "已熔断")}</span> : <span className="mtag ok">{t("On", "启用")}</span>} chev={false} />
           ))}
         </div>
+        {a.timelock && <TimelockCard data={a} />}
         <MLabel right={a.payees.length}>{t("Saved payees", "已保存的收款方")}</MLabel>
         <div className="mrows">
           {a.payees.length ? a.payees.map((p) => <MRow key={p.address} icon={<Plate address={p.address} size={22} />} title={short(p.address)} sub={t(`since ${new Date(p.since * 1000).toISOString().slice(0, 10)}`, `自 ${new Date(p.since * 1000).toISOString().slice(0, 10)}`)} href={`${OKLINK}/address/${p.address}`} ext />)
