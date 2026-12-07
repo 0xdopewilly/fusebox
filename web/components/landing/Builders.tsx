@@ -113,7 +113,7 @@ export default function Builders() {
             <li>{t("The agent's key can only move money through the fuses.", "智能体的密钥只能经由保险丝动用资金。")}</li>
             <li>{t("Dry-run any payment with check() and see which fuse would blow.", "用 check() 预演任意一笔付款，看看哪个保险丝会熔断。")}</li>
             <li>{t("Freeze from the agent, an approver or you. Only you can reset.", "智能体、审批人或你本人都能冻结。只有你能重置。")}</li>
-            <li>{t("Works with any agent that can sign an X Layer transaction.", "适用于任何能签署 X Layer 交易的智能体。")}</li>
+            <li>{t("Works with any agent that can sign. Gasless agents never hold OKB: they sign, the relay sends.", "适用于任何能签名的智能体。免 Gas 智能体从不持有 OKB：它签名，中继发送。")}</li>
           </ul>
         </div>
         <div className="code">
