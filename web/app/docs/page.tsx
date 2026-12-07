@@ -658,6 +658,8 @@ export const character = { name: "Ledger", plugins: [fuseboxPlugin],
                   <ul>
                     <li><b>Where to read them.</b> The wallet&apos;s page shows its <b>On-chain alerts</b>, read straight from the DeWEB hub (<code>0xe61A…25ee</code>) and checked against each message&apos;s on-chain digest. Anyone can read the same inbox: the endpoint is <code>uint32(0) ‖ uint64(196) ‖ wallet</code>, and <code>GET /api/tapesend/inbox?wallet=0x…</code> returns it as JSON.</li>
                     <li><b>Who sends them.</b> TapeSend lets only a circuit&apos;s holder speak for it, so circuit #15 sits in <a href="https://repo.sourcify.dev/196/0xBf385a2A9368cC08EA234FF1965B6a486a6b0b81" target="_blank" rel="noreferrer">FuseboxHerald</a>. Fusebox&apos;s server holds only its crier key, which can post and do nothing else; a cold admin key claims the fuse&apos;s fees, runs the DeWEB site and can take the circuit back.</li>
+                    <li><b>Approval requests.</b> When Two of Three or Lead Approver stopped the payment, each approver also gets a message in <b>their own</b> TapeSend inbox: what the agent tried, which seat they hold, and the link that approves that exact payment. Once enough seats have signed, the agent&apos;s retry passes.</li>
+                    <li><b>Timelock notices.</b> When a wallet is owned by an owner timelock, every change queued on it (a limit raised, a payee trusted, money moved out) is posted in plain words to the wallet&apos;s inbox and the guardian&apos;s, with the time it can run, so somebody sees it while it can still be cancelled.</li>
                     <li><b>When.</b> Right after a payment made through the app, the SDK or the MCP server, and by a sweep every 10 minutes for everything else. At most 6 a wallet an hour.</li>
                   </ul>
                 }
@@ -665,6 +667,8 @@ export const character = { name: "Ledger", plugins: [fuseboxPlugin],
                   <ul>
                     <li><b>在哪里查看。</b>钱包页面会显示它的<b>链上提醒</b>，直接从 DeWEB hub（<code>0xe61A…25ee</code>）读取，并与每条消息的链上摘要进行比对。任何人都能读取同一个收件箱：端点为 <code>uint32(0) ‖ uint64(196) ‖ wallet</code>，<code>GET /api/tapesend/inbox?wallet=0x…</code> 会以 JSON 形式返回。</li>
                     <li><b>由谁发送。</b>TapeSend 只允许电路的持有者以电路的名义发言，因此电路 #15 存放在 <a href="https://repo.sourcify.dev/196/0xBf385a2A9368cC08EA234FF1965B6a486a6b0b81" target="_blank" rel="noreferrer">FuseboxHerald</a> 合约中。Fusebox 的服务器只持有它的播报密钥（crier key），只能发消息，别的都做不了；一把冷存储的管理员密钥负责领取该保险丝的费用、运营 DeWEB 站点，并且可以收回电路。</li>
+                    <li><b>审批请求。</b>如果拦截付款的是 Two of Three 或 Lead Approver，每位审批人还会在<b>自己的</b> TapeSend 收件箱收到消息：智能体想付什么、你持有哪个席位，以及批准这笔付款的链接。签名的席位够了，智能体重试就会通过。</li>
+                    <li><b>时间锁通知。</b>如果钱包由所有者时间锁持有，每个排队中的变更（提高限额、信任收款方、转出资金）都会用大白话发到钱包和守护人的收件箱，并写明何时可以执行，让人在还能取消的时候看到它。</li>
                     <li><b>何时发送。</b>通过应用、SDK 或 MCP 服务器发起的付款，会在付款后立即发送；其他情况由每 10 分钟一次的定时扫描发送。每个钱包每小时最多 6 条。</li>
                   </ul>
                 }
