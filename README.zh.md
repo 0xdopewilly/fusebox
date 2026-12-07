@@ -35,7 +35,7 @@ Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能�
 | **创新性** | 电路作为付款规则，在付款交易内执行；带记忆的保险丝（Breaker 的锁存、Repeat Guard 的记忆）；开放市场，设计者每次求值都有收入，竞争设计在同一插槽上同台竞争；Fuse Studio 把简单规则编译成 NAND 门，并在流片前对所有可能的输入证明其正确；每一次记录在案的决策都能重放：钱包记下每个保险丝的输入与输出比特，浏览器用 TapeOut 的处理器重新运行它们；所有者时间锁让被盗的所有者密钥无法得手：收紧立即生效，放宽保险丝或转出资金都要公开等待，守护人可以取消；免 Gas 智能体：智能体密钥只签名、从不持有 gas，保险丝照样判断每一笔付款。 | [/app/studio](https://fusebox-xlayer.vercel.app/app/studio?lang=zh) · [/app/market](https://fusebox-xlayer.vercel.app/app/market?lang=zh) · [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer?lang=zh) |
 | **生态集成** | **TapeOut 电路**：OrderGuard 处理器上的 9 个保险丝，每笔付款调用 `eval`/`step`。**DeWEB + TapeKit**：应用本身存放在电路 #15 的容器里。**TapeSend**：电路 #15 把每一次拦截发到钱包的链上收件箱，把每个审批请求发到每位审批人自己的收件箱，把每个排队中的所有者变更发给钱包和它的守护人。**可在 TapeOut 上核验**：浏览器用处理器自己的 `eval`/`step` 重跑任意一次记录在案的决策，每个保险丝页面都能实时运行它的电路。 | [基于 TapeOut 构建](#基于-tapeout-构建) · [亲自核验任意决策](#亲自核验任意一次决策) |
 | **产品完成度与体验** | 无需钱包的诈骗演示、公开的全量决策浏览器、三步搭建钱包（11 个日常场景模板，从发票到轮转储蓄互助会，每个都链接到主网上运行同样保险丝的团队钱包）、不需要 OKB 的免 Gas 智能体、带公开队列的所有者时间锁、第一笔付款引导、审批收件箱、Telegram 与手机提醒、手机应用布局、全站中英双语，以及 npm 上的 MCP 服务器、SDK 和框架工具。 | [/app](https://fusebox-xlayer.vercel.app/app?lang=zh) |
-| **演示视频** | 2:54，最终版（12 月 7 日）：问题、产品与应用、目标用户与商业模式，以及如何使用 TapeOut。 | [youtu.be/WxclARpLFO0](https://youtu.be/WxclARpLFO0) |
+| **演示视频** | 2:54，最终版（12 月 7 日）：问题、产品与应用、目标用户与商业模式，以及如何使用 TapeOut。我们 11 月 22 日的报名表链接的是第一版 [youtu.be/vcopkuNdhkc](https://youtu.be/vcopkuNdhkc)（2:30）；表单在我们更换链接前已关闭，请观看这个最终版。 | [youtu.be/WxclARpLFO0](https://youtu.be/WxclARpLFO0) |
 
 ### 提交信息
 
