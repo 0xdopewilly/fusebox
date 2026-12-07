@@ -1,6 +1,7 @@
 import { decodeFunctionData, formatUnits, type Address, type Hex } from "viem";
 import { fuseboxTimelockAbi, fuseboxWalletAbi } from "./abi";
 import { erc20Abi } from "./erc20";
+import { describe } from "./sockets";
 
 /**
  * Owner Timelock: a FuseboxTimelock that owns a wallet. Tightening (freeze, pause, switch an agent off, drop a payee)
@@ -35,7 +36,9 @@ export function span(sec: number, zh = false): string {
 }
 
 /** One queued call in plain words, English and Chinese. Unknown calls show their target and selector. */
-export function describeOp(op: { target: Address; data: Hex; value?: string }, wallet: Address | null, timelock: Address, usdt0: Address): { en: string; zh: string; loosens: boolean } {
+/** `fuses`: the wallet's installed fuses, so a limit change names the fuse and the new limit. */
+export interface OpFuse { slot: number; name: string; socket: number; paramLabels?: { a?: string; b?: string } }
+export function describeOp(op: { target: Address; data: Hex; value?: string }, wallet: Address | null, timelock: Address, usdt0: Address, fuses: OpFuse[] = []): { en: string; zh: string; loosens: boolean } {
   try {
     if (same(op.target, timelock)) {
       const { functionName: fn, args } = decodeFunctionData({ abi: fuseboxTimelockAbi, data: op.data });
@@ -49,10 +52,14 @@ export function describeOp(op: { target: Address; data: Hex; value?: string }, w
       switch (fn) {
         case "unfreeze": return { en: "Unfreeze: reset every breaker", zh: "解冻：重置所有熔断器", loosens: true };
         case "setPaused": return a[0] ? { en: "Pause the wallet", zh: "暂停钱包", loosens: false } : { en: "Unpause the wallet", zh: "取消暂停", loosens: true };
-        case "pulse": return { en: `Reset the latch of the fuse in slot ${a[0]}`, zh: `重置第 ${a[0]} 槽保险丝的锁存器`, loosens: true };
-        case "setFuseParams": { const p = a[1] as { a: number; b: number; unit: bigint }; return { en: `Change the limits of the fuse in slot ${a[0]} (a = ${p.a}, b = ${p.b})`, zh: `修改第 ${a[0]} 槽保险丝的限额（a = ${p.a}，b = ${p.b}）`, loosens: true }; }
+        case "pulse": { const f = fuses.find((x) => x.slot === Number(a[0])); return { en: `Reset ${f ? f.name : `the fuse in slot ${a[0]}`}`, zh: `重置 ${f ? f.name : `第 ${a[0]} 槽保险丝`}`, loosens: true }; }
+        case "setFuseParams": {
+          const p = a[1] as { a: number; b: number; unit: bigint }, f = fuses.find((x) => x.slot === Number(a[0]));
+          if (f) { const to = describe(f.socket, Number(p.a), Number(p.b), formatUnits(p.unit, 6), f.paramLabels); return { en: `Change ${f.name} to: ${to}`, zh: `把 ${f.name} 改为：${to}`, loosens: true }; }
+          return { en: `Change the limits of the fuse in slot ${a[0]} (a = ${p.a}, b = ${p.b})`, zh: `修改第 ${a[0]} 槽保险丝的限额（a = ${p.a}，b = ${p.b}）`, loosens: true };
+        }
         case "addFuse": return { en: `Add fuse #${a[0]}`, zh: `添加保险丝 #${a[0]}`, loosens: false };
-        case "removeFuse": return { en: `Remove the fuse in slot ${a[0]}`, zh: `移除第 ${a[0]} 槽的保险丝`, loosens: true };
+        case "removeFuse": { const f = fuses.find((x) => x.slot === Number(a[0])); return { en: `Remove ${f ? f.name : `the fuse in slot ${a[0]}`}`, zh: `移除 ${f ? f.name : `第 ${a[0]} 槽的保险丝`}`, loosens: true }; }
         case "setFuseMaxFee": return { en: `Change the fee ceiling of slot ${a[0]}`, zh: `修改第 ${a[0]} 槽的费用上限`, loosens: true };
         case "setAgent": return a[1] ? { en: `Add agent ${sh(a[0] as string)}`, zh: `添加智能体 ${sh(a[0] as string)}`, loosens: true } : { en: `Switch agent ${sh(a[0] as string)} off`, zh: `停用智能体 ${sh(a[0] as string)}`, loosens: false };
         case "addPayee": return { en: `Trust payee ${sh(a[0] as string)}`, zh: `信任收款方 ${sh(a[0] as string)}`, loosens: true };

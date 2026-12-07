@@ -68,7 +68,7 @@ export default function TimelockCard({ data }: { data: Atlas }) {
         </div>
       </div>
       {ops.slice(0, 8).map((o) => {
-        const d = describeOp(o, data.wallet, tl.address, usdt0);
+        const d = describeOp(o, data.wallet, tl.address, usdt0, data.fuses);
         const live = o.state === "queued" && now <= o.eta + GRACE;
         return (
           <div className="oc-row tlk-op" key={o.id} data-state={live ? (now >= o.eta ? "ready" : "waiting") : o.state}>
