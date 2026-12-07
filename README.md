@@ -4,6 +4,8 @@
 
 **Your agent pays. Circuits decide.**
 
+> **In one sentence:** Fusebox is a wallet for AI agents on X Layer where every payment has to pass TapeOut circuits inside its own transaction, so no message, prompt injection or stolen agent key can make the agent pay someone it shouldn't.
+
 Fusebox is a wallet for AI agents on X Layer. The agent's key can only ask the wallet to pay, and every payment has to pass the wallet's **fuses**: small logic circuits taped out on [TapeOut](https://tapeout.net) and evaluated on X Layer inside the payment's own transaction. One fuse says no, and nothing moves. Every fuse that checks a payment pays its circuit's designer. And every decision is public: the [Fusebox explorer](https://fusebox-xlayer.vercel.app/app/explorer) shows what each circuit was told and re-runs it on TapeOut's processor, in your browser.
 
 [![Live on X Layer mainnet](https://img.shields.io/badge/X%20Layer-mainnet%20·%20chain%20196-bbfe2f?labelColor=0b0b0a)](https://www.oklink.com/xlayer/address/0x2583928546a614A2fD993B5C106ED9aD0E781AB6)
@@ -33,12 +35,24 @@ Fusebox is a wallet for AI agents on X Layer. The agent's key can only ask the w
 | Criterion | What Fusebox brings | See it |
 |---|---|---|
 | **User value and commercial potential** | AI agents that hold money can be talked into paying a scammer, and on-chain there is no undo. Fusebox puts the spending rules where no message can argue with them. Built for teams whose agents pay invoices, run procurement or send payouts, and for the agent platforms that serve them. Revenue is a fee per check: 90% to the circuit's designer, 10% to Fusebox (capped at 20% in the contract). | [docs/BUSINESS.md](docs/BUSINESS.md) · [/app/try](https://fusebox-xlayer.vercel.app/app/try) |
-| **Innovation** | Circuits as payment rules, evaluated inside the payment. Stateful fuses (the Breaker's latch, the Repeat Guard's memory). An open market where designers earn on every evaluation and rival designs compete on the same socket. Fuse Studio compiles a plain rule into NAND gates and proves the bytes on every possible input before tape-out. Every recorded decision replays: the wallet logs each fuse's input and output bits, and the explorer re-runs them on TapeOut's processor. An owner timelock that makes a stolen owner key harmless: tightening is instant, while loosening a fuse or moving money waits in public, where a guardian can cancel it. | [/app/studio](https://fusebox-xlayer.vercel.app/app/studio) · [/app/market](https://fusebox-xlayer.vercel.app/app/market) · [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer) |
+| **Innovation** | Circuits as payment rules, evaluated inside the payment. Stateful fuses (the Breaker's latch, the Repeat Guard's memory). An open market where designers earn on every evaluation and rival designs compete on the same socket. Fuse Studio compiles a plain rule into NAND gates and proves the bytes on every possible input before tape-out. Every recorded decision replays: the wallet logs each fuse's input and output bits, and the explorer re-runs them on TapeOut's processor. An owner timelock that makes a stolen owner key harmless: tightening is instant, while loosening a fuse or moving money waits in public, where a guardian can cancel it. Gasless agents: the agent key signs and never holds gas, and the fuses still judge every payment. | [/app/studio](https://fusebox-xlayer.vercel.app/app/studio) · [/app/market](https://fusebox-xlayer.vercel.app/app/market) · [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer) · [Owner timelock](#owner-timelock-a-stolen-owner-key-cant-drain-a-wallet) · [Gasless agents](#gasless-agents-the-agent-key-never-needs-okb) |
 | **Ecosystem integration** | **TapeOut circuits**: 9 fuses on the OrderGuard processor, `eval`/`step` in every payment. **DeWEB + TapeKit**: the app itself stored in circuit #15's container. **TapeSend**: circuit #15 posts every stopped payment to the wallet's on-chain inbox, every approval request to each approver's own inbox, and every queued owner change to the wallet and its guardian. **Verifiable on TapeOut**: the explorer re-runs any recorded decision with the processor's own `eval`/`step`, and every fuse page runs its circuit live. | [Built on TapeOut](#built-on-tapeout) · [Check any decision](#check-any-decision-yourself) |
-| **Product readiness and UX** | A scam demo that needs no wallet, a public explorer of every decision, a 3-tap wallet setup with 10 templates for everyday jobs (each linked to a team wallet on mainnet running it), an owner timelock with a public queue, a first-payment guide, an approvals inbox, Telegram and phone alerts, a phone app layout, the whole site in English and Chinese, and an MCP server, SDK and framework tools on npm. | [/app](https://fusebox-xlayer.vercel.app/app) · [For developers](#for-developers) |
+| **Product readiness and UX** | A scam demo that needs no wallet, a public explorer of every decision, a 3-tap wallet setup with 11 templates for everyday jobs, from invoices to a rotating savings circle (each linked to a team wallet on mainnet running it), gasless agents that need no OKB, an owner timelock with a public queue, a first-payment guide, an approvals inbox, Telegram and phone alerts, a phone app layout, the whole site in English and Chinese, and an MCP server, SDK and framework tools on npm. | [/app](https://fusebox-xlayer.vercel.app/app) · [11 templates](#everyday-jobs-11-templates-each-running-on-mainnet) · [For developers](#for-developers) |
 | **Demo video** | 2:30: the problem, the product, who it's for and how it earns, and how it uses TapeOut. | [youtu.be/vcopkuNdhkc](https://youtu.be/vcopkuNdhkc) |
 
-TapeOut processor `0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355` · circuits **15, 16, 17, 18, 21** (the five originals) and **22, 23, 24, 25** (four rival designs) · first commit 2026-11-13: all of Fusebox is event work · every decision at [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer) · live health at [/app/status](https://fusebox-xlayer.vercel.app/app/status).
+### Submission facts
+
+| | |
+|---|---|
+| **Network** | X Layer mainnet, chain 196. Fusebox runs on mainnet only; there is no testnet build. |
+| **TapeOut processor** | OrderGuard [`0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355`](https://www.oklink.com/xlayer/address/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355) |
+| **Circuits** | **15, 16, 17, 18, 21** (Fusebox's five fuses) and **22, 23, 24, 25** (four rival designs), all taped out by the team during the event |
+| **TapeOut features used** | Circuits (`eval`/`step` inside every payment) · circuit NFTs (designer fees follow the holder) · DeWEB + TapeKit (`15.2.272.tape`) · TapeSend (alerts sent by circuit #15) |
+| **Live** | App [fusebox-xlayer.vercel.app](https://fusebox-xlayer.vercel.app) · on-chain edition [15-2-272.tapekit.org](https://15-2-272.tapekit.org/) · health [/app/status](https://fusebox-xlayer.vercel.app/app/status) |
+| **On mainnet so far** | 17 wallets, 123 payment decisions, 499 fuse checks, every one re-runnable in the [explorer](https://fusebox-xlayer.vercel.app/app/explorer) |
+| **Packages** | [`fusebox-sdk`](https://www.npmjs.com/package/fusebox-sdk) · [`fusebox-mcp`](https://www.npmjs.com/package/fusebox-mcp) (official MCP Registry) · [`fusebox-tools`](https://www.npmjs.com/package/fusebox-tools) |
+| **Built during the event** | First commit Nov 13, 2026; all of Fusebox is event work. [Timeline](#built-during-the-event) |
+| **Who** | One builder, [Willy](#team) · [@fuseboxhq](https://x.com/fuseboxhq) · MIT |
 
 ## The problem
 
@@ -99,7 +113,7 @@ Fusebox doesn't ask you to trust its interface. Each wallet's `Decision` event r
 | ![The Fusebox explorer: every decision from every wallet](docs/img/explorer.jpg) | ![A stopped payment: every fuse re-run on TapeOut's processor](docs/img/decision.jpg) | ![Repeat Guard's truth table, live from X Layer](docs/img/run.jpg) |
 | Every payment from every Fusebox wallet, paid or stopped, and the fuse that said no. Search by wallet, agent, payee, transaction hash or circuit number; filter by result or by fuse. | The bits each circuit got, decoded into named pins (`repeat = 1`, `cleared = 0`). Each fuse is re-run on the processor from your browser, with a ✓ when the answer matches and the `cast call` to repeat it anywhere. | Every fuse page has a *Run it on chain* panel: set the inputs and ask the real circuit, or run its whole truth table live (up to 64 cases). |
 
-- **All of it replays.** Every decision on mainnet so far, 115 decisions and 467 fuse checks across all nine circuits, gives the same answer when re-run on TapeOut's processor today.
+- **All of it replays.** Every decision on mainnet so far, 123 decisions and 499 fuse checks across all nine circuits, gives the same answer when re-run on TapeOut's processor today.
 - **Fuses with memory.** A decision doesn't record a latch's state, so the explorer runs a Breaker from every latch state and shows which one reproduces the recorded answer. Atlas's [Nov 15 stop of an ordinary invoice](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x7cb1d7e9fb507fbbb6f05c55fcf71dcd7902a43fad0205b26fbbe3131e5a1559) matches latch 1 only: the stranger refund just before it had tripped the Breaker.
 - **Outside Fusebox.** The [Repeat Guard stop](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x502bd9f3fe577c7a74f0c43696003559f95d2cff3929f45a5e88ec678baf22ad) is `cast call 0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355 "eval(uint256,bytes)(bytes)" 21 0x01 --rpc-url https://rpc.xlayer.tech`, which returns `0x00`.
 - **As data.** `GET /api/explorer` returns every wallet and every decision with each fuse's input and output bytes, as JSON.
@@ -141,6 +155,37 @@ Fuses stop a fooled agent. The owner's key can change the fuses, so a stolen own
 
 On mainnet the [Invoice agent wallet](https://fusebox-xlayer.vercel.app/app/w/0xA0Fc8353C3c715435C216B8B1c54c63c315DE6e6) sits under a 24-hour timelock with a guardian. In a drill, a "stolen" owner key queued moving its whole float to a stranger, and the guardian froze the wallet and cancelled the move: nothing left. The Ad-spend bot runs a 5-minute timelock whose queued budget raise ran on time. 13 Foundry tests cover it, from the drill to expiry.
 
+## Gasless agents: the agent key never needs OKB
+
+An agent shouldn't need a gas budget to ask for a payment, and a key holding no OKB is one less thing to fund, watch and lose. With gasless on, the agent **signs** a payment instead of sending it, and [`FuseboxRelay`](contracts/src/FuseboxRelay.sol) submits it:
+
+- **Nothing new to trust.** The owner turns gasless on by making the relay one of the wallet's agents (one click under People, or a box in wallet setup), and off the same way, instantly, even under a timelock. The relay calls the wallet's own `pay`, so every fuse judges a relayed payment exactly as it judges one the agent sends itself.
+- **A signature is one payment.** It's EIP-712, and it names the wallet, the token, the payee, the amount and the memo, plus the signer's next nonce and a deadline. Change any of them and it's void. It works once, and only while its signer is still one of the wallet's agents: switching an agent off voids everything it signed.
+- **Anyone can submit it.** Fusebox's relayer sends it for free (25 payments per wallet a day), or any key you like can call the relay with the same signature. The agent's freeze is gasless too, and is never rationed.
+- **Every client.** `fusebox-mcp` goes gasless on its own when the agent key holds no OKB, the SDK takes `{ gasless: true }`, and any language can `POST /api/relay`. The explorer marks relayed decisions and shows which agent signed.
+
+Proven on mainnet with an agent key that has never held OKB: Atlas paid its supplier, a prompt injection to a stranger was stopped by Payee Guard and the Breaker, an independent relayer submitted a signed payment, and `fusebox-mcp` paid on its own (rows below). 20 Foundry tests and 3 fork tests against live wallets cover the relay, including a fuzz test that no gas limit a relayer picks can change a verdict.
+
+## Everyday jobs: 11 templates, each running on mainnet
+
+Wallet setup starts from a template, and each template links to a team wallet on X Layer mainnet that runs exactly that line of fuses (at test size: 0.001 USD₮0 steps).
+
+| Template | Fuses | Live team wallet |
+|---|---|---|
+| Invoice agent | Daily Cap · Payee Guard · Breaker · Two of Three · Repeat Guard | [`0xA0Fc…E6e6`](https://fusebox-xlayer.vercel.app/app/w/0xA0Fc8353C3c715435C216B8B1c54c63c315DE6e6) (under a 24 h timelock) |
+| Procurement bot | Daily Cap · Payee Guard · Breaker · Two of Three · Repeat Guard | [`0x5E7F…35A2`](https://fusebox-xlayer.vercel.app/app/w/0x5E7F3a8b819eB75db27972E29E86B112994535A2) |
+| Refund desk | Daily Cap · Two of Three · Repeat Guard | [`0x98DA…a836`](https://fusebox-xlayer.vercel.app/app/w/0x98DA90Cd31eA0C8F8571B8A124F85968f3B5a836) |
+| Small allowance | Daily Cap · Payee Guard · Breaker | [`0x9e72…D2dC`](https://fusebox-xlayer.vercel.app/app/w/0x9e726ADF1dA0C4d76b7Ede86042db48DCDD8D2dC) |
+| Payroll runner | Daily Cap · Per-Payment Cap · Lead Approver · Repeat Guard | [`0xf05d…2C13`](https://fusebox-xlayer.vercel.app/app/w/0xf05d6B916eECe610C8AE151b7c5e3cB5B9262C13) |
+| Shared desk (two agents) | Daily Cap · Payee Guard · Breaker · Repeat Guard | [`0xd453…6682`](https://fusebox-xlayer.vercel.app/app/w/0xd453f9D9A8F62992dE13eD4A6DE11E13294b6682) (gasless) |
+| Subscriptions | Daily Cap · Per-Payment Cap · Repeat Guard | [`0x7Ea9…C703`](https://fusebox-xlayer.vercel.app/app/w/0x7Ea90a8ba5b7117d2C9605728417C05679C5C703) |
+| Grant desk | Daily Cap · Payee Guard · Two-Strike Breaker · Lead Approver | [`0x2867…b5f8`](https://fusebox-xlayer.vercel.app/app/w/0x2867BB719dF17bE84AAb9DdFb4dc334dc570b5f8) |
+| Ad-spend bot | Daily Cap · Per-Payment Cap · Repeat Guard | [`0xb12d…B454`](https://fusebox-xlayer.vercel.app/app/w/0xb12d06855A849962B8011EBC02f218f3FE44B454) (under a 5 min timelock) |
+| Field ops | Payee Guard · Two of Three · Two-Strike Breaker | [`0x6A33…e35d`](https://fusebox-xlayer.vercel.app/app/w/0x6A33a0d8DFBd466C741736Ca4b90a9bB2575e35d) |
+| **Savings circle** | Daily Cap · Strict Payee Book · Breaker · Repeat Guard | [`0xbCFD…9Fc8`](https://fusebox-xlayer.vercel.app/app/w/0xbCFDfa68eCe971Dc6760A1397c3E399B00E49Fc8) (gasless) |
+
+**The savings circle** is the rotating pot millions of people already run with friends and colleagues: *ajo* and *esusu* in Nigeria, *tontines* in West Africa, *标会* in China, *tandas* in Mexico. Members pay in every round and the pot goes to one member in turn. The usual way it fails is the treasurer: the pot paid to the wrong person, paid twice, or claimed by someone who joined last week. With a gasless treasurer agent and four fuses: one pot a day (Daily Cap), members only and nobody new takes the pot in their first day (Strict Payee Book), a stranger posing as a member freezes the circle until the owner looks (Breaker), and the same pot to the same member twice in a week is stopped (Repeat Guard). On mainnet (with a one-hour cooling-off for the test), four members paid in and a payout minutes after the circle opened was stopped. An hour later a stranger posing as a new member was stopped and froze the circle until the owner reset it, the round-1 pot went to its member, and the same pot sent again was stopped by the Daily Cap and the Repeat Guard. The treasurer's key held 0 OKB throughout.
+
 ## Built on TapeOut
 
 | Capability | How Fusebox uses it | Proof |
@@ -149,7 +194,7 @@ On mainnet the [Invoice agent wallet](https://fusebox-xlayer.vercel.app/app/w/0x
 | **DeWEB + TapeKit** | [`deweb/`](deweb) is a self-contained edition of Fusebox stored on X Layer in circuit #15's container, bound to `15.2.272.tape` and served by TapeKit. No off-chain references: your browser reads every number from X Layer, including a live scam `check()` against the five-fuse demo wallet (Repeat Guard included) and each circuit's netlist from TapeOut's processor. Republished on Dec 6 through `FuseboxHerald`, which holds circuit #15, so the holder still signs the bytes. A daily CI job ([`deweb/verify.mjs`](deweb/verify.mjs)) reads all 165,064 bytes back from the chain and checks them against the published build. | [15-2-272.tapekit.org](https://15-2-272.tapekit.org/) · [check](https://github.com/0xdopewilly/fusebox/actions/workflows/deweb.yml) |
 | **TapeSend** | Every payment a wallet's fuses stop is posted, once, to that wallet's TapeSend inbox on X Layer (endpoint `uint32(0) ‖ uint64(196) ‖ wallet` on the DeWEB hub), sent by circuit #15's container. When Two of Three or Lead Approver stopped it, each approver also gets a request in their own inbox, with the link that approves that exact payment. Every change queued on an owner timelock goes to the wallet's inbox and the guardian's. The wallet page reads the inbox back from the hub and checks each message against its on-chain digest. | [a wallet's alerts](https://fusebox-xlayer.vercel.app/app/w/0x6292Ea57a1d50c74A5E918CfDC4Dc1Dbf87a577c) · [`FuseboxHerald`](contracts/src/FuseboxHerald.sol) |
 | **Netlist integrity and proofs** | The market and every fuse page read each circuit's bytes straight from the processor and compare them with the hash pinned at listing. Every fuse page also carries a downloadable proof certificate: the same bytes proved against the fuse's rule on every input. | [/app/fuse/2](https://fusebox-xlayer.vercel.app/app/fuse/2) · [certificates](web/public/certificates) |
-| **Verifiable decisions** | Every `Decision` event carries each fuse's input and output bytes. The explorer decodes them and re-runs them on the processor (`eval`, or `step` from every latch state); all 467 fuse checks on mainnet so far match. Every fuse page runs its circuit live, up to the whole truth table. | [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer) · [a replayed stop](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x502bd9f3fe577c7a74f0c43696003559f95d2cff3929f45a5e88ec678baf22ad) |
+| **Verifiable decisions** | Every `Decision` event carries each fuse's input and output bytes. The explorer decodes them and re-runs them on the processor (`eval`, or `step` from every latch state); all 499 fuse checks on mainnet so far match. Every fuse page runs its circuit live, up to the whole truth table. | [/app/explorer](https://fusebox-xlayer.vercel.app/app/explorer) · [a replayed stop](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x502bd9f3fe577c7a74f0c43696003559f95d2cff3929f45a5e88ec678baf22ad) |
 
 TapeSend only lets a circuit's holder send, so circuit #15 sits in [`FuseboxHerald`](contracts/src/FuseboxHerald.sol). The server holds only the herald's *crier* key, which can post and do nothing else; a cold admin key claims the designer fees, runs the DeWEB site and can take the circuit back. A leaked crier key costs spam, not the circuit (10 fork tests against the live hub).
 
@@ -208,13 +253,23 @@ Every row is a real transaction on X Layer mainnet (chain 196); every payment de
 | Dec 7 | Grant desk: a second tranche above the approval line is stopped by Lead Approver | [`0xa9f11d36…1ec3`](https://www.oklink.com/xlayer/tx/0xa9f11d36357cac6a0dbb1771cea8f205f6f50cca6eedb38122a24fbc5af81ec3) | [re-run it](https://fusebox-xlayer.vercel.app/app/explorer/tx/0xa9f11d36357cac6a0dbb1771cea8f205f6f50cca6eedb38122a24fbc5af81ec3) |
 | Dec 7 | Circuit #15 posts both stops to their wallets, an approval request to each of the three approvers' own inboxes, and the queued timelock change to the wallet and its guardian: 10 TapeSend messages in one transaction | [`0x360e6825…dce9`](https://www.oklink.com/xlayer/tx/0x360e68257e3ebc1c3d1276e227d786f59487e4e3e413f37bab8da110fd7ddce9) |  |
 | Dec 7 | The lead approver (seat 1) and seat 2 act on the request and sign; the agent's retry of the grant is paid | [`0xdb154a39…a7f5`](https://www.oklink.com/xlayer/tx/0xdb154a395c047782746d0d716de0d82e05b1ecfb44d7284514163f3b9ebaa7f5) | [re-run it](https://fusebox-xlayer.vercel.app/app/explorer/tx/0xdb154a395c047782746d0d716de0d82e05b1ecfb44d7284514163f3b9ebaa7f5) |
+| Dec 7 | FuseboxRelay deployed for gasless agents (Sourcify exact match) | [`0xbae4cd29…b2ba`](https://www.oklink.com/xlayer/tx/0xbae4cd29870aa23db9769d2507111a19bb9124b3ef7be6a9b00c66ff7fcbb2ba) |  |
+| Dec 7 | Gasless: Atlas pays Kano Cotton. The agent key holds 0 OKB; it signs, Fusebox's relayer sends | [`0xcf3457f9…73e4`](https://www.oklink.com/xlayer/tx/0xcf3457f902a60100d230dd99fdd91e7bd82c7b6a0906f0e6d4267681730b73e4) | [re-run it](https://fusebox-xlayer.vercel.app/app/explorer/tx/0xcf3457f902a60100d230dd99fdd91e7bd82c7b6a0906f0e6d4267681730b73e4) |
+| Dec 7 | Gasless: a prompt injection on the Shared desk is stopped by Payee Guard and the Breaker | [`0xd8fd878e…25fb`](https://www.oklink.com/xlayer/tx/0xd8fd878e19bdda825e2df26fd9e34a2a8a6b56506081300dda428426b7b725fb) | [re-run it](https://fusebox-xlayer.vercel.app/app/explorer/tx/0xd8fd878e19bdda825e2df26fd9e34a2a8a6b56506081300dda428426b7b725fb) |
+| Dec 7 | Gasless: an independent relayer submits the agent's signed payment straight to the relay | [`0x2367cf33…70ac`](https://www.oklink.com/xlayer/tx/0x2367cf33b7cc2c0c23e97335620f02e516e51d044e0638fd193a4155033f70ac) | [re-run it](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x2367cf33b7cc2c0c23e97335620f02e516e51d044e0638fd193a4155033f70ac) |
+| Dec 7 | `fusebox-mcp` pays gasless on its own: the agent key has no OKB | [`0x6fff3436…5f30`](https://www.oklink.com/xlayer/tx/0x6fff3436af514194d04c108e5c865fbaeb64564d7766e192885f2148d3335f30) | [re-run it](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x6fff3436af514194d04c108e5c865fbaeb64564d7766e192885f2148d3335f30) |
+| Dec 7 | A savings circle set up in one transaction: four members, a gasless treasurer agent | [`0xa784c516…c3f8`](https://www.oklink.com/xlayer/tx/0xa784c5167b423f0491f0362822875be9a4a2640f4aa1b9ebe192c099fa07c3f8) |  |
+| Dec 7 | Savings circle: the pot, minutes after the circle opened, is stopped by Strict Payee Book | [`0xbf95f111…f36b`](https://www.oklink.com/xlayer/tx/0xbf95f111aeabd6e21000054b177deff9c1e3eaaa0e9c9031f05640d9fc96f36b) | [re-run it](https://fusebox-xlayer.vercel.app/app/explorer/tx/0xbf95f111aeabd6e21000054b177deff9c1e3eaaa0e9c9031f05640d9fc96f36b) |
+| Dec 7 | Savings circle: a stranger posing as a new member is stopped by Strict Payee Book and the Breaker | [`0x5b2f7785…c47e`](https://www.oklink.com/xlayer/tx/0x5b2f778590c620c5a69637e7e83773129c2b86ca7df4fb4a940f52bf1bfcc47e) | [re-run it](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x5b2f778590c620c5a69637e7e83773129c2b86ca7df4fb4a940f52bf1bfcc47e) |
+| Dec 7 | Savings circle: the round-1 pot is paid to its member | [`0x87d2b9d1…6447`](https://www.oklink.com/xlayer/tx/0x87d2b9d1c14a04c596f8b3ea3b2df3ec070d2be8ea49982a41e6621de7e26447) | [re-run it](https://fusebox-xlayer.vercel.app/app/explorer/tx/0x87d2b9d1c14a04c596f8b3ea3b2df3ec070d2be8ea49982a41e6621de7e26447) |
+| Dec 7 | Savings circle: the same pot sent twice is stopped by the Daily Cap and the Repeat Guard | [`0xda1370cb…c17d`](https://www.oklink.com/xlayer/tx/0xda1370cb7023da2afe8dd3c7269daf316fb62248d84250a0be50035b382fc17d) | [re-run it](https://fusebox-xlayer.vercel.app/app/explorer/tx/0xda1370cb7023da2afe8dd3c7269daf316fb62248d84250a0be50035b382fc17d) |
 
 ## The product
 
 | Give your agent a wallet | Watch every decision | Build a fuse |
 |---|---|---|
 | ![Wallet setup](docs/img/setup.jpg) | ![A Fusebox wallet](docs/img/wallet.jpg) | ![Fuse Studio](docs/img/studio.jpg) |
-| Three taps: a free USD₮0 permit, one `FuseboxSetup` transaction that creates the wallet, installs its fuses, saves payees, seats approvers, prepays fees and funds the agent, then *Make it yours*. Start from one of 10 templates for everyday jobs (invoice agent, procurement, refunds, allowance, payroll, shared desk, subscriptions, grants, ad spend, field ops), each linked to a team wallet on mainnet running the same fuses, or describe your agent in plain words. | Every payment, paid or stopped and why, on X Layer. Spending analytics, an owner console, CSV and Atom exports, on-chain TapeSend alerts and Telegram alerts. | Pick conditions, Fuse Studio compiles them into NAND gates, trims them, proves the circuit on every input, then tapes it out and lists it from your wallet. 13 ready-made rules to start from. |
+| Three taps: a free USD₮0 permit, one `FuseboxSetup` transaction that creates the wallet, installs its fuses, saves payees, seats approvers, prepays fees and funds the agent, then *Make it yours*. Start from one of [11 templates](#everyday-jobs-11-templates-each-running-on-mainnet) for everyday jobs (invoice agent, procurement, refunds, allowance, payroll, shared desk, subscriptions, grants, ad spend, field ops, savings circle), each linked to a team wallet on mainnet running the same fuses, or describe your agent in plain words. Tick *Gasless agent* and the agent key never needs OKB. | Every payment, paid or stopped and why, on X Layer. Spending analytics, an owner console, CSV and Atom exports, on-chain TapeSend alerts and Telegram alerts. | Pick conditions, Fuse Studio compiles them into NAND gates, trims them, proves the circuit on every input, then tapes it out and lists it from your wallet. 13 ready-made rules to start from. |
 
 <details>
 <summary><b>Everything else, by role</b></summary>
@@ -247,13 +302,18 @@ console.log(c.summary); // Stopped: Payee Guard (not a saved payee); Breaker (..
 
 const agent = new Fusebox({ wallet: "0xYourFuseboxWallet", account: process.env.FUSEBOX_AGENT_KEY as `0x${string}` });
 const r = await agent.pay("0x69dB89385E8a69278a49335C432d0c70ec86A6C4", "12.5", "Invoice INV-7790, Kano Cotton");
+
+// gasless: the agent signs, Fusebox's relayer sends it and pays the gas; the fuses judge it the same
+const g = await agent.pay("0x69dB89385E8a69278a49335C432d0c70ec86A6C4", "12.5", "Invoice INV-7791", { gasless: true });
 ```
 
 | Package | What it gives an agent |
 |---|---|
 | [`fusebox-mcp`](https://www.npmjs.com/package/fusebox-mcp) (in the [official MCP Registry](https://registry.modelcontextprotocol.io)) | `fusebox_check`, `fusebox_pay`, `fusebox_status`, `fusebox_preflight`, `fusebox_rules`, `fusebox_setup_link`, `fusebox_fetch` (x402) |
-| [`fusebox-sdk`](sdk) | check, pay (checked first), pay per call (x402), approve, freeze, watch and history, ready-made rules by name, and **pre-flight**: run any payment through TapeOut circuits before signing it from *any* wallet |
+| [`fusebox-sdk`](sdk) | check, pay (checked first), **gasless pay** (sign, and the relay sends it), pay per call (x402), approve, freeze, watch and history, ready-made rules by name, and **pre-flight**: run any payment through TapeOut circuits before signing it from *any* wallet |
 | [`fusebox-tools`](tools) | the same tools for the Vercel AI SDK, LangChain and ElizaOS |
+
+**Gasless relay, any language:** `GET /api/relay?signer=0x…` returns the EIP-712 domain, the types and the signer's next nonce; `POST /api/relay` submits a signed payment or freeze and returns the transaction and the verdict. Gasless in the SDK (`{ gasless: true }`, `signPayment`) and in `fusebox-mcp` (`FUSEBOX_GASLESS`) is version 0.7.0, in this repo.
 
 **Public data, no key:** `GET /api/explorer` (every wallet and decision, with each fuse's input and output bytes), `/api/market` (the fuse market and earnings), `/api/status` (live health).
 
@@ -263,7 +323,15 @@ const r = await agent.pay("0x69dB89385E8a69278a49335C432d0c70ec86A6C4", "12.5", 
 
 - **Who pays:** teams whose agents move money (invoice and AP agents, procurement bots, payout runs), and the agent platforms and wallets that want a policy layer they can prove.
 - **How it earns:** every check pays a small fee, 0.005 USD₮0 for a payment through all five originals. 90% goes to the circuit's designer, 10% to Fusebox, capped at 20% in the contract. Revenue grows with payments, not seats.
-- **Why they stay:** the payee book, the Breaker's memory and recent payments live in the wallet; leaving means starting that memory from zero. Designers keep improving the supply, because a good fuse earns its NFT holder on every check.
+- **Why they stay:** the payee book, the Breaker's memory and recent payments live in the wallet; leaving means starting that memory from zero. The approvals inbox, phone and Telegram alerts and the fleet view are where the owner works every day. Designers keep improving the supply, because a good fuse earns its NFT holder on every check.
+- **How we reach them** (channels that exist today; no partnerships are claimed):
+  - where agent builders already look: three packages on npm, the MCP server in the official MCP Registry, one line for Claude Code;
+  - pages that need no wallet and are made to be shared: [Try to scam it](https://fusebox-xlayer.vercel.app/app/try), [Rob the agent](https://fusebox-xlayer.vercel.app/app/rob), the [explorer](https://fusebox-xlayer.vercel.app/app/explorer);
+  - x402 sellers, who get customers whose spending is bounded and a payment proof they can check;
+  - the TapeOut designer community (Fusebox is in the TapeOut Builder Camp), who earn on every check of their fuses;
+  - X Layer and OKX Wallet users: USD₮0 on X Layer, OKX Connect, the on-chain DeWEB edition, and the whole site in English and Chinese;
+  - templates for jobs people already do with money, including savings circles, a habit shared by millions in Nigeria and China, the builder's home market and X Layer's biggest one.
+- **Where it stands:** 17 wallets and 123 decisions on mainnet, all of them the team's own demo and test wallets (labelled *team* in the explorer). The first outside wallets are the next milestone: the [Founding Wallets](https://fusebox-xlayer.vercel.app/#founders) wall counts them live from X Layer.
 
 Who it's for, how we reach them, the unit economics and the next three months: [docs/BUSINESS.md](docs/BUSINESS.md).
 
@@ -272,6 +340,8 @@ Who it's for, how we reach them, the unit economics and the next three months: [
 ```mermaid
 flowchart LR
     Agent["AI agent<br/>MCP, SDK, tools"] -->|pay| Wallet
+    Agent -.->|"or signs (gasless)"| Relayer["Any relayer<br/>Fusebox's or yours"]
+    Relayer -->|signed payment| Relay
     Owner["Owner and approvers<br/>web app, phone"] -->|limits, payees, approvals| Wallet
     Owner -.->|or through| Timelock
     Designer["Circuit designers<br/>Fuse Studio"] -->|tape out and list| Registry
@@ -280,6 +350,7 @@ flowchart LR
     subgraph XLayer["X Layer mainnet, chain 196"]
         Setup["FuseboxSetup + Factory"] --> Wallet["FuseboxWallet"]
         Timelock["FuseboxTimelock<br/>optional owner"] -->|"tighten now, loosen later"| Wallet
+        Relay["FuseboxRelay<br/>gasless agents"] -->|"pay, as one of the agents"| Wallet
         Wallet -->|eval and step| Processor["TapeOut processor<br/>circuits 15 to 25"]
         Wallet -->|fees| Registry["FuseRegistry<br/>90% to designers"]
         Herald["FuseboxHerald<br/>holds circuit 15"] -->|TapeSend| Hub["DeWEB hub"]
@@ -294,6 +365,7 @@ flowchart LR
 | FuseboxFactory v2 | [`0xdFc9b1d715efB2bCDAd8f848A5E3b4e2c243EE9B`](https://www.oklink.com/xlayer/address/0xdFc9b1d715efB2bCDAd8f848A5E3b4e2c243EE9B) |
 | FuseboxSetup (a whole wallet in one transaction) | [`0x3B31e35bf9157413Bb50884009c415b27e3a6DA9`](https://www.oklink.com/xlayer/address/0x3B31e35bf9157413Bb50884009c415b27e3a6DA9) |
 | FuseboxTimelockFactory (owner timelocks) | [`0x84218B4C939d795d7B43d88b6Bbc803254777e6F`](https://www.oklink.com/xlayer/address/0x84218B4C939d795d7B43d88b6Bbc803254777e6F) |
+| FuseboxRelay (gasless agents) | [`0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d`](https://www.oklink.com/xlayer/address/0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d) |
 | FuseboxHerald (holds circuit #15, posts over TapeSend) | [`0xBf385a2A9368cC08EA234FF1965B6a486a6b0b81`](https://www.oklink.com/xlayer/address/0xBf385a2A9368cC08EA234FF1965B6a486a6b0b81) |
 | FuseRegistry v1 (Atlas and the first wallets) | [`0x852a278322667BB86A2665a38CbC5Bfd551B20d7`](https://www.oklink.com/xlayer/address/0x852a278322667BB86A2665a38CbC5Bfd551B20d7) |
 | FuseboxFactory v1 | [`0x192C099a18ed42612b6e74f243f8dF1EE0E3E7a5`](https://www.oklink.com/xlayer/address/0x192C099a18ed42612b6e74f243f8dF1EE0E3E7a5) |
@@ -309,7 +381,7 @@ The contracts have no third-party audit yet. What stands in for one, in [docs/AS
 - **12 invariants** checked over 786,432 random calls from every role, plus long walks that must reach every path.
 - **A mutation check** that catches all 14 planted bugs.
 - **Exhaustive circuit proofs, with certificates:** every live fuse's TAP-02 bytes are proved against its rule on every input (all 2^33 for the two Payee Guard designs, by BDD equivalence). Each fuse page shows its certificate and checks that the certificate's netlist hash equals the one the FuseRegistry pinned on X Layer; all nine match. Download them from the fuse pages or [`web/public/certificates/`](web/public/certificates); CI regenerates them on every push and fails if one changes.
-- **Replayable decisions:** anyone can re-run any recorded decision against the live circuits in the [explorer](https://fusebox-xlayer.vercel.app/app/explorer); all 467 fuse checks in the 115 decisions so far match.
+- **Replayable decisions:** anyone can re-run any recorded decision against the live circuits in the [explorer](https://fusebox-xlayer.vercel.app/app/explorer); all 499 fuse checks in the 123 decisions so far match.
 - **Fork tests against live X Layer:** the processor, the registries and the TapeSend hub.
 - **A review** of the web app, SDK and MCP server with every finding fixed, and a Slither triage.
 
@@ -318,15 +390,17 @@ Atlas and its twin are public demo wallets with small balances.
 | Suite | Command | What it covers |
 |---|---|---|
 | Circuits | `cd circuits && npm test` | 36 tests: TAP-02's official vectors, every input of every fuse (all 2^24 for Daily Cap, all 2^19 for Two of Three, all 2^33 for Payee Guard by BDD), the latches, the rival designs |
-| Contracts | `cd contracts && forge test` | 112 tests, including 12 invariants over 256 runs of 256 random calls from every role, and 13 for the owner timelock |
-| X Layer fork | `forge test --match-path test/fork/... --fork-url https://rpc.xlayer.tech` | the live TapeOut processor, the registries and the TapeSend hub (10 tests for FuseboxHerald alone) |
+| Contracts | `cd contracts && forge test` | 132 tests, including 12 invariants over 256 runs of 256 random calls from every role, 13 for the owner timelock and 20 for the gasless relay |
+| X Layer fork | `forge test --match-path test/fork/... --fork-url https://rpc.xlayer.tech` | the live TapeOut processor, the registries and the TapeSend hub (10 tests for FuseboxHerald alone), and the relay on live wallets: a relayed verdict must equal the wallet's own `check()` |
 | Mutation check | `python3 contracts/test/invariant/mutation.py` | 14 realistic bugs planted one at a time; every one is caught |
 | End to end (fork) | driven by a test wallet | 19 desktop and 11 phone flows, 35 owner-console flows, 17 rival-fuse flows, 17 Fuse Studio flows, 11 approver flows, 24 simulator-vs-wallet payments |
 
 ## Known limits
 
 - **No third-party audit yet.** The assurance work above stands in for one; balances on the demo wallets are kept small.
-- **Outside users are just starting.** All 16 wallets so far are the team's own demo and test wallets (the explorer labels them *team*); the [Founding Wallets](https://fusebox-xlayer.vercel.app/#founders) wall counts the first ten owned by anyone else, live from X Layer.
+- **Outside users are just starting.** All 17 wallets so far are the team's own demo and test wallets (the explorer labels them *team*); the [Founding Wallets](https://fusebox-xlayer.vercel.app/#founders) wall counts the first ten owned by anyone else, live from X Layer.
+- **Free relaying has a ceiling.** Fusebox's relayer sends up to 25 gasless payments per wallet a day (300 across Fusebox) from one hot key with a small balance. Past that, or if it runs low, the agent pays its own gas, or anyone submits the same signature to the relay.
+- **npm is one release behind.** Gasless in `fusebox-sdk` and `fusebox-mcp` is version 0.7.0 in this repo; npm serves 0.6.x until it's published.
 - **A decision doesn't record latch state.** The explorer replays a fuse with memory from every latch state and shows which one matches, instead of reading the state at that block.
 - **Test payments are tiny.** The team's campaigns pay 0.004 to 0.02 USD₮0 at a time, so in the explorer's totals the fees look large next to the volume. A fee is flat per fuse check, whatever the amount: a 100 USD₮0 invoice through Atlas's five fuses also pays 0.005 USD₮0.
 - **USD₮0 only.** Wallets hold and pay USDT0, the stablecoin X Layer's agent payments use today.
@@ -341,7 +415,7 @@ git clone --recursive https://github.com/0xdopewilly/fusebox.git && cd fusebox
 (cd circuits && npm ci && npm test)
 
 # contracts: unit, fuzz, invariant and X Layer mainnet-fork tests, then the mutation check
-(cd contracts && forge test && forge test --match-path test/fork/XLayerFork.t.sol --fork-url https://rpc.xlayer.tech)
+(cd contracts && forge test && forge test --match-path "test/fork/*" --fork-url https://rpc.xlayer.tech)
 (cd contracts && python3 test/invariant/mutation.py)
 
 # rehearse the whole launch on a local fork of X Layer mainnet (no keys or funds: it makes throwaway keys)
@@ -358,13 +432,28 @@ RPC=http://127.0.0.1:8547 contracts/script/launch.sh
 | Folder | What's in it |
 |---|---|
 | [`circuits/`](circuits) | The TAP-02 netlist toolchain (builder, encoder, simulator), the five shipped fuses and four rival designs ([`src/rivals.ts`](circuits/src/rivals.ts)), all with exhaustive tests |
-| [`contracts/`](contracts) | `FuseRegistry`, `FuseboxWallet`, `FuseboxFactory`, `FuseboxSetup`, `FuseboxHerald` (Foundry), unit, fuzz, invariant and fork tests, launch scripts |
+| [`contracts/`](contracts) | `FuseRegistry`, `FuseboxWallet`, `FuseboxFactory`, `FuseboxSetup`, `FuseboxTimelock`, `FuseboxRelay`, `FuseboxHerald` (Foundry), unit, fuzz, invariant and fork tests, launch scripts |
 | [`web/`](web) | The site and app (Next.js, GSAP, three.js, viem); they read X Layer mainnet directly |
 | [`deweb/`](deweb) | The DeWEB edition: one self-contained page for circuit #15's container, plus a resumable publisher |
 | [`sdk/`](sdk) · [`mcp/`](mcp) · [`tools/`](tools) | `fusebox-sdk`, `fusebox-mcp`, `fusebox-tools` |
 | [`docs/`](docs) | Architecture, assurance, business, status |
 
 X Layer's public RPCs cap `eth_getLogs` ranges, so the app and the explorer read event history from a small block index ([`web/lib/deployments/mainnet-index.json`](web/lib/deployments/mainnet-index.json)), scans forward in cached windows, and races three RPCs when one is slow.
+
+## Built during the event
+
+Fusebox's first commit is from Nov 13, 2026. Everything here was built, deployed and tested on X Layer mainnet during TapeOut Accelerate:
+
+| Date | Shipped |
+|---|---|
+| Nov 13–14 | The TAP-02 circuit toolchain, the first four fuses with exhaustive tests, the wallet and registry contracts, the app and the DeWEB page |
+| Nov 15 | Mainnet launch: circuits #15–18 taped out, Atlas live, the first payment through four fuses; pay per call over x402; `fusebox-sdk`, `fusebox-mcp` and `fusebox-tools` on npm |
+| Nov 20 | v2 with the Repeat Guard (circuit #21); 3-tap setup and Telegram alerts; the invariant suite, the mutation check and the full Payee Guard proof (all 2^33 inputs) |
+| Nov 21 | Registries handed to a 2-of-2 Safe; the DeWEB edition published on X Layer; four rival fuses (#22–25) taped out and listed; signed x402 proofs; the MCP Registry listing |
+| Nov 22 | TapeSend alerts through `FuseboxHerald`; the whole site, app and docs in English and Chinese |
+| Nov 30 | The explorer: every decision decoded and re-run on TapeOut's processor; CI with a daily read-back of the DeWEB edition |
+| Dec 6 | Mainnet test campaign, round 1; the DeWEB edition republished through the Herald; designer fees claimed |
+| Dec 7 | Rounds 2–4 (14 team wallets), the owner timelock, 11 templates, approval requests over TapeSend, gasless agents (`FuseboxRelay`), the savings circle |
 
 ## Roadmap
 
