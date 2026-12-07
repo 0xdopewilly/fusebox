@@ -13,6 +13,7 @@ import { PageChrome } from "./m/chrome";
 import { MHero, MRow, MStats } from "./m/ui";
 import { Glyph, Plate } from "./Pixel";
 import Loading from "./Loading";
+import { FleetPreview, StMotion } from "./StatePreviews";
 import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
 
@@ -92,12 +93,25 @@ export default function MineView() {
       <AcceptOwnership />
       <h2 className="sr">{tr("Your wallets", "你的钱包")}</h2>
       {!account ? (
-        <div className="empty-card" data-a>
-          <div className="m lime">{tr("Not connected", "未连接")}</div>
-          <h3>{tr("Connect the wallet that owns them", "连接拥有这些钱包的钱包")}</h3>
-          <p>{tr("Fusebox reads every wallet the factory made for your address. Nothing is signed just to look.", "Fusebox 会读取工厂合约为你的地址创建的每个钱包。只是查看，无需签名。")}</p>
-          <ConnectChoices />
-        </div>
+        <section className="st-split"><StMotion />
+          <div className="st-lead" data-a>
+            <ol className="st-steps">
+              <li><span className="ix m">01</span><div><b>{tr("Every wallet you own, in one list", "你拥有的每个钱包，一张列表")}</b><p>{tr("The money in each, the fees left, what's blown, and what its agents paid or had stopped today.", "每个钱包的资金、剩余费用、哪些已熔断，以及它的智能体今天付了什么、被拦了什么。")}</p></div></li>
+              <li><span className="ix m">02</span><div><b>{tr("One button freezes them all", "一个按钮冻结全部")}</b><p>{tr("If an agent key leaks, freeze every live wallet in a row of signatures; only you can unfreeze them.", "如果某个智能体密钥泄露，一串签名就能冻结所有运行中的钱包；只有你能解冻。")}</p></div></li>
+              <li><span className="ix m">03</span><div><b>{tr("Open any one to manage it", "打开任意一个进行管理")}</b><p>{tr("Fuses, payees, agents, approvers, money in and out, and the owner timelock live on each wallet's page.", "保险丝、收款方、智能体、审批人、资金进出和所有者时间锁，都在每个钱包的页面上。")}</p></div></li>
+            </ol>
+            <div className="st-start one">
+              <div className="st-opt">
+                <span className="m lime">{tr("Not connected", "未连接")}</span>
+                <h3>{tr("Connect the wallet that owns them", "连接拥有这些钱包的钱包")}</h3>
+                <p>{tr("Fusebox reads every wallet the factory made for your address. Nothing is signed just to look.", "Fusebox 会读取工厂合约为你的地址创建的每个钱包。只是查看，无需签名。")}</p>
+                <ConnectChoices />
+                <Link className="st-alt m" href="/app/new">{tr("No wallet yet? Wire one up in three taps →", "还没有钱包？三步搭建一个 →")}</Link>
+              </div>
+            </div>
+          </div>
+          <aside className="st-side" data-a><FleetPreview /></aside>
+        </section>
       ) : !rows ? <Loading label={tr("Finding your wallets in the factory", "正在工厂合约中查找你的钱包")} error={loadErr} /> : (
         <>
           {t && rows.length > 0 && (

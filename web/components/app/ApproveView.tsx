@@ -15,6 +15,7 @@ import { MLabel, MRow, MSticky } from "./m/ui";
 import { Glyph, Plate } from "./Pixel";
 import ApprovalInbox from "./ApprovalInbox";
 import ApproverAlerts from "./ApproverAlerts";
+import { ApprovalPreview, StMotion } from "./StatePreviews";
 
 /** Two of Three: approvers sign off one exact payment (token, payee, amount) so the agent's retry can pass. */
 export default function ApproveView() {
@@ -106,6 +107,26 @@ export default function ApproveView() {
         <h1 className="disp" data-a>{t(<>Two of <span className="lime">[three]</span>.</>, <>三选<span className="lime">[二]</span>。</>)}</h1>
         <p data-a>{t(<>Above its threshold, a wallet with the Two of Three fuse pays only what two of its three approvers have signed off: this exact payee, this exact amount. Approvals expire {Math.round(ttl / 3600)} hours after the first one. Connect as an approver to see everything waiting on you, across every wallet where you hold a seat.</>, <>超过阈值时，装有 Two of Three 保险丝的钱包只支付三位审批人中两位签过名的付款：收款方和金额都必须完全一致。审批在第一个签名后 {Math.round(ttl / 3600)} 小时过期。以审批人身份连接钱包，就能看到你有席位的每个钱包里等你审批的付款。</>)}</p>
       </section>
+      {!account && (
+        <section className="st-split st-inbox"><StMotion />
+          <div className="st-lead" data-a>
+            <ol className="st-steps">
+              <li><span className="ix m">01</span><div><b>{t("An agent is stopped above the threshold", "智能体在阈值之上被拦截")}</b><p>{t("A wallet with the Two of Three fuse pays big amounts only once two of its three approvers sign that exact payment.", "装有 Two of Three 保险丝的钱包，大额付款只有在三位审批人中的两位为这笔付款签名后才会放行。")}</p></div></li>
+              <li><span className="ix m">02</span><div><b>{t("It lands in your inbox", "它会出现在你的收件箱")}</b><p>{t("Every payment waiting on your seat, across every wallet where you hold one, with a phone alert and a TapeSend message on X Layer.", "你持有席位的每个钱包里，所有等你签名的付款都会出现在这里，并有手机提醒和 X Layer 上的 TapeSend 消息。")}</p></div></li>
+              <li><span className="ix m">03</span><div><b>{t("You sign one exact payment", "你只为确切的付款签名")}</b><p>{t("Your approval covers that payee and that amount only, and expires on its own. The agent's retry then passes.", "你的批准只覆盖这个收款方和这个金额，并会自动过期。智能体重试时就能通过。")}</p></div></li>
+            </ol>
+            <div className="st-start one">
+              <div className="st-opt">
+                <span className="m lime">{t("Your approval inbox", "你的审批收件箱")}</span>
+                <h3>{t("Connect the wallet that holds a seat", "连接持有席位的钱包")}</h3>
+                <p>{t("Then every payment waiting on you shows up here. Below, you can also approve one payment by hand.", "之后每笔等你审批的付款都会出现在这里。下方也可以手动批准一笔付款。")}</p>
+                <ConnectChoices />
+              </div>
+            </div>
+          </div>
+          <aside className="st-side" data-a><ApprovalPreview /></aside>
+        </section>
+      )}
       {account && <ApproverAlerts account={account} />}
       {account && <ApprovalInbox account={account} onPick={(r) => { setWallet(r.wallet); setTo(r.to); setAmount(r.amount); setTimeout(() => document.getElementById("approve-one")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />}
       <h2 className="sr" id="approve-one">{t("Approve a payment", "批准付款")}</h2>
@@ -147,7 +168,7 @@ export default function ApproveView() {
               ))}
             </div>
             <div className="go">
-              {!account ? <ConnectChoices />
+              {!account ? <div className="warn2">{t("Connect the wallet that holds a seat, above, to approve.", "先在上方连接持有席位的钱包，再进行批准。")}</div>
                 : mySeat < 0 ? <div className="warn2">{t(<>Your connected wallet {short(account)} isn&apos;t one of this wallet&apos;s approvers.</>, <>你连接的钱包 {short(account)} 不是这个钱包的审批人。</>)}</div>
                 : !payee || !amt ? <div className="warn2">{t("Enter the payee and amount to approve.", "输入要批准的收款方和金额。")}</div>
                 : approvedByMe ? <button className="btn" disabled={q.running} onClick={() => act("revokeApproval")}>{t("Revoke my approval", "撤回我的批准")}</button>

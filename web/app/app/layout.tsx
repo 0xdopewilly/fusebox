@@ -4,6 +4,8 @@ import WalletProvider from "@/components/app/WalletProvider";
 import Dock from "@/components/app/Dock";
 import { ChromeProvider } from "@/components/app/m/chrome";
 import Intro from "@/components/app/m/Intro";
+import SideNav from "@/components/app/SideNav";
+import Splash from "@/components/app/Splash";
 
 export const metadata = {
   title: "Fusebox app · Atlas, a live agent wallet on X Layer",
@@ -16,11 +18,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <WalletProvider>
       <ChromeProvider>
+        <SideNav />
         <AppBar />
         <div className="wipe" aria-hidden="true" />
         <main id="main">{children}</main>
         <Dock />
         <Intro />
+        <Splash />
       </ChromeProvider>
     </WalletProvider>
   );

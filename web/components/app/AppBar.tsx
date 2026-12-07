@@ -12,6 +12,7 @@ import { openPanel } from "./Dock";
 import { useWallet } from "./WalletProvider";
 import { short } from "@/lib/hooks";
 import { useChrome } from "./m/chrome";
+import { navCrumb } from "./SideNav";
 import { MSheet } from "./m/ui";
 import { LangSwitch, useLang } from "@/lib/i18n";
 
@@ -50,14 +51,18 @@ export default function AppBar() {
     return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", close); };
   }, []);
   // phones show the page's name in the bar; the sections live in the dock at the bottom
-  const title = path === "/app" ? "Fusebox" : path?.startsWith("/app/w/") ? "Wallet" : path?.startsWith("/app/try") ? "Try to scam it" : path?.startsWith("/app/market") ? "Fuse market" : path?.startsWith("/app/fuse/") ? "Fuse" : path?.startsWith("/app/simulate") ? "Line simulator" : path?.startsWith("/app/rob") ? "Rob the agent" : path?.startsWith("/app/x402") ? "Pay per call" : path?.startsWith("/app/status") ? "Status" : path?.startsWith("/app/explorer") ? "Explorer" : path?.startsWith("/app/studio") ? "Fuse Studio"
-    : path?.startsWith("/app/designers") ? "Sell a fuse" : path?.startsWith("/app/approve") ? "Approvals" : path?.startsWith("/app/new") ? "Wire up a wallet" : path?.startsWith("/app/mine") ? "My wallets" : "App";
-  const TITLE_ZH: Record<string, string> = { Wallet: "钱包", "Try to scam it": "试着骗它", "Fuse market": "保险丝市场", Fuse: "保险丝", "Line simulator": "线路模拟器", "Rob the agent": "打劫智能体", "Pay per call": "按次付费", "Sell a fuse": "出售保险丝", Approvals: "审批", "Wire up a wallet": "搭建钱包", "My wallets": "我的钱包", App: "应用", Status: "运行状态", Explorer: "浏览器", Assistant: "助手", "Fuse Studio": "Fuse Studio", "Your first payment": "第一笔付款" };
+  const title = path === "/app" ? "Home" : path?.startsWith("/app/w/") ? "Wallet" : path?.startsWith("/app/try") ? "Try to scam it" : path?.startsWith("/app/market") ? "Fuse market" : path?.startsWith("/app/fuse/") ? "Fuse" : path?.startsWith("/app/simulate") ? "Line simulator" : path?.startsWith("/app/rob") ? "Rob the agent" : path?.startsWith("/app/x402") ? "Pay per call" : path?.startsWith("/app/status") ? "Status" : path?.startsWith("/app/explorer") ? "Explorer" : path?.startsWith("/app/studio") ? "Fuse Studio"
+    : path?.startsWith("/app/designers") ? "Sell a fuse" : path?.startsWith("/app/approve") ? "Approvals" : path?.startsWith("/app/new") ? "Wire up a wallet" : path?.startsWith("/app/mine") ? "My wallets"
+    : path?.startsWith("/app/assistant") ? "Assistant" : path?.startsWith("/app/first") ? "Your first payment" : "App";
+  const TITLE_ZH: Record<string, string> = { Home: "首页", Wallet: "钱包", "Try to scam it": "试着骗它", "Fuse market": "保险丝市场", Fuse: "保险丝", "Line simulator": "线路模拟器", "Rob the agent": "打劫智能体", "Pay per call": "按次付费", "Sell a fuse": "出售保险丝", Approvals: "审批", "Wire up a wallet": "搭建钱包", "My wallets": "我的钱包", App: "应用", Status: "运行状态", Explorer: "浏览器", Assistant: "助手", "Fuse Studio": "Fuse Studio", "Your first payment": "第一笔付款" };
   const pageTitle = zh ? TITLE_ZH[title] ?? title : title;
+  const crumb = navCrumb(path || "/app");
   return (
     <header className={`appbar${chrome?.back ? " has-back" : ""}`}>
       <Link className="logo" href="/" data-cursor="Home"><Logo />FUSEBOX</Link>
       <span className="m slash">/ app</span>
+      {/* desktop: the sidebar holds the pages, so the bar says where you are */}
+      <span className="crumb m">{crumb ? <><span className="lime">[{crumb.group.n}]</span><span className="mute">{zh ? crumb.group.zh : crumb.group.en}</span><span className="sep" aria-hidden="true">/</span></> : <><span className="lime">[00]</span><span className="sep" aria-hidden="true">/</span></>}<b key={pageTitle} className="crumb-t">{path?.startsWith("/app/w/") ? `${pageTitle} · ${short(path.slice(7, 49))}` : pageTitle}</b></span>
       <nav className="tabs-nav m" ref={nav} aria-label={tr("App sections", "应用分区")}>
         {TABS.map(([h, l, sh]) => <Link key={h} href={h} className={active(h) ? "on" : ""}><span className="lg">{zh ? TABS_ZH[h][0] : l}</span><span className="sh">{zh ? TABS_ZH[h][1] : sh}</span></Link>)}
         <span className="ink" style={{ left: 0, width: 0 }} />

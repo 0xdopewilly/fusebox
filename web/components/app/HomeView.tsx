@@ -1,109 +1,264 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { Address } from "viem";
 import { DEP } from "@/lib/client-chain";
 import { useMarket } from "@/lib/useMarket";
+import { useMyWallets } from "@/lib/useMyWallets";
+import { amt, short, useAtlas } from "@/lib/hooks";
+import { templateOf } from "@/lib/templates";
+import type { Explorer } from "@/lib/explorer";
+import Digits from "@/components/fx/Digits";
 import { Glyph, type GlyphName } from "./Pixel";
 import { Responsive } from "./m/useMobile";
 import { PageChrome } from "./m/chrome";
+import { useWallet } from "./WalletProvider";
+import { openPanel } from "./Dock";
+import { NAV_GROUPS } from "./SideNav";
 import { useLang } from "@/lib/i18n";
 
 /** Atlas, the public demo wallet, has its own page like any other wallet. */
 export const ATLAS_PATH = `/app/w/${DEP.atlas}`;
+export const TRIED_KEY = "fusebox:tried";
 
-interface DoorText { who: string; title: string; body: string; gets: string[]; cta: string; more: string[] }
-interface Door { n: string; who: string; g: GlyphName; title: string; body: string; gets: string[]; cta: [string, string]; more: [string, string][]; zh: DoorText }
-const DOORS: Door[] = [
-  {
-    n: "01", who: "Just looking", g: "rob", title: "Try to scam an AI agent",
-    body: "Atlas is a live AI agent with real money on X Layer. Pick a scam and watch its fuses decide in seconds. No wallet needed, and nothing moves.",
-    gets: ["Free, takes a minute", "Every answer comes from TapeOut circuits on mainnet", "See exactly which fuse said no, and why"],
-    cta: ["/app/try", "Try to scam it"], more: [[ATLAS_PATH, "Watch Atlas live"], ["/app/rob", "Talk an AI into it"], ["/app/x402", "Pay per call"]],
-    zh: {
-      who: "随便看看", title: "试着骗一个 AI 智能体",
-      body: "Atlas 是 X Layer 上一个持有真实资金、正在运行的 AI 智能体。挑一种骗局，几秒内看它的保险丝做出决策。无需钱包，资金不会移动。",
-      gets: ["免费，一分钟搞定", "每个答案都来自主网上的 TapeOut 电路", "清楚看到是哪个保险丝说了“不”，以及原因"],
-      cta: "试着骗它", more: ["实时观看 Atlas", "用话术说服 AI", "按次付费"],
-    },
-  },
-  {
-    n: "02", who: "For agent owners", g: "mine", title: "Protect an agent's money",
-    body: "Give your AI agent a wallet it can only pay from through your rules. A scam message, a fake invoice or a bad prompt can't talk its way past them.",
-    gets: ["Set up in three taps", "A daily cap, saved payees, a breaker, approvals, no double-paid invoices", "A Telegram message for every payment"],
-    cta: ["/app/new", "Wire up a wallet"], more: [["/app/mine", "My wallets"], ["/app/assistant", "Pay by chatting"], ["/app/approve", "Approvals"]],
-    zh: {
-      who: "给智能体所有者", title: "守护智能体的钱",
-      body: "给你的 AI 智能体一个钱包，它只能按你的规则付款。诈骗消息、假发票或恶意提示词，都没法说服它绕过这些规则。",
-      gets: ["三步完成设置", "每日限额、已保存的收款方、Breaker、审批，发票不会被重复支付", "每笔付款都会发一条 Telegram 消息"],
-      cta: "搭建一个钱包", more: ["我的钱包", "聊天付款", "审批"],
-    },
-  },
-  {
-    n: "03", who: "For builders", g: "studio", title: "Build a rule. No code.",
-    body: "Pick conditions and combine them with all, any, at least or none. Fusebox turns the rule into TapeOut gates, trims what it doesn't need and checks it against your rule before it goes on-chain.",
-    gets: ["Taped out from your own wallet", "Guards real payments in Fusebox wallets", "You earn a fee every time it decides"],
-    cta: ["/app/studio", "Open Fuse Studio"], more: [["/app/market", "Fuse market"], ["/app/designers", "Sell a fuse"], ["/app/simulate", "Line simulator"]],
-    zh: {
-      who: "给开发者", title: "零代码搭建规则。",
-      body: "选好条件，用“全部”“任一”“至少”或“都不”把它们组合起来。Fusebox 把规则转换成 TapeOut 门电路，去掉用不到的部分，并在上链前对照你的规则做核验。",
-      gets: ["从你自己的钱包流片", "守护 Fusebox 钱包中的真实付款", "它每做一次决策，你都能赚一笔费用"],
-      cta: "打开 Fuse Studio", more: ["保险丝市场", "出售保险丝", "线路模拟器"],
-    },
-  }
-];
+/** One line on what each page is for, shown in the home page's map of the app. */
+const ABOUT: Record<string, [string, string]> = {
+  "/app/try": ["Pick a scam and watch Atlas's fuses stop it. Free, no wallet.", "挑一种骗局，看 Atlas 的保险丝拦下它。免费，无需钱包。"],
+  "/app/rob": ["Write a scam message; an AI agent reads it and tries to pay.", "写一条诈骗消息；AI 智能体读完后尝试付款。"],
+  "/app/simulate": ["Line up fuses and a day of payments; see every verdict.", "排好保险丝和一天的付款，看每一个判定。"],
+  "/app/mine": ["Every Fusebox wallet you own, with one freeze-all button.", "你拥有的每个 Fusebox 钱包，一键全部冻结。"],
+  "/app/new": ["Set up an agent wallet from a template in three taps.", "用模板三步搭建一个智能体钱包。"],
+  "/app/assistant": ["Say who and how much; your fuses check it; you tap Pay.", "说清付给谁、付多少；保险丝检查；你点付款。"],
+  "/app/approve": ["Sign off big payments as one of three approvers.", "作为三位审批人之一，批准大额付款。"],
+  "/app/studio": ["Build your own rule with no code, then tape it out.", "零代码搭建自己的规则，然后流片上链。"],
+  "/app/market": ["Every fuse on TapeOut, with its record and its fee.", "TapeOut 上的每个保险丝，附带记录和费用。"],
+  "/app/designers": ["Design a fuse, list it, and earn on every decision.", "设计保险丝并上架，每次决策都能赚钱。"],
+  "/app/explorer": ["Every decision on mainnet, re-run against TapeOut.", "主网上的每个决策，都能对照 TapeOut 重跑。"],
+  "/app/x402": ["x402: agents pay for APIs per call, through their fuses.", "x402：智能体按次为 API 付费，经过保险丝。"],
+  "/app/status": ["Live health of the RPCs, TapeOut and every service.", "RPC、TapeOut 和各项服务的实时状态。"],
+};
 
-function Stats() {
-  const { data } = useMarket();
-  const { t } = useLang();
-  if (!data) return null;
-  const listed = data.fuses.filter((f) => f.listed).length;
-  return (
-    <div className="hm-stats m">
-      <span><span className="live" />{t("Live on X Layer mainnet", "已在 X Layer 主网上线")}</span>
-      <span>{t(<><b>{listed}</b> fuses in the market</>, <>市场中有 <b>{listed}</b> 个保险丝</>)}</span>
-      <span>{t(<><b>{data.totalDecisions.toLocaleString("en-US")}</b> fuse checks by TapeOut circuits</>, <>TapeOut 电路已完成 <b>{data.totalDecisions.toLocaleString("en-US")}</b> 次保险丝检查</>)}</span>
-      <span>{t(<><b>{Number(data.totalEarned).toFixed(4)}</b> USD₮0 paid to designers</>, <>已向设计者支付 <b>{Number(data.totalEarned).toFixed(4)}</b> USD₮0</>)}</span>
-    </div>
-  );
+const ago = (t: number, zh: boolean) => {
+  const s = Math.max(0, Date.now() / 1000 - t);
+  if (zh) return s < 90 ? "刚刚" : s < 5400 ? `${Math.round(s / 60)} 分钟前` : s < 129600 ? `${Math.round(s / 3600)} 小时前` : `${Math.round(s / 86400)} 天前`;
+  return s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`;
+};
+
+function useExplorer(ms = 20_000) {
+  const [ex, setEx] = useState<Explorer | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const pull = async () => { try { const r = await fetch("/api/explorer", { cache: "no-store" }); if (r.ok) { const j = await r.json(); if (alive) setEx(j); } } catch {} };
+    pull(); const id = setInterval(pull, ms);
+    return () => { alive = false; clearInterval(id); };
+  }, [ms]);
+  return ex;
 }
 
-function DoorCard({ d }: { d: Door }) {
-  const { zh } = useLang();
-  const x: DoorText = zh ? d.zh : { who: d.who, title: d.title, body: d.body, gets: d.gets, cta: d.cta[1], more: d.more.map(([, t]) => t) };
-  return (
-    <article className="door" data-a>
-      <div className="door-top m"><span className="lime">{d.n}</span><span className="mute">{x.who}</span><Glyph name={d.g} size={20} /></div>
-      <h2 className="door-t disp">{x.title}</h2>
-      <p className="door-b">{x.body}</p>
-      <ul className="door-l">{x.gets.map((g) => <li key={g}>{g}</li>)}</ul>
-      <Link className="btn lime door-cta" href={d.cta[0]}>{x.cta} <span className="k">→</span></Link>
-      <div className="door-more m">{d.more.map(([h], i) => <Link key={h} href={h}>{x.more[i]}</Link>)}</div>
-    </article>
-  );
+function useTried() {
+  const [tried, setTried] = useState(false);
+  useEffect(() => { try { setTried(!!localStorage.getItem(TRIED_KEY)); } catch {} }, []);
+  return tried;
 }
 
-/** The app's front door: three ways in, by what you came to do. */
+const walletName = (w: string, zh: boolean) => {
+  if (w.toLowerCase() === DEP.atlas.toLowerCase()) return "Atlas";
+  const x = templateOf(w);
+  return x ? (zh ? x.nameZh : x.name) : short(w);
+};
+
+/** The app's home: who Fusebox is for in one line, where to start, and what's happening on X Layer right now. */
 export default function HomeView() {
-  const { t } = useLang();
-  const doors = <div className="doors">{DOORS.map((d) => <DoorCard key={d.n} d={d} />)}</div>;
+  const { t, zh } = useLang();
+  const { account } = useWallet();
+  const mine = useMyWallets(account);
+  const ex = useExplorer();
+  const { data: market } = useMarket();
+  const tried = useTried();
+  const { data: atlas } = useAtlas(10_000);
+
+  const names = new Map<number, string>((ex?.circuits ?? []).map((c) => [c.fuseId, c.name]));
+  const steps: { done: boolean; title: string; sub: string; href?: string; act?: () => void; cta: string }[] = [
+    { done: tried, title: t("Try to scam Atlas", "试着骗 Atlas"), sub: t("Free, no wallet. Pick a scam and watch the fuses stop it, live on mainnet.", "免费，无需钱包。挑一种骗局，看保险丝在主网上实时拦下它。"), href: "/app/try", cta: t("Try it", "试试") },
+    { done: !!account, title: t("Connect your wallet", "连接你的钱包"), sub: t("OKX Wallet or any browser wallet. Looking is free: nothing is signed.", "OKX 钱包或任意浏览器钱包。查看免费，无需签名。"), act: openPanel, cta: t("Connect", "连接") },
+    { done: !!mine?.length, title: t("Wire up a Fusebox wallet", "搭建一个 Fusebox 钱包"), sub: t("Pick a template, set your limits, accept it as yours. Three taps.", "选模板，设限额，接收为你的钱包。三步完成。"), href: "/app/new", cta: t("Set up", "搭建") },
+    { done: !!mine?.some((w) => w.decisions > 0), title: t("Make your first payment", "完成第一笔付款"), sub: t("Your agent pays someone you saved, for real, through every fuse.", "你的智能体经过每个保险丝，真实付款给你保存的收款方。"), href: "/app/first", cta: t("Pay", "付款") },
+  ];
+  const next = steps.findIndex((s) => !s.done);
+  const doneN = steps.filter((s) => s.done).length;
+  const top = (market?.fuses ?? []).filter((f) => f.listed).sort((a, b) => b.decisions - a.decisions).slice(0, 5);
+
+  const stats: [string, string | null, string?][] = [
+    [t("Payments checked", "已检查付款"), ex ? String(ex.totals.decisions) : null],
+    [t("Stopped by a fuse", "被保险丝拦下"), ex ? String(ex.totals.stopped) : null, "red"],
+    [t("Wallets on mainnet", "主网钱包"), ex ? String(ex.totals.wallets) : null],
+    [t("Fuses in the market", "市场中的保险丝"), market ? String(market.fuses.filter((f) => f.listed).length) : null],
+    [t("Paid to designers · USD₮0", "已付设计者 · USD₮0"), ex ? Number(ex.totals.designers).toFixed(4) : null, "lime"],
+  ];
+
+  const body = (
+    <>
+      <div className="hx-stats" data-a>
+        {stats.map(([k, v, c]) => (
+          <div key={k} className="hx-stat"><span className="m">{k}</span><b className={`disp ${c ?? ""}`}>{v === null ? <i className="hx-sk" /> : <Digits value={v} />}</b></div>
+        ))}
+      </div>
+
+      <div className="hx-grid">
+        <div className="hx-col">
+          <section className="hx-card hx-start" data-a>
+            <header className="hx-ch m"><span><span className="lime">[01]</span> {t("Get started", "快速开始")}</span><span className="mute">{doneN} / {steps.length} {t("done", "已完成")}</span></header>
+            <div className="hx-prog" aria-hidden="true"><i style={{ width: `${(doneN / steps.length) * 100}%` }} /></div>
+            <ol className="hx-steps">
+              {steps.map((s, i) => {
+                const cls = s.done ? "done" : i === next ? "next" : "";
+                const cta = s.done ? <span className="hx-ok m">✓ {t("Done", "完成")}</span>
+                  : s.href ? <Link className={`btn${i === next ? " lime" : ""}`} href={s.href}>{s.cta} <span className="k">→</span></Link>
+                  : <button className={`btn${i === next ? " lime" : ""}`} onClick={s.act}>{s.cta} <span className="k">→</span></button>;
+                return (
+                  <li key={i} className={cls}>
+                    <span className="hx-n m">{s.done ? "✓" : String(i + 1).padStart(2, "0")}</span>
+                    <div><b>{s.title}</b><p>{s.sub}</p></div>
+                    {cta}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+
+          <section className="hx-card hx-feed" data-a>
+            <header className="hx-ch m"><span><span className="lime">[03]</span> {t("Live on X Layer mainnet", "X Layer 主网实时")} <i className="live" /></span><Link href="/app/explorer">{t("Open the explorer →", "打开浏览器 →")}</Link></header>
+            {!ex ? <div className="hx-rows">{Array.from({ length: 6 }, (_, i) => <div key={i} className="hx-row sk"><i className="hx-sk" /></div>)}</div> : (
+              <div className="hx-rows">
+                {ex.decisions.slice(0, 8).map((d) => {
+                  const blew = d.fuses.filter((f) => f.status !== "pass").map((f) => names.get(f.fuseId) ?? `#${f.fuseId}`);
+                  return (
+                    <Link key={`${d.wallet}-${d.id}`} className="hx-row" href={`/app/w/${d.wallet}`}>
+                      <span className={`hx-v m ${d.allowed ? "ok" : "no"}`}>{d.allowed ? t("Paid", "已付") : t("Stopped", "已拦截")}</span>
+                      <span className="hx-what"><b>{amt(d.amount)} {d.usdt0 ? "USD₮0" : t("tokens", "代币")}</b> <span className="mute">{t("to", "给")} {short(d.to as Address)}</span>{d.memo && <em>{d.memo}</em>}</span>
+                      <span className="hx-why m">{d.allowed ? t(`${d.fuses.length} fuses held`, `${d.fuses.length} 个保险丝放行`) : blew.length ? `${blew.join(" + ")} ${t("said no", "说不")}` : t("stopped", "已拦截")}</span>
+                      <span className="hx-who m">{walletName(d.wallet, zh)}</span>
+                      <span className="hx-t m">{ago(d.time, zh)}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div className="hx-col">
+          <section className="hx-card hx-mine" data-a>
+            <header className="hx-ch m"><span><span className="lime">[02]</span> {t("Your wallets", "你的钱包")}</span>{account && <span className="mute">{short(account)}</span>}</header>
+            {!account ? (
+              <div className="hx-empty">
+                <Glyph name="mine" size={22} color="var(--lime)" />
+                <p>{t("Connect to see every Fusebox wallet you own, its fuses and what its agent paid.", "连接后可以看到你拥有的每个 Fusebox 钱包、它的保险丝和智能体的付款。")}</p>
+                <button className="btn lime" onClick={openPanel}>{t("Connect wallet", "连接钱包")} <span className="k">→</span></button>
+              </div>
+            ) : !mine ? <div className="hx-rows">{Array.from({ length: 2 }, (_, i) => <div key={i} className="hx-row sk"><i className="hx-sk" /></div>)}</div>
+            : !mine.length ? (
+              <div className="hx-empty">
+                <Glyph name="new" size={22} color="var(--lime)" />
+                <p>{t("No Fusebox wallet on this address yet. Wire one up from a template in three taps.", "这个地址还没有 Fusebox 钱包。用模板三步搭建一个。")}</p>
+                <Link className="btn lime" href="/app/new">{t("Wire up a wallet", "搭建钱包")} <span className="k">→</span></Link>
+              </div>
+            ) : (
+              <>
+                <div className="hx-rows">
+                  {mine.slice(0, 4).map((w) => (
+                    <Link key={w.address} className="hx-w" href={`/app/w/${w.address}`}>
+                      <span className={`dot${w.paused ? " red" : ""}`} />
+                      <span><b>{walletName(w.address, zh)}</b><span className="m mute">{short(w.address)}</span></span>
+                      <span className="m mute">{w.fuses} {t("fuses", "个保险丝")} · {w.decisions} {t("checks", "次检查")}</span>
+                      <span className={`m ${w.paused ? "red" : "lime"}`}>{w.paused ? t("Frozen", "已冻结") : t("Live", "运行中")}</span>
+                    </Link>
+                  ))}
+                </div>
+                <div className="hx-foot m"><Link href="/app/mine">{t(`All ${mine.length} wallets →`, `全部 ${mine.length} 个钱包 →`)}</Link><Link href="/app/new">{t("+ Wire up another", "+ 再搭建一个")}</Link></div>
+              </>
+            )}
+          </section>
+
+          <section className="hx-card hx-atlas" data-a>
+            <header className="hx-ch m"><span><span className="lime">[04]</span> {t("Atlas · the demo agent", "Atlas · 演示智能体")}</span><Link href={ATLAS_PATH}>{t("Watch live →", "实时观看 →")}</Link></header>
+            <div className="hx-at">
+              <p>{t("A live AI agent with real money on X Layer. Anyone can try to scam it; its fuses decide every payment.", "X Layer 上一个持有真实资金的 AI 智能体。任何人都可以试着骗它；每笔付款都由它的保险丝决定。")}</p>
+              <div className="hx-at-k">
+                <div><span className="m">{t("Balance", "余额")}</span><b className="disp">{atlas ? <>{amt(atlas.balance)}<small className="m">USD₮0</small></> : <i className="hx-sk" />}</b></div>
+                <div><span className="m">{t("Paid", "已付")}</span><b className="disp lime">{atlas ? atlas.counts.allowed : <i className="hx-sk" />}</b></div>
+                <div><span className="m">{t("Stopped", "已拦截")}</span><b className="disp red">{atlas ? atlas.counts.blocked : <i className="hx-sk" />}</b></div>
+              </div>
+              <div className="hx-at-f m">{(atlas?.fuses ?? []).map((f) => <span key={f.slot} className={f.latched ? "bad" : ""}><i />{f.name}</span>)}</div>
+              <Link className="btn lime" href="/app/try">{t("Try to scam Atlas", "试着骗 Atlas")} <span className="k">→</span></Link>
+            </div>
+          </section>
+
+          <section className="hx-card hx-fuses" data-a>
+            <header className="hx-ch m"><span><span className="lime">[05]</span> {t("Most used fuses", "最常用的保险丝")}</span><Link href="/app/market">{t("Market →", "市场 →")}</Link></header>
+            {!market ? <div className="hx-rows">{Array.from({ length: 5 }, (_, i) => <div key={i} className="hx-row sk"><i className="hx-sk" /></div>)}</div> : (
+              <div className="hx-rows">
+                {top.map((f, i) => (
+                  <Link key={f.fuseId} className="hx-f" href={`/app/fuse/${f.fuseId}`}>
+                    <span className="m lime">{String(i + 1).padStart(2, "0")}</span>
+                    <span><b>{f.name}</b><span className="m mute">{f.gates} {t("gates", "个门")} · {f.decisions} {t("decisions", "次决策")}</span></span>
+                    <span className="m">{amt(f.fee)} <span className="mute">USD₮0</span></span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      <section className="hx-map" data-a>
+        <header className="hx-ch m"><span><span className="lime">[06]</span> {t("Everything in the app", "应用里的一切")}</span><span className="mute">{t("pick any page to start", "从任意页面开始")}</span></header>
+        <div className="hx-cols">
+          {NAV_GROUPS.map((g) => (
+            <div key={g.n} className="hx-gcol">
+              <div className="hx-gh m"><span className="lime">[{g.n}]</span> {zh ? g.zh : g.en}</div>
+              {g.items.filter(([h]) => ABOUT[h]).map(([h, en, zhl, gl]) => (
+                <Link key={h} href={h} className="hx-it">
+                  <Glyph name={gl as GlyphName} size={16} />
+                  <span><b>{zh ? zhl : en}</b><span>{zh ? ABOUT[h][1] : ABOUT[h][0]}</span></span>
+                  <span className="k" aria-hidden="true">→</span>
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+
   return (
     <Responsive
       mobile={
-        <div className="mpage">
-          <PageChrome title="Fusebox" sub={t("Pick a way in", "选择入口")} info={<p>{t("Fusebox wallets let an AI agent pay only through fuses: TapeOut circuits on X Layer that check every payment. One no, and nothing moves. Pick what you came to do.", "Fusebox 钱包让 AI 智能体只能通过保险丝付款：保险丝是 X Layer 上的 TapeOut 电路，检查每一笔付款。只要一个说“不”，资金就不会移动。选择你想做的事。")}</p>} />
-          <p className="mcap">{t("What did you come to do?", "你来这里想做什么？")}</p>
-          {doors}
-          <Stats />
+        <div className="mpage hx-m">
+          <PageChrome title="Fusebox" sub={t("Home", "首页")} info={<p>{t("Fusebox is a wallet for AI agents. Your agent asks to pay, and small circuits on X Layer (fuses) check every payment against your rules. One no, and nothing moves.", "Fusebox 是给 AI 智能体用的钱包。智能体发起付款，X Layer 上的小电路（保险丝）按你的规则检查每一笔。只要一个说“不”，资金就不会移动。")}</p>} />
+          <div className="hx-hello">
+            <h1 className="disp">{t(<>Welcome to <span className="lime">[Fusebox]</span>.</>, <>欢迎来到 <span className="lime">[Fusebox]</span>。</>)}</h1>
+            <p>{t("A wallet for AI agents. Fuses, small circuits on X Layer, check every payment your agent asks for. One no, and nothing moves.", "给 AI 智能体用的钱包。保险丝（X Layer 上的小电路）检查智能体发起的每一笔付款。只要一个说“不”，资金就不会移动。")}</p>
+            <div className="hx-acts"><Link className="btn lime" href="/app/try">{t("Try the free demo", "试试免费演示")} <span className="k">→</span></Link><Link className="btn" href="/app/new">{t("Wire up a wallet", "搭建钱包")}</Link></div>
+          </div>
+          {body}
         </div>
       }
       desktop={
-        <div className="page">
+        <div className="page hx">
           <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
-          <section className="try-head hm-head">
-            <h1 className="disp" data-a>{t(<>What did you <span className="lime">[come to do]</span>?</>, <>你想<span className="lime">[做什么]</span>？</>)}</h1>
-            <p data-a>{t("Fusebox wallets let an AI agent pay only through fuses: TapeOut circuits on X Layer that check every payment. One no, and nothing moves.", "Fusebox 钱包让 AI 智能体只能通过保险丝付款：保险丝是 X Layer 上的 TapeOut 电路，检查每一笔付款。只要一个说“不”，资金就不会移动。")}</p>
+          <section className="try-head hx-head">
+            <h1 className="disp" data-a>{t(<>Welcome to <span className="lime">[Fusebox]</span>.</>, <>欢迎来到 <span className="lime">[Fusebox]</span>。</>)}</h1>
+            <div className="hx-intro" data-a>
+              <p>{t("A wallet for AI agents. Your agent asks to pay; fuses, small TapeOut circuits on X Layer, check every payment against your rules. One no, and nothing moves.", "给 AI 智能体用的钱包。智能体发起付款；保险丝（X Layer 上的小型 TapeOut 电路）按你的规则检查每一笔。只要一个说“不”，资金就不会移动。")}</p>
+              <div className="hx-acts">
+                <Link className="btn lime" href="/app/try" data-cursor={t("Free", "免费")}>{t("Try the free demo", "试试免费演示")} <span className="k">→</span></Link>
+                <Link className="btn" href="/app/new">{t("Wire up a wallet", "搭建钱包")}</Link>
+                <Link className="hx-doc m" href="/docs">{t("How it works ↗", "工作原理 ↗")}</Link>
+              </div>
+            </div>
           </section>
-          {doors}
-          <Stats />
+          {body}
         </div>
       }
     />

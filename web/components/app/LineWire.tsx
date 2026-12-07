@@ -75,20 +75,25 @@ export default function LineWire({
     return () => ro.disconnect();
   }, []);
   const n = Math.max(1, fuses.length);
-  const narrow = useNarrow() || (box > 0 && box < Math.max(760, 120 * n + 100)); // 760: the horizontal wire's min-width
+  // below 600 px the horizontal line can't stay legible; above it, a box narrower than the drawing (the try page's
+  // column beside the desktop sidebar) gets its lettering scaled up so it still reads at about 12 px
+  const narrow = useNarrow() || (box > 0 && box < Math.max(600, 104 * n + 80));
   const { zh } = useLang();
   const g = narrow ? V(n) : H(n);
+  const vbW = Number(g.vb.split(" ")[2]);
+  const s = g.vertical || !box ? 1 : Math.min(1.4, Math.max(1, (0.85 * vbW) / box));
+  const sn = Math.min(s, 1.15); // the agent and payee boxes are a fixed 110 wide
   const who = agent ?? (zh ? "智能体" : "AGENT"), whoSub = agentSub ?? (zh ? "智能体密钥" : "AGENT KEY");
   // a long fuse name takes two lines under its cartridge on the horizontal wire, so neighbours never run together
   const lines = (name: string) => {
     const u = name.toUpperCase(), w = u.split(" ");
-    if (g.vertical || u.length <= 13 || w.length < 2) return [u];
+    if (g.vertical || u.length <= Math.round(13 / s) || w.length < 2) return [u];
     let best = 1, score = Infinity;
     for (let k = 1; k < w.length; k++) { const m = Math.max(w.slice(0, k).join(" ").length, w.slice(k).join(" ").length); if (m < score) { score = m; best = k; } }
     return [w.slice(0, best).join(" "), w.slice(best).join(" ")];
   };
   const wraps = !g.vertical && fuses.some((f) => lines(f.name).length > 1);
-  const vb = wraps ? g.vb.replace(/ 170$/, " 188") : g.vb;
+  const vb = g.vertical ? g.vb : g.vb.replace(/ 170$/, ` ${(wraps ? 188 : 170) + Math.ceil((s - 1) * (wraps ? 72 : 54))}`);
   const [shown, setShown] = useState<WireStatus[]>(live ?? fuses.map(() => "idle"));
   const [current, setCurrent] = useState<number>(-1); // position along the wire where current stops; -1 = none
   const reach = (st: WireStatus[]) => { const k = st.findIndex((s) => s === "blew" || s === "latched"); return k < 0 ? g.end : g.pos[k] + FW / 2 - 9; };
@@ -141,11 +146,11 @@ export default function LineWire({
       ) : (
         <>
           <rect x="8" y={C - 28} width="110" height="56" fill="#0b0b0b" stroke="rgba(255,255,255,.2)" />
-          <text x="20" y={C - 5} fill="#f2f2ee" fontFamily="var(--display)" fontWeight="800" fontSize="15">{who}</text>
-          <text x="20" y={C + 14} fill="#8d8d89" fontFamily="var(--mono)" fontSize="10" letterSpacing=".6">{whoSub}</text>
+          <text x="20" y={C - 5} fill="#f2f2ee" fontFamily="var(--display)" fontWeight="800" fontSize={15 * sn}>{who}</text>
+          <text x="20" y={C + 14} fill="#8d8d89" fontFamily="var(--mono)" fontSize={10 * sn} letterSpacing=".6">{whoSub}</text>
           <rect x={g.end} y={C - 28} width="110" height="56" fill="#0b0b0b" stroke={payeeLit ? "#bbfe2f" : "rgba(255,255,255,.2)"} />
-          <text x={g.end + 12} y={C - 5} fill="#f2f2ee" fontFamily="var(--display)" fontWeight="800" fontSize="15">{payee}</text>
-          <text x={g.end + 12} y={C + 14} fill="#8d8d89" fontFamily="var(--mono)" fontSize="10" letterSpacing=".6">{payeeSub}</text>
+          <text x={g.end + 12} y={C - 5} fill="#f2f2ee" fontFamily="var(--display)" fontWeight="800" fontSize={15 * sn}>{payee}</text>
+          <text x={g.end + 12} y={C + 14} fill="#8d8d89" fontFamily="var(--mono)" fontSize={10 * sn} letterSpacing=".6">{payeeSub}</text>
         </>
       )}
       {fuses.map((f, i) => {
@@ -153,16 +158,16 @@ export default function LineWire({
         const [labEn, col] = LABEL[st];
         const lab = zh ? LABEL_ZH[st] : labEn;
         const tx = g.vertical ? 104 : p, ty = g.vertical ? p + FW / 2 - 14 : C + 50;
-        const ln = lines(f.name), dy = (ln.length - 1) * 16;
+        const ln = lines(f.name), dy = (ln.length - 1) * 16 * s;
         return (
           <g key={i} className={`fz-${i}${onSelect ? " fz-hit" : ""}${selected === i ? " sel" : ""}`} onClick={() => onSelect?.(i)} data-cursor={onSelect ? "Inspect" : undefined}>
-            {g.vertical ? <rect x="8" y={p - 6} width="344" height={FW + 12} fill="transparent" /> : <rect x={p - 6} y={C - 34} width={FW + 12} height={wraps ? 146 : 128} fill="transparent" />}
+            {g.vertical ? <rect x="8" y={p - 6} width="344" height={FW + 12} fill="transparent" /> : <rect x={p - 6} y={C - 34} width={FW + 12} height={(wraps ? 146 : 128) + (s - 1) * 60} fill="transparent" />}
             {g.vertical
               ? <g transform={`rotate(90 ${C} ${p + FW / 2})`}><Cartridge x={C - FW / 2} y={p + FW / 2} st={st} cx={C} /></g>
               : <Cartridge x={p} y={C} st={st} cx={p + FW / 2} />}
-            <text x={tx} y={ty} fill="#f2f2ee" fontFamily="var(--display)" fontWeight="800" fontSize="14">{ln.map((l, k) => <tspan key={k} x={tx} dy={k ? 16 : 0}>{l}</tspan>)}</text>
-            <text x={tx} y={ty + dy + 18} fill={col} fontFamily="var(--mono)" fontWeight="600" fontSize="10.5" letterSpacing=".8">{lab}</text>
-            {f.meta && <text x={tx} y={ty + dy + 36} fill="#8d8d89" fontFamily="var(--mono)" fontSize="10" letterSpacing=".4">{f.meta.toUpperCase()}</text>}
+            <text x={tx} y={ty + (s - 1) * 8} fill="#f2f2ee" fontFamily="var(--display)" fontWeight="800" fontSize={14 * s}>{ln.map((l, k) => <tspan key={k} x={tx} dy={k ? 16 * s : 0}>{l}</tspan>)}</text>
+            <text x={tx} y={ty + (s - 1) * 8 + dy + 18 * s} fill={col} fontFamily="var(--mono)" fontWeight="600" fontSize={10.5 * s} letterSpacing=".8">{lab}</text>
+            {f.meta && <text x={tx} y={ty + (s - 1) * 8 + dy + 36 * s} fill="#8d8d89" fontFamily="var(--mono)" fontSize={10 * s} letterSpacing=".4">{f.meta.toUpperCase()}</text>}
           </g>
         );
       })}

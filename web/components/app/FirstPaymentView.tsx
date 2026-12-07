@@ -15,6 +15,8 @@ import Loading from "./Loading";
 import { Glyph } from "./Pixel";
 import { PageChrome } from "./m/chrome";
 import { MLabel, MRow } from "./m/ui";
+import { Responsive } from "./m/useMobile";
+import { FirstPreview, StMotion } from "./StatePreviews";
 import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
 
@@ -76,14 +78,44 @@ export default function FirstPaymentView() {
   const [imp, setImp] = useState(""); const startCount = useMemo(() => a?.counts.decisions ?? null, [a?.wallet]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (a?.payees[0] && !payee) setPayee(a.payees[0].address); }, [a, payee]);
 
-  if (!wallet) return (
+  if (!wallet) return <Responsive mobile={
     <div className="mpage first">
       <PageChrome title={tr("First payment", "第一笔付款")} sub={tr("Your wallet, for real", "你的钱包，真实付款")} />
       <div className="mtitle">{tr("No wallet here yet", "这里还没有钱包")}</div>
-      <p className="mcap">{tr(<>Wire up a wallet first. It takes about ten signatures, and Fusebox can make your agent&apos;s key for you.</>, <>请先搭建一个钱包。大约需要十次签名，Fusebox 可以帮你生成智能体密钥。</>)}</p>
+      <p className="mcap">{tr(<>Wire up a wallet first. It takes three taps, and Fusebox can make your agent&apos;s key for you.</>, <>请先搭建一个钱包。只需三步，Fusebox 可以帮你生成智能体密钥。</>)}</p>
       <Link className="btn lime" style={{ justifyContent: "center", height: 52 }} href="/app/new">{tr("Wire up a wallet", "搭建一个钱包")} <span className="k">→</span></Link>
+      <Link className="btn" style={{ justifyContent: "center", height: 48 }} href="/app/try">{tr("Try the demo first", "先试试演示")}</Link>
     </div>
-  );
+  } desktop={
+    <div className="page st-page">
+      <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+      <section className="try-head">
+        <h1 className="disp" data-a>{tr(<>Your first <span className="lime">[payment]</span>.</>, <>你的第一笔<span className="lime">[付款]</span>。</>)}</h1>
+        <p data-a>{tr("With a Fusebox wallet, this page walks your agent through its first real payment on X Layer mainnet, then shows the same payment to a stranger being stopped. You need a wallet first.", "有了 Fusebox 钱包，这个页面会带你的智能体在 X Layer 主网上完成第一笔真实付款，再演示同样的付款发给陌生地址时如何被拦截。你需要先有一个钱包。")}</p>
+      </section>
+      <section className="st-split"><StMotion />
+        <div className="st-lead" data-a>
+          <ol className="st-steps">
+            <li><span className="ix m">01</span><div><b>{tr("Get ready", "准备")}</b><p>{tr("Some USD₮0 in the wallet, a little OKB for your agent's gas (or tick gasless when you wire it up), and one saved payee. Anything missing, you fix right here.", "钱包里有一些 USD₮0、智能体有一点 OKB 作为 gas（或者搭建时勾选免 gas），再保存一个收款方。缺什么，就在这里补上。")}</p></div></li>
+            <li><span className="ix m">02</span><div><b>{tr("Pay as your agent", "以智能体身份付款")}</b><p>{tr("Your agent pays someone you saved, for real. Every fuse decides in the same transaction, and you see each one's answer.", "你的智能体向你保存的收款方真实付款。每个保险丝都在同一笔交易里做出决定，你能看到每一个的回答。")}</p></div></li>
+            <li><span className="ix m">03</span><div><b>{tr("Now a stranger", "再试陌生地址")}</b><p>{tr("The same payment to an address you never saved, as a read-only check: watch your fuses stop it, with nothing tripped.", "同样的付款发给一个你从未保存过的地址，作为只读检查：看你的保险丝拦下它，且不会触发任何东西。")}</p></div></li>
+          </ol>
+          <div className="st-start one">
+            <div className="st-opt">
+              <span className="m lime">{tr("No wallet here yet", "这里还没有钱包")}</span>
+              <h3>{tr("Wire up a wallet first", "先搭建一个钱包")}</h3>
+              <p>{tr("Three taps: a free signature, one transaction that sets everything up, then you accept the wallet as yours. Fusebox can make your agent's key for you.", "三步完成：一次免费签名，一笔完成全部设置的交易，然后由你接收这个钱包。Fusebox 可以帮你生成智能体密钥。")}</p>
+              <div className="prow" style={{ marginTop: 4 }}>
+                <Link className="btn lime" href="/app/new" data-cursor={tr("Start", "开始")}>{tr("Wire up a wallet", "搭建一个钱包")} <span className="k">→</span></Link>
+                <Link className="btn" href="/app/try" data-cursor={tr("Try it", "试试")}>{tr("Try the demo first", "先试试演示")}</Link>
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside className="st-side" data-a><FirstPreview /></aside>
+      </section>
+    </div>
+  } />;
   if (!a || a.isAtlas) return <div className="mpage first"><PageChrome title={tr("First payment", "第一笔付款")} sub={short(wallet)} /><Loading label={tr("Reading your wallet from X Layer", "正在从 X Layer 读取你的钱包")} error={error} /></div>;
 
   const owner = !!account && account.toLowerCase() === a.owner.toLowerCase();

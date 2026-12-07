@@ -31,7 +31,8 @@ export const RPCS = IS_FORK || process.env.FUSEBOX_RPC ? [RPC] : ["https://rpc.x
 export const client = createPublicClient({
   chain: { ...xLayer, rpcUrls: { default: { http: [RPC] } } },
   // with fallbacks, a hung RPC gives up after 6 s and the next one answers; a single RPC (a fork) gets more patience.
-  // Parallel reads share one JSON-RPC batch per RPC.
-  transport: fallback(RPCS.map((u) => http(u, { timeout: RPCS.length > 1 ? 6_000 : 15_000, retryCount: RPCS.length > 1 ? 0 : 1, batch: { batchSize: 40, wait: 4 } })), { retryCount: 1 }),
+  // Parallel reads share one JSON-RPC batch per RPC; drpc's public endpoint answers HTTP 400 to a batch of more than 3,
+  // so the fallback that should catch a slow rpc.xlayer.tech would fail every batched read without the smaller size.
+  transport: fallback(RPCS.map((u) => http(u, { timeout: RPCS.length > 1 ? 6_000 : 15_000, retryCount: RPCS.length > 1 ? 0 : 1, batch: { batchSize: /drpc\.org/.test(u) ? 3 : 40, wait: 4 } })), { retryCount: 1 }),
   batch: { multicall: true },
 });

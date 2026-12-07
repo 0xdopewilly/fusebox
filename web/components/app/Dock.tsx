@@ -13,8 +13,8 @@ import { errZh } from "@/lib/errZh";
 
 /** Phones only: a fuse strip in the thumb zone. Each section is a cartridge whose filament lights when you're on it;
  *  the fifth key opens the panel (wallet, every other page, network). Desktop keeps the top bar. */
-const TABS = [["/app", "Start"], ["/app/try", "Try"], ["/app/studio", "Build"], ["/app/market", "Market"]] as const;
-const TABS_ZH: Record<string, string> = { "/app": "开始", "/app/try": "试一试", "/app/studio": "设计", "/app/market": "市场" };
+const TABS = [["/app", "Home"], ["/app/try", "Try"], ["/app/studio", "Build"], ["/app/market", "Market"]] as const;
+const TABS_ZH: Record<string, string> = { "/app": "首页", "/app/try": "试一试", "/app/studio": "设计", "/app/market": "市场" };
 const GO: readonly [string, string, GlyphName][] = [
   ["/app/explorer", "Explorer", "find"],
   ["/app/assistant", "Assistant", "rob"],

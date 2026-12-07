@@ -59,6 +59,7 @@ export default function TryView() {
 
   // a trick runs as soon as it's picked (its values are passed in: state hasn't updated yet)
   const go = async (v?: { to: string; amount: string }) => {
+    try { localStorage.setItem("fusebox:tried", "1"); } catch {} // the home page's get-started list ticks this off
     const pTo = (v?.to ?? to).trim(), pAmount = (v?.amount ?? amount).trim();
     setBusy(true); setErr(null); setDone(false);
     try {

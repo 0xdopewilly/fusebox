@@ -10,6 +10,8 @@ import type { Inbox, Request } from "@/lib/approvals";
 import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
 import { useWallet } from "./WalletProvider";
+import { useMobile } from "./m/useMobile";
+import { ApprovalPreview, StMotion } from "./StatePreviews";
 
 const ago = (t: number, zh = false) => { const s = Math.max(0, Date.now() / 1000 - t); return zh ? (s < 90 ? "刚刚" : s < 5400 ? `${Math.round(s / 60)} 分钟前` : s < 129600 ? `${Math.round(s / 3600)} 小时前` : `${Math.round(s / 86400)} 天前`) : s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`; };
 const signed = (m: number) => [0, 1, 2].filter((i) => (m >> i) & 1).length;
@@ -18,6 +20,7 @@ const signed = (m: number) => [0, 1, 2].filter((i) => (m >> i) & 1).length;
 export default function ApprovalInbox({ account, onPick }: { account: Address; onPick: (r: Request) => void }) {
   const { write } = useWallet();
   const { t, zh } = useLang();
+  const mobile = useMobile();
   const q = useTxQueue<object>();
   const [box, setBox] = useState<Inbox | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -41,10 +44,19 @@ export default function ApprovalInbox({ account, onPick }: { account: Address; o
       <div className="blockhead"><h2 className="disp">{t(<>Waiting for <span className="lime">you</span></>, <>等<span className="lime">你</span>审批</>)}</h2>
         <span className="m mute">{box ? t(`${box.open.length} open · seats in ${box.seated} of ${box.wallets} wallets`, `${box.open.length} 笔待审批 · ${box.wallets} 个钱包中有 ${box.seated} 个有你的席位`) : err ? t(`couldn't read X Layer (${err})`, `无法读取 X Layer（${err === "unreachable" ? "无法连接" : err === "Couldn't reach X Layer just now." ? "暂时无法连接" : err}）`) : t("reading every wallet where you hold a seat…", "正在读取你有席位的每个钱包…")}</span></div>
       {last && <p className={`m ${last.state === "error" ? "red" : "mute"} inbox-status`} role="status">{zh ? <>{last.label}：{last.state === "done" ? "完成" : last.state === "error" ? errZh(last.error ?? "") : last.state === "mine" ? "正在 X Layer 上确认…" : "请在钱包中签名…"}</> : <>{last.label}: {last.state === "done" ? "done" : last.state === "error" ? last.error : last.state === "mine" ? "confirming on X Layer…" : "sign in your wallet…"}</>}{last.hash ? <> · <a className="lime" href={`${OKLINK}/tx/${last.hash}`} target="_blank" rel="noreferrer">tx ↗</a></> : null}</p>}
-      {box && box.open.length === 0 && (
+      {box && box.open.length === 0 && (mobile ? (
         <div className="inbox-empty m mute">{zh ? (box.seated ? `没有等 ${short(account)} 审批的付款。你的 ${box.seated} 个钱包中，智能体一旦因超过阈值被拦截，付款就会出现在这里。` : `${short(account)} 还不是任何 Fusebox 钱包的审批人。所有者可以在钱包的控制台里设置审批人。`)
           : box.seated ? `Nothing is waiting on ${short(account)}. When an agent is stopped above a threshold in one of your ${box.seated} wallet${box.seated > 1 ? "s" : ""}, it lands here.` : `${short(account)} isn't an approver on any Fusebox wallet yet. An owner seats approvers from their wallet's console.`}</div>
-      )}
+      ) : (
+        <div className="st-split st-empty"><StMotion />
+          <div className="st-lead">
+            <div className="inbox-empty m mute st-empty-msg">{zh ? (box.seated ? `没有等 ${short(account)} 审批的付款。你的 ${box.seated} 个钱包中，智能体一旦因超过阈值被拦截，付款就会出现在这里。` : `${short(account)} 还不是任何 Fusebox 钱包的审批人。所有者可以在钱包的控制台里设置审批人。`)
+              : box.seated ? `Nothing is waiting on ${short(account)}. When an agent is stopped above a threshold in one of your ${box.seated} wallet${box.seated > 1 ? "s" : ""}, it lands here.` : `${short(account)} isn't an approver on any Fusebox wallet yet. An owner seats approvers from their wallet's console.`}</div>
+            <p className="st-note">{t("This list reads every Fusebox wallet where you hold a seat, and checks again every 12 seconds. You can also approve one payment by hand below.", "这个列表会读取你持有席位的每个 Fusebox 钱包，并每 12 秒重新检查一次。也可以在下方手动批准一笔付款。")}</p>
+          </div>
+          <aside className="st-side"><ApprovalPreview /></aside>
+        </div>
+      ))}
       <div className="inbox-list">
         {box?.open.map((r) => {
           const n = signed(r.mask), mine = r.mySeat >= 0 && ((r.mask >> r.mySeat) & 1) === 1;
