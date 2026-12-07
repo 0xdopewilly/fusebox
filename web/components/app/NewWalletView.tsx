@@ -517,6 +517,7 @@ export default function NewWalletView() {
             <span>{tr("Approvals over", "审批阈值")}</span><span>{anyApproval ? `${clamp(thr)} USD₮0` : tr("off", "关闭")}</span>
             <span>{tr("Repeats", "重复付款")}</span><span>{on["repeat-guard"] ? tr(`once per ${hours(win)} h`, `每 ${hours(win)} 小时一次`) : tr("off", "关闭")}</span>
             <span>{tr("Saved payees", "已保存的收款方")}</span><span>{goodPayees.length}</span>
+            <span>{tr("Agent gas", "智能体 gas")}</span><span>{gasless ? tr("gasless", "免 Gas") : `${gas} OKB`}</span>
           </div></div>
           {q.steps.length > 0 && <ul className="txs">{q.steps.map((s) => (
             <li key={s.id} className={s.state}><span className="dot" /><span>{s.label}{s.detail ? <span className="m mute" style={{ display: "block", marginTop: 3 }}>{s.detail}</span> : null}</span>
@@ -685,7 +686,8 @@ export default function NewWalletView() {
               {quick ? <>
               <p className="lead">{tr("The money your agent can spend goes into the wallet.", "智能体可以花的钱会存入钱包。")} {bal ? tr(<>You have <span className="m lime">{(Number(bal.usdt) / 1e6).toFixed(4)} USD₮0</span>.</>, <>你持有 <span className="m lime">{(Number(bal.usdt) / 1e6).toFixed(4)} USD₮0</span>。</>) : null}</p>
               <div className="prow"><Field label={tr("Money to spend", "可支出金额")} suffix="USD₮0" v={float} set={setFloat} /></div>
-              <p className="m mute" style={{ marginTop: 8, lineHeight: 1.6 }}>{tr(`Also set aside: ${deposit} USD₮0 of prepaid checks (about ${perDecision && depositUnits > 0n ? Number(depositUnits / perDecision) : 0} payments) and ${gas} OKB of gas for your agent.`, `另外预留：${deposit} USD₮0 的预付检查费（约 ${perDecision && depositUnits > 0n ? Number(depositUnits / perDecision) : 0} 笔付款），以及给智能体的 ${gas} OKB gas。`)} <button className="linkbtn" onClick={() => setQuick(false)}>{tr("Change these", "修改")}</button></p>
+              <p className="m mute" style={{ marginTop: 8, lineHeight: 1.6 }}>{tr(`Also set aside: ${deposit} USD₮0 of prepaid checks (about ${perDecision && depositUnits > 0n ? Number(depositUnits / perDecision) : 0} payments)${gasless ? ". Your agent needs no gas: it's gasless." : ` and ${gas} OKB of gas for your agent.`}`, `另外预留：${deposit} USD₮0 的预付检查费（约 ${perDecision && depositUnits > 0n ? Number(depositUnits / perDecision) : 0} 笔付款）${gasless ? "。智能体免 Gas，不需要 OKB。" : `，以及给智能体的 ${gas} OKB gas。`}`)} <button className="linkbtn" onClick={() => setQuick(false)}>{tr("Change these", "修改")}</button></p>
+              <label className="kc-keep" style={{ marginTop: 10 }}><input type="checkbox" checked={gasless} onChange={(e) => pickGasless(e.target.checked)} /> {tr(<><b>Gasless agent.</b> Your agent only signs; Fusebox&apos;s relayer sends each payment and pays the gas. Your fuses judge it the same.</>, <><b>免 Gas 智能体。</b>智能体只签名；由 Fusebox 的中继器发送每笔付款并支付 gas。保险丝的判断完全一样。</>)}</label>
               </> : <>
               <p className="lead">{tr("Fees come from a prepaid USD₮0 balance in the registry; the payments themselves come from the wallet.", "费用从注册表中预付的 USD₮0 余额扣除；付款本身从钱包支出。")} {bal ? tr(<>You have <span className="m lime">{(Number(bal.usdt) / 1e6).toFixed(4)} USD₮0</span> and <span className="m lime">{(Number(bal.okb) / 1e18).toFixed(5)} OKB</span>.</>, <>你持有 <span className="m lime">{(Number(bal.usdt) / 1e6).toFixed(4)} USD₮0</span> 和 <span className="m lime">{(Number(bal.okb) / 1e18).toFixed(5)} OKB</span>。</>) : null}</p>
               <div className="prow">
@@ -710,6 +712,7 @@ export default function NewWalletView() {
               <div><span>{tr("Approvals over", "审批阈值")}</span><span>{anyApproval ? `${clamp(thr)} USD₮0` : tr("off", "关闭")}</span></div>
               <div><span>{tr("Repeats", "重复付款")}</span><span>{on["repeat-guard"] ? tr(`once per ${hours(win)} h`, `每 ${hours(win)} 小时一次`) : tr("off", "关闭")}</span></div>
               <div><span>{tr("Saved payees", "已保存的收款方")}</span><span>{goodPayees.length}</span></div>
+              <div><span>{tr("Agent gas", "智能体 gas")}</span><span>{gasless ? tr("gasless", "免 Gas") : `${gas} OKB`}</span></div>
             </div>
             <Link className="m lime sim-link" href={simLink}>{tr("Test this line on sample payments first →", "先用示例付款测试这条线路 →")}</Link>
             {q.steps.length > 0 && (
