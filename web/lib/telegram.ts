@@ -1,5 +1,5 @@
 import "server-only";
-import { sweepWindows } from "./sweepRange";
+import { readUntil } from "./sweepRange";
 import { decodeEventLog, formatUnits, getAddress, type Address, type Hash, type Log } from "viem";
 import { fuseboxWalletAbi } from "./abi";
 import { client, DEPLOYMENT } from "./chain";
@@ -159,15 +159,15 @@ export async function decisionsInTx(hash: Hash): Promise<Decision[]> {
 }
 
 /** Decisions of the followed wallets between two blocks, read in windows the public RPCs accept. */
-export async function decisionsBetween(wallets: Address[], from: number, to: number): Promise<Decision[]> {
-  const STEP = 100, out: Decision[] = [];
-  for (const [a, b] of sweepWindows(from, to, STEP)) {
+/** The wallets' decisions from `from` on, read until `deadline`; `to` is the last block fully read. */
+export async function decisionsBetween(wallets: Address[], from: number, to: number, deadline = Infinity): Promise<{ ds: Decision[]; to: number }> {
+  const r = await readUntil(from, to, 100, deadline, async (a, b) => {
     const logs = await client.getLogs({ address: wallets, event: DECISION_EVENT, fromBlock: BigInt(a), toBlock: BigInt(b) });
-    for (const l of logs) { const d = decisionOf(l as unknown as Log); if (d) out.push(d); }
-  }
-  return out;
+    return logs.map((l) => decisionOf(l as unknown as Log)).filter((d): d is Decision => !!d);
+  });
+  return { ds: r.items, to: r.to };
 }
-const DECISION_EVENT = fuseboxWalletAbi.find((x) => x.type === "event" && x.name === "Decision")! as Extract<(typeof fuseboxWalletAbi)[number], { type: "event"; name: "Decision" }>;
+export const DECISION_EVENT = fuseboxWalletAbi.find((x) => x.type === "event" && x.name === "Decision")! as Extract<(typeof fuseboxWalletAbi)[number], { type: "event"; name: "Decision" }>;
 
 export const sweepState = {
   get: () => getJson<{ block: number }>("tg/sweep.json"),

@@ -25,3 +25,17 @@ export function sweepWindows(from: number, to: number, step: number): [number, n
   for (let a = from; a <= to; a += step) out.push([a, Math.min(to, a + step - 1)]);
   return out;
 }
+
+/**
+ * Reads [from, to] window by window until `deadline` (a Date.now() time), so a sweep never runs into its function's
+ * time limit. Returns what it read and the last block it fully read: a sweep saves exactly that as its cursor and the
+ * next run carries on from there. Blocks skipped between indexed windows hold no Fusebox events, so they count as read.
+ */
+export async function readUntil<T>(from: number, to: number, step: number, deadline: number, read: (a: number, b: number) => Promise<T[]>): Promise<{ items: T[]; to: number }> {
+  const items: T[] = [];
+  for (const [a, b] of sweepWindows(from, to, step)) {
+    if (Date.now() > deadline) return { items, to: a - 1 };
+    items.push(...(await read(a, b)));
+  }
+  return { items, to };
+}
