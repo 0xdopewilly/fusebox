@@ -1,4 +1,5 @@
 "use client";
+import { openPanel } from "./Dock";
 import Link from "next/link";
 import { alertsLink } from "@/lib/alerts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -350,6 +351,8 @@ export default function NewWalletView() {
   };
   // a template only fills the form: every fuse and value stays editable
   const applyTemplate = (x: Template) => { setStarterId(x.id); setOn(quick ? gated(x, onOf(x)) : onOf(x)); fill(x.limits); pickGasless(!!x.gasless); };
+  // "Make one like it" on a template's live wallet links here with ?template=<id>
+  useEffect(() => { const id = new URLSearchParams(window.location.search).get("template"); const x = id && TEMPLATES.find((y) => y.id === id); if (x) applyTemplate(x); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // quick setup never blocks on approvers: the approval fuse switches on once the people are named
   useEffect(() => {
     if (!quick) return;
@@ -475,7 +478,7 @@ export default function NewWalletView() {
           {activeTpl && <><p className="mnote">{zh ? activeTpl.whoZh : activeTpl.who}</p>{liveRow(activeTpl)}</>}
           <MRow icon={<Glyph name="rob" size={16} />} title={tr("Describe your agent instead", "改为描述你的智能体")} sub={tr("Get a line of fuses, with reasons", "得到一条保险丝线路，并附上理由")} onClick={() => setDescribe(true)} />
           {FUSES.filter((f) => !f.rival).map(fuseCard)}
-          <div className="mlabel m"><span>{tr("Rival designs", "竞争设计")}</span><span>{tr("same sockets, other designers", "相同插槽，其他设计者")}</span></div>
+          <div className="mlabel m"><span>{tr("Alternative designs", "替代设计")}</span><span>{tr("same sockets, different logic", "相同插槽，不同逻辑")}</span></div>
           {FUSES.filter((f) => f.rival).map(fuseCard)}
           {noLimit && <p className="mnote" role="alert" style={{ color: "var(--red)" }}>{NO_LIMIT}</p>}
           <Link className="m lime" href={simLink}>{tr("Test this line on sample payments →", "用示例付款测试这条线路 →")}</Link>
@@ -532,6 +535,7 @@ export default function NewWalletView() {
           {step < STEPS.length - 1
             ? <button className="btn lime" disabled={blockNext} onClick={() => go(step + 1)}>{tr("Next", "下一步")} · {STEPS[step + 1]} <span className="k">→</span></button>
             : failed ? <button className="btn lime" onClick={retry} disabled={q.running}>{q.running ? tr("Working…", "处理中…") : tr("Retry the failed step", "重试失败的步骤")}</button>
+            : !account ? <button className="btn lime" onClick={openPanel}>{tr("Connect a wallet to start", "连接钱包后开始")} <span className="k">→</span></button>
             : <button className="btn lime" onClick={launch} disabled={q.running || problems.length > 0}>{q.running ? tr("Sign in your wallet…", "请在钱包中签名…") : tr("Wire it up", "开始搭建")} <span className="k">→</span></button>}
         </MSticky>
       </>}
@@ -663,7 +667,7 @@ export default function NewWalletView() {
               {tplCards(true)}
               {noLimit && <div className="wz-nolimit" role="alert">{NO_LIMIT}</div>}
               {FUSES.filter((f) => !f.rival).map(fuseOpt)}
-              <div className="need-h m wz-rivals"><span className="lime">{tr("Rival designs", "竞争设计")}</span><span className="mute">{tr("the same sockets, by other designers", "相同的插槽，来自其他设计者")}</span></div>
+              <div className="need-h m wz-rivals"><span className="lime">{tr("Alternative designs", "替代设计")}</span><span className="mute">{tr("the same sockets, with different logic", "相同的插槽，不同的逻辑")}</span></div>
               {FUSES.filter((f) => f.rival).map(fuseOpt)}
               <div className="fopt">
                 <span />
@@ -741,9 +745,11 @@ export default function NewWalletView() {
               ) : failed ? (
                 <button className="btn lime" onClick={retry} disabled={q.running} data-cursor={tr("Retry", "重试")}>{q.running ? tr("Working…", "处理中…") : tr("Retry from the failed step", "从失败的步骤重试")}</button>
               ) : (
+                !account ? <button className="btn lime" onClick={openPanel} data-cursor={tr("Connect", "连接")}>{tr("Connect a wallet to start", "连接钱包后开始")} <span className="k">→</span></button> :
                 <button className="btn lime" onClick={launch} disabled={q.running || problems.length > 0} data-cursor={tr("Wire it", "搭建")}>{q.running ? tr("Sign in your wallet…", "请在钱包中签名…") : <><span className="roll"><span>{tr("Wire it up", "开始搭建")}</span><span aria-hidden="true">{tr("Wire it up", "开始搭建")}</span></span> <span className="k">→</span></>}</button>
               )}
-              {!q.running && !made && problems.length > 0 && <div className="warn2">{problems[0]}</div>}
+              {!q.running && !made && account && problems.length > 0 && <div className="warn2">{problems[0]}</div>}
+              {!made && !account && <p className="m mute" style={{ marginTop: 10 }}>{tr("The wallet you connect becomes the owner. OKX Wallet, MetaMask or any X Layer wallet works.", "你连接的钱包会成为所有者。OKX Wallet、MetaMask 或任何支持 X Layer 的钱包都可以。")}</p>}
               {!made && <p className="m mute" style={{ marginTop: 12, lineHeight: 1.6 }}>{CURRENT.setup ? tr("Three taps: a free signature, one transaction that sets everything up, then you accept the wallet as yours. Gas on X Layer is a tiny fraction of a cent.", "三步完成：一次免费签名，一笔完成全部设置的交易，然后由你接收这个钱包。X Layer 上的 gas 远不到一美分。") : tr("Each step is one transaction you sign. Gas on X Layer is a tiny fraction of a cent.", "每一步都是一笔需要你签名的交易。X Layer 上的 gas 远不到一美分。")}</p>}
             </div>
           </div>

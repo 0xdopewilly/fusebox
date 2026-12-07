@@ -107,7 +107,7 @@ export function MarketMobile({ data }: { data: Market }) {
           <p>钱包把保险丝安装在自己的线路上。保险丝每检查一笔付款，钱包就支付它的费用：{100 - data.protocolBps / 100}% 给保险丝的设计者，{data.protocolBps / 100}% 给 Fusebox（上限 20%）。</p>
           <p>协议累计收益：{Number(data.protocolEarned).toFixed(5)} USD₮0。处理器 {data.fuses[0] ? short(data.fuses[0].processor) : "—"}。</p>
         </>)} />
-      <MStats items={[[t("Fuses", "保险丝"), data.fuses.length], [t("Decisions", "决策"), data.totalDecisions], [t("Paid out", "已支付"), Number(data.totalEarned).toFixed(3), "USD₮0"]]} />
+      <MStats items={[[t("Fuses", "保险丝"), data.fuses.length], [t("Fuse checks", "保险丝检查"), data.totalDecisions], [t("Earned by designers", "设计者收益"), Number(data.totalEarned).toFixed(3), "USD₮0"]]} />
       <MChips label={t("Filter fuses", "筛选保险丝")} items={zh ? KINDS_ZH : KINDS} value={kind} onChange={setKind} />
       <div className="mrows">
         {list.map((f) => (

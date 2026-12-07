@@ -1,4 +1,5 @@
 "use client";
+import { likeHref } from "@/lib/templates";
 import Link from "next/link";
 import { alertsLink } from "@/lib/alerts";
 import AcceptOwnership from "../AcceptOwnership";
@@ -7,7 +8,7 @@ import { useSwapIn } from "@/lib/motion";
 import type { Atlas, DecisionRow, FuseSlot } from "@/lib/atlas";
 import { LAYERS } from "@/lib/fuses";
 import { describe } from "@/lib/sockets";
-import { OKLINK, fmt, short } from "@/lib/hooks";
+import { OKLINK, amt, fmt, short } from "@/lib/hooks";
 import Netlist from "@/components/landing/Netlist";
 import { useWallet } from "../WalletProvider";
 import OwnerConsole from "../OwnerConsole";
@@ -46,14 +47,14 @@ export const settingsZh = (s: string) => s
 function fuseText(f: FuseSlot, zh = false) {
   if (zh) {
     if (f.original === false) return `${f.summary ?? "该插槽的另一种竞品设计。"} 设置：${settingsZh(describe(f.socket, f.a, f.b, f.unit, f.paramLabels))}。`;
-    if (f.key === "daily-cap") return `每个 UTC 日不超过 ${f.a} USD₮0。今日已花费 ${Number(f.spentToday).toFixed(2)}。`;
+    if (f.key === "daily-cap") return `每个 UTC 日不超过 ${f.a} USD₮0。今日已花费 ${amt(f.spentToday)}。`;
     if (f.key === "payee-guard") return `只付给已保存的收款方。新收款方在 ${f.a} 小时冷静期结束前，最多只能收到 ${f.b} USD₮0。`;
     if (f.key === "breaker") return f.latched ? "已熔断：它因陌生地址而触发，并保持熔断，直到所有者重置。" : "向陌生地址付款时触发，并保持熔断，直到所有者重置。";
     if (f.key === "approval-2of3") return `超过 ${f.a} USD₮0 时，三位审批人中必须有两位签署这笔具体付款。`;
     return "";
   }
-  if (f.original === false) return `${f.summary ?? "A rival design for this socket."} Settings: ${describe(f.socket, f.a, f.b, f.unit, f.paramLabels)}.`;
-  if (f.key === "daily-cap") return `No more than ${f.a} USD₮0 a UTC day. ${Number(f.spentToday).toFixed(2)} spent today.`;
+  if (f.original === false) return `${f.summary ?? "An alternative design for this socket."} Settings: ${describe(f.socket, f.a, f.b, f.unit, f.paramLabels)}.`;
+  if (f.key === "daily-cap") return `No more than ${f.a} USD₮0 a UTC day. ${amt(f.spentToday)} spent today.`;
   if (f.key === "payee-guard") return `Saved payees only. A new payee gets up to ${f.b} USD₮0 until its ${f.a}-hour cooling-off ends.`;
   if (f.key === "breaker") return f.latched ? "Blown: it tripped on a stranger and stays blown until the owner resets it." : "Trips on a payment to a stranger and stays blown until the owner resets it.";
   if (f.key === "approval-2of3") return `Over ${f.a} USD₮0, two of three approvers must sign that exact payment.`;
@@ -80,14 +81,14 @@ export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number
   const cap = a.fuses.find((f) => f.key === "daily-cap" && f.original !== false) ?? a.fuses.find((f) => f.key === "daily-cap");
   const blown = a.fuses.find((f) => f.latched);
   const perDecision = a.fuses.reduce((t, f) => t + Number(f.fee), 0);
-  const left = perDecision > 0 ? Math.floor(Number(a.feeBalance) / perDecision) : null;
+  const left = perDecision > 0 ? Math.floor(Number(a.feeBalance) / perDecision + 1e-9) : null;
   const isPayee = (addr: string) => a.payees.some((p) => p.address.toLowerCase() === addr.toLowerCase());
   const receive: Action = { icon: "receive", label: t("Receive", "收款"), onClick: () => money.open("receive") };
   const actions: Action[] = a.isAtlas
     ? [{ icon: "rob", label: t("AI reads a scam", "AI 读骗局"), href: "/app/rob" }, { icon: "sim", label: t("Test a line", "测试线路"), href: "/app/simulate" }, receive, { icon: "ext", label: "OKLink", href: `${OKLINK}/address/${a.wallet}`, ext: true }]
     : money.owner
       ? [receive, { icon: "send", label: t("Send", "发送"), onClick: () => money.open("send") }, { icon: "rob", label: t("Assistant", "助手"), href: `/app/assistant?wallet=${a.wallet}` }, { icon: "coin", label: t("First payment", "首笔付款"), href: `/app/first?wallet=${a.wallet}` }]
-      : [receive, { icon: "rob", label: t("Assistant", "助手"), href: `/app/assistant?wallet=${a.wallet}` }, { icon: "coin", label: t("First payment", "首笔付款"), href: `/app/first?wallet=${a.wallet}` }, { icon: "bell", label: t("Alerts", "提醒"), href: alertsLink(a.wallet), ext: true }];
+      : [receive, { icon: "new", label: t("Make one like it", "搭建同款"), href: likeHref(a.wallet) }, { icon: "bell", label: t("Alerts", "提醒"), href: alertsLink(a.wallet), ext: true }, { icon: "ext", label: "OKLink", href: `${OKLINK}/address/${a.wallet}`, ext: true }];
   const tabs = [["act", t("Activity", "动态")], ["fuses", t("Fuses", "保险丝")], ["spend", t("Spend", "支出")], ...(owner ? [["owner", t("Owner", "所有者")] as const] : [])] as const;
 
   return (
@@ -112,7 +113,7 @@ export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number
         right={a.paused ? t("Paused", "已暂停") : blown ? t(`${blown.name} blown`, `${blown.name} 已熔断`) : <><i className="kc-live" />{a.fuses.length === 1 ? t("Its fuse is holding", "保险丝完好") : t(`All ${a.fuses.length} fuses holding`, `${a.fuses.length} 个保险丝全部完好`)}</>}
         tone={a.paused || blown ? "bad" : undefined}
         value={Number(a.balance).toFixed(4)} unit={<Term k="usdt0" />}
-        foot={<><span>{cap ? t(`Spent today ${Number(cap.spentToday).toFixed(2)} of ${cap.a}`, `今日已花费 ${Number(cap.spentToday).toFixed(2)} / ${cap.a}`) : t(`${a.counts.decisions} payments`, `${a.counts.decisions} 笔付款`)}</span><span>{left !== null ? <Term k="fees">{feeRunway(Number(a.feeBalance), perDecision, zh)}</Term> : ""}</span></>}
+        foot={<><span>{cap ? t(`Spent today ${amt(cap.spentToday)} of ${cap.a}`, `今日已花费 ${amt(cap.spentToday)} / ${cap.a}`) : t(`${a.counts.decisions} payments`, `${a.counts.decisions} 笔付款`)}</span><span>{left !== null ? <Term k="fees">{feeRunway(Number(a.feeBalance), perDecision, zh)}</Term> : ""}</span></>}
       />
       {a.isAtlas && (
         <div className="mcallout">
@@ -139,7 +140,7 @@ export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number
                 sub={zh
                   ? `#${r.id} · ${r.allowed ? (isPayee(r.to) ? "付给已保存的收款方" : "已付款") : blew.length ? `被 ${blew[0]} 拦截` : "已拦截"} · ${when(r.time, zh)}`
                   : `#${r.id} · ${r.allowed ? (isPayee(r.to) ? "to a saved payee" : "paid") : blew.length ? `stopped by ${blew[0]}` : "stopped"} · ${when(r.time)}`}
-                value={Number(r.amount).toFixed(2)}
+                value={amt(r.amount)}
                 valueSub={<span className={`mtag ${r.allowed ? "ok" : "no"}`}>{r.allowed ? t("Paid", "已付款") : t("Stopped", "已拦截")}</span>} chev={false} />
             );
           })}
@@ -176,7 +177,7 @@ export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number
 
       <MSheet open={!!dec} onClose={() => setDec(null)} title={dec ? t(`Payment #${dec.id}`, `付款 #${dec.id}`) : ""}>
         {dec && <>
-          <MHero label={dec.allowed ? t("Paid", "已付款") : t("Stopped", "已拦截")} right={when(dec.time, zh)} value={Number(dec.amount).toFixed(4)} unit="USD₮0" tone={dec.allowed ? undefined : "bad"}
+          <MHero label={dec.allowed ? t("Paid", "已付款") : t("Stopped", "已拦截")} right={when(dec.time, zh)} value={amt(dec.amount)} unit="USD₮0" tone={dec.allowed ? undefined : "bad"}
             foot={<span>{t("To", "付给")} {short(dec.to)} · {isPayee(dec.to) ? t("saved payee", "已保存的收款方") : t("stranger", "陌生地址")}</span>} />
           <p className="mcap">“{readableMemo(dec.memo, zh)}”</p>
           <p className="mnote">{t(`Each fuse checked this payment on X Layer. ${dec.allowed ? "All said yes, so it was paid." : "One no is enough: nothing moved."}`, `每个保险丝都在 X Layer 上检查了这笔付款。${dec.allowed ? "全部说“是”，所以已付款。" : "一个“否”就够了：资金没有移动。"}`)}</p>

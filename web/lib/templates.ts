@@ -149,3 +149,7 @@ export const TEMPLATES: Template[] = [
     agents: 1, live: "0xbCFDfa68eCe971Dc6760A1397c3E399B00E49Fc8", gasless: true,
   },
 ];
+
+/** The template a live team wallet runs, if it is one: a visitor's "Make one like it" starts from it. */
+export const templateOf = (wallet: string) => TEMPLATES.find((x) => x.live.toLowerCase() === wallet.toLowerCase());
+export const likeHref = (wallet: string) => { const x = templateOf(wallet); return x ? `/app/new?template=${x.id}` : "/app/new"; };

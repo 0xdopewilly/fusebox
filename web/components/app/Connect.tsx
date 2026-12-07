@@ -24,8 +24,11 @@ export default function Connect() {
   useEffect(() => {
     const f = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest?.(".connect")) setOpen(false); };
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("click", f); document.addEventListener("keydown", k);
-    return () => { document.removeEventListener("click", f); document.removeEventListener("keydown", k); };
+    // openPanel() from anywhere (e.g. "Connect a wallet to start"): opened after the click that asked for it, so that
+    // same click doesn't count as one outside the menu and close it again
+    const p = () => setTimeout(() => setOpen(true), 0);
+    document.addEventListener("click", f); document.addEventListener("keydown", k); window.addEventListener("fusebox:panel", p);
+    return () => { document.removeEventListener("click", f); document.removeEventListener("keydown", k); window.removeEventListener("fusebox:panel", p); };
   }, []);
   return (
     <div className="connect m">

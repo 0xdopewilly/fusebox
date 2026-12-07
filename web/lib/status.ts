@@ -98,7 +98,7 @@ export async function getStatus(origin: string): Promise<Status> {
   if (atlas.v) {
     const a = atlas.v;
     const per = a.fuses.reduce((t, f) => t + Math.min(Number(f.fee), Number(f.maxFee)), 0);
-    const covers = per > 0 ? Math.floor(Number(a.feeBalance) / per) : 0;
+    const covers = per > 0 ? Math.floor(Number(a.feeBalance) / per + 1e-9) : 0;
     const blown = a.fuses.filter((f) => f.latched).map((f) => f.name);
     checks.push({ key: "atlas", group: "Atlas", name: "Atlas line", level: a.paused || blown.length ? "warn" : "ok",
       value: a.paused ? "paused" : blown.length ? `${blown.join(", ")} blown` : `${a.fuses.length} fuses closed`, detail: `${a.counts.decisions} decisions on mainnet; the last ${a.decisions[0] ? new Date(a.decisions[0].time * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "none yet"}.` });

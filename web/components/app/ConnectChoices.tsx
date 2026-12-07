@@ -4,6 +4,7 @@ import { OKX_APP, useWallet } from "./WalletProvider";
 import { APP_LINKS, OKX_DOWNLOAD } from "@/lib/walletLinks";
 import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
+import { Glyph } from "./Pixel";
 
 /** Every way to connect, wherever Fusebox asks for a wallet:
  *  - wallets injected in this browser (extensions on desktop, or a wallet app's own browser on a phone);
@@ -49,7 +50,7 @@ export default function ConnectChoices({ variant = "row", cta: ctaProp, onDone }
         ))}
         {!hasOkx && (
           <button className={cls(!wallets.length)} onClick={() => go(OKX_APP)} data-cursor={tr("Connect", "连接")}>
-            {variant === "menu" && <span className="wdot" />}
+            {variant === "menu" && <Glyph name="qr" size={18} color="var(--lime)" />}
             {busy === OKX_APP ? tr("Waiting for OKX Wallet…", "正在等待 OKX Wallet…") : mobile ? label(tr("OKX Wallet app", "OKX Wallet App")) : tr("Scan with OKX Wallet app", "用 OKX Wallet App 扫码")}
           </button>
         )}

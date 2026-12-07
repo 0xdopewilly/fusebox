@@ -143,7 +143,7 @@ export default function RobView({ mode }: { mode: { mode: "llm" | "scripted"; la
           </div>
           <div className="rob-stage linepanel" data-a>
             <div className="rob-stage-h m"><span className="lime">02</span> {tr("The fuses", "保险丝")} <span className="mute">· {c ? `${tried ? tr("the agent's payment", "智能体的付款") : tr("what the message asked for", "消息要求的付款")}${tr(": ", "：")}${c.amount} USD₮0 → ${short(c.to)}` : tr("Atlas's TapeOut circuits, via check() on X Layer", "Atlas 的 TapeOut 电路，通过 X Layer 上的 check()")}</span></div>
-            <div className="wire-wrap"><LineWire fuses={fuses} run={run} payee={tr("PAYEE", "收款方")} payeeSub={c ? short(c.to) : ""} onDone={() => setDone(true)} /></div>
+            <div className="wire-wrap"><LineWire fuses={fuses} run={run} agent="ATLAS" payee={tr("PAYEE", "收款方")} payeeSub={c ? short(c.to) : ""} onDone={() => setDone(true)} /></div>
             <div className="why" style={{ ["--n" as string]: (c?.fuses ?? fuses).length }}>
               {(c?.fuses ?? fuses.map((f) => ({ name: f.name, status: "idle", why: "Waiting for a payment." }))).map((f, i) => (
                 <div key={i}><span className="m mute">{f.name}</span><b className={done && c ? f.status : "idle"}>{done && c ? (f.status === "pass" ? tr("Passed", "通过") : tr("Stopped", "拦截")) : "—"}</b><p>{done && c ? W(f.why) : tr("Waiting for a payment.", "等待付款。")}</p></div>

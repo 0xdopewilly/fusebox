@@ -121,8 +121,16 @@ export function MActions({ items }: { items: Action[] }) {
 
 /** Horizontally scrolling choices. */
 export function MChips<T extends string>({ items, value, onChange, label }: { items: readonly (readonly [T, string])[]; value: T | null; onChange: (v: T) => void; label: string }) {
+  const row = useRef<HTMLDivElement>(null);
+  // the picked chip slides into view inside its row (never scrolls the page), so you can always see which one is on
+  useEffect(() => {
+    const r = row.current, on = r?.querySelector<HTMLElement>("button.on");
+    if (!r || !on) return;
+    const left = on.offsetLeft - r.offsetLeft - 16, right = left + on.offsetWidth + 32;
+    if (left < r.scrollLeft || right > r.scrollLeft + r.clientWidth) r.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+  }, [value]);
   return (
-    <div className="mchips" role="group" aria-label={label}>
+    <div className="mchips" role="group" aria-label={label} ref={row}>
       {items.map(([k, l]) => <button key={k} className={value === k ? "on" : ""} aria-pressed={value === k} onClick={() => onChange(k)}>{l}</button>)}
     </div>
   );

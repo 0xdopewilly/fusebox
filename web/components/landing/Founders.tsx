@@ -33,7 +33,8 @@ export default function Founders() {
   const filled = list ?? [];
   const firstOpen = filled.length + 1;
   return (
-    <section className="founders-sec" ref={root} id="founders">
+    // the wall shows once the first outside wallet takes a slot: ten empty slots read as an empty room
+    <section className="founders-sec" ref={root} id="founders" hidden={!filled.length}>
       <div className="wrap sh">
         <div className="m lime">[11]</div><div className="m mute">{t("Founding wallets", "创始钱包")}</div>
         <div className="m mute" style={{ gridColumn: "5 / 7" }}>{t("Read live from X Layer", "实时读取自 X Layer")}</div>

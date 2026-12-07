@@ -37,7 +37,7 @@ export function readableMemo(memo: string, zh = false): string {
 /** "Fees for 16 more payments" from a fee balance and what one payment's checks cost. */
 export function feeRunway(feeBalance: number, perPayment: number, zh = false): string {
   if (!(perPayment > 0)) return zh ? "无需费用" : "No fees due";
-  const n = Math.floor(feeBalance / perPayment);
+  const n = Math.floor(feeBalance / perPayment + 1e-9); // 0.009 / 0.0045 is 1.999… in floating point
   if (zh) return n === 0 ? "费用已用完" : `费用还够 ${n.toLocaleString("en-US")} 笔付款`;
   return n === 0 ? "Fees used up" : `Fees for ${n.toLocaleString("en-US")} more payment${n === 1 ? "" : "s"}`;
 }

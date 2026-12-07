@@ -157,8 +157,8 @@ export default function Hero() {
           )}</p>
         </div>
         <div className="ctas">
-          <a className="btn lime" href="/app/new" data-cursor={t("Enter", "进入")}><span className="roll"><span>{t("Wire up a wallet", "搭建一个钱包")}</span><span aria-hidden="true">{t("Wire up a wallet", "搭建一个钱包")}</span></span> <span className="k">→</span></a>
-          <a className="btn line" href="/app/studio" data-cursor={t("Build", "搭建")}><span className="roll"><span>{t("Build a rule, no code", "零代码搭建规则")}</span><span aria-hidden="true">{t("Build a rule, no code", "零代码搭建规则")}</span></span> <span className="k">→</span></a>
+          <a className="btn lime" href="/app/try" data-cursor={t("Try it", "试试")} title={t("Free, no wallet needed, nothing moves", "免费，无需钱包，不动一分钱")}><span className="roll"><span>{t("Try to scam our agent", "试着骗我们的智能体")}</span><span aria-hidden="true">{t("Try to scam our agent", "试着骗我们的智能体")}</span></span> <span className="k">→</span></a>
+          <a className="btn line" href="/app/new" data-cursor={t("Enter", "进入")}><span className="roll"><span>{t("Wire up a wallet", "搭建一个钱包")}</span><span aria-hidden="true">{t("Wire up a wallet", "搭建一个钱包")}</span></span> <span className="k">→</span></a>
         </div>
         <div className="lockup m"><span className="mute">{t("Built on", "基于")}</span><a href="https://tapeout.net" target="_blank" rel="noreferrer"><i aria-hidden="true" />TapeOut</a><span className="x" aria-hidden="true">×</span><a href="https://www.okx.com/xlayer" target="_blank" rel="noreferrer"><i aria-hidden="true" />X Layer</a></div>
       </div>

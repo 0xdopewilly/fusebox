@@ -33,16 +33,17 @@ function bar(x: number, y: number, w: number, h: number, dir: "up" | "down" | "r
   return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
 }
 
-/** Paid above the baseline, stopped below it, per day (per week past 60 days); one shared USD₮0 scale. */
+/** Paid above the baseline, stopped below it, per day (per week past 60 days). Each side has its own USD₮0 scale and
+ *  label: a wallet that stopped 63 USD₮0 of scams and paid 0.18 still shows its payments. */
 function DaysChart({ days, week, onTip }: { days: { d: number; label: string; paid: number; stopped: number; nP: number; nS: number }[]; week: boolean; onTip: (t: Tip) => void }) {
   const [ref, W] = useWidth<HTMLDivElement>();
   const { t } = useLang();
   const H = 220, top = 18, bottom = 30, left = 46;
   const maxP = Math.max(0, ...days.map((d) => d.paid)), maxS = Math.max(0, ...days.map((d) => d.stopped));
-  const total = maxP + maxS || 1;
   const plotH = H - top - bottom;
-  const y0 = top + plotH * (maxP / total || 0.5); // the baseline splits the height in proportion, so one scale serves both sides
-  const k = plotH / total;
+  const hP = maxP && maxS ? plotH * 0.56 : maxP ? plotH : maxS ? 0 : plotH / 2; // the paid side's share of the height
+  const y0 = top + hP;
+  const kP = maxP ? hP / maxP : 0, kS = maxS ? (plotH - hP) / maxS : 0;
   const slot = days.length ? (W - left) / days.length : 0;
   const bw = Math.max(2, Math.min(24, slot * 0.62));
   const tickP = maxP ? nice(maxP) : 0, tickS = maxS ? nice(maxS) : 0;
@@ -50,13 +51,13 @@ function DaysChart({ days, week, onTip }: { days: { d: number; label: string; pa
     <div ref={ref} className="spend-svg" onPointerLeave={() => onTip(null)}>
       {W > 0 && (
         <svg width={W} height={H} role="img" aria-label={t(`Paid and stopped USD₮0 per ${days.length > 0 && week ? "week" : "day"}, ${days.length} periods`, `每${days.length > 0 && week ? "周" : "日"}已付款与已拦截的 USD₮0，共 ${days.length} 个周期`)}>
-          {tickP > 0 && <g><line x1={left} x2={W} y1={y0 - tickP * k} y2={y0 - tickP * k} className="sv-grid" /><text x={left - 8} y={y0 - tickP * k + 4} className="sv-tick" textAnchor="end">{usd(tickP)}</text></g>}
-          {tickS > 0 && <g><line x1={left} x2={W} y1={y0 + tickS * k} y2={y0 + tickS * k} className="sv-grid" /><text x={left - 8} y={y0 + tickS * k + 4} className="sv-tick" textAnchor="end">{usd(tickS)}</text></g>}
+          {tickP > 0 && <g><line x1={left} x2={W} y1={y0 - tickP * kP} y2={y0 - tickP * kP} className="sv-grid" /><text x={left - 8} y={y0 - tickP * kP + 4} className="sv-tick" textAnchor="end">{usd(tickP)}</text></g>}
+          {tickS > 0 && <g><line x1={left} x2={W} y1={y0 + tickS * kS} y2={y0 + tickS * kS} className="sv-grid" /><text x={left - 8} y={y0 + tickS * kS + 4} className="sv-tick" textAnchor="end">{usd(tickS)}</text></g>}
           <line x1={left} x2={W} y1={y0} y2={y0} className="sv-base" />
-          <text x={left - 8} y={y0 + 4} className="sv-tick" textAnchor="end">0</text>
+          {(tickP === 0 || tickP * kP > 14) && (tickS === 0 || tickS * kS > 14) && <text x={left - 8} y={y0 + 4} className="sv-tick" textAnchor="end">0</text>}
           {days.map((d, i) => {
             const cx = left + slot * i + slot / 2, x = cx - bw / 2;
-            const hp = d.paid * k, hs = d.stopped * k;
+            const hp = d.paid * kP, hs = d.stopped * kS;
             const show = (e: React.PointerEvent | React.FocusEvent) => {
               const r = (e.currentTarget as SVGElement).ownerSVGElement!.getBoundingClientRect();
               onTip({ x: r.left + cx, y: r.top + y0 - hp - 8, lines: [[d.label, ""], [`${usd(d.paid)} USD₮0`, t(`paid · ${d.nP}`, `已付款 · ${d.nP}`)], [`${usd(d.stopped)} USD₮0`, t(`stopped · ${d.nS}`, `已拦截 · ${d.nS}`)]] });
@@ -176,7 +177,7 @@ export default function SpendView({ wallet, refreshKey }: { wallet: Address; ref
           <div className="spend-grid">
             <div className="spend-card spend-wide">
               <div className="spend-h m"><span>{t(`Per ${v.days.length && v.week ? "week" : "day"}, USD₮0`, `每${v.days.length && v.week ? "周" : "日"}，USD₮0`)}</span>
-                <span className="spend-legend"><i style={{ background: PAID }} />{t("Paid (up)", "已付款（向上）")}<i style={{ background: STOP }} />{t("Stopped (down)", "已拦截（向下）")}</span></div>
+                <span className="spend-legend"><i style={{ background: PAID }} />{t("Paid (up)", "已付款（向上）")}<i style={{ background: STOP }} />{t("Stopped (down)", "已拦截（向下）")}<span className="mute">{t("· each on its own scale", "· 各用各的刻度")}</span></span></div>
               <DaysChart days={v.days} week={v.week} onTip={setTip} />
             </div>
             <div className="spend-card">

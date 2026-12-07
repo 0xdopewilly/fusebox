@@ -82,19 +82,22 @@ export default function ExplorerView({ initial }: { initial: Explorer | null }) 
   }
 
   const grid = <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>;
-  if (!data) return <div className="page">{grid}<Loading label={t("Reading every Fusebox decision from X Layer", "正在从 X Layer 读取每一笔 Fusebox 决策")} error={error} /></div>;
+  const head = (block?: number) => (
+      <section className="try-head">
+        <div className="m fv-eyebrow" data-a><span className="lime">[{t("Explorer", "浏览器")}]</span> <span className="mute">{block ? t(`X Layer mainnet · block ${block.toLocaleString("en-US")} · live`, `X Layer 主网 · 区块 ${block.toLocaleString("en-US")} · 实时`) : t("X Layer mainnet · reading…", "X Layer 主网 · 读取中…")}</span></div>
+        <h1 className="disp" data-a>{t(<>Fusebox <span className="lime">[explorer]</span>.</>, <>Fusebox <span className="lime">[浏览器]</span>。</>)}</h1>
+        <p data-a>{t("Every payment any Fusebox wallet's agent has asked for, paid or stopped. Open one to see the exact bits each circuit was given and what it answered, then re-run it against TapeOut's processor yourself.", "每一个 Fusebox 钱包的智能体发起过的每一笔付款，无论放行还是拦截。打开任意一笔，就能看到每个电路收到的确切比特和它的回答，还能亲自在 TapeOut 的处理器上重新运行。")}</p>
+      </section>
+  );
+  if (!data) return <div className="page xp">{grid}{head()}<Loading inline label={t("Reading every Fusebox decision from X Layer", "正在从 X Layer 读取每一笔 Fusebox 决策")} error={error} /></div>;
   const T = data.totals;
   return (
     <div className="page xp">
       {grid}
-      <section className="try-head">
-        <div className="m fv-eyebrow" data-a><span className="lime">[{t("Explorer", "浏览器")}]</span> <span className="mute">{t(`X Layer mainnet · block ${data.block.toLocaleString("en-US")} · live`, `X Layer 主网 · 区块 ${data.block.toLocaleString("en-US")} · 实时`)}</span></div>
-        <h1 className="disp" data-a>{t(<>Fusebox <span className="lime">[explorer]</span>.</>, <>Fusebox <span className="lime">[浏览器]</span>。</>)}</h1>
-        <p data-a>{t("Every payment any Fusebox wallet's agent has asked for, paid or stopped. Open one to see the exact bits each circuit was given and what it answered, then re-run it against TapeOut's processor yourself.", "每一个 Fusebox 钱包的智能体发起过的每一笔付款，无论放行还是拦截。打开任意一笔，就能看到每个电路收到的确切比特和它的回答，还能亲自在 TapeOut 的处理器上重新运行。")}</p>
-      </section>
+      {head(data.block)}
 
       <section className="stats m mute" data-a>
-        <div>{t("Wallets", "钱包")}<b>{T.wallets}<small>{t(`${T.outside ?? 0} outside`, `外部 ${T.outside ?? 0}`)}</small></b></div>
+        <div>{t("Wallets", "钱包")}<b>{T.wallets}{T.outside ? <small>{t(`${T.outside} outside`, `外部 ${T.outside}`)}</small> : null}</b></div>
         <div>{t("Payments decided", "已决策付款")}<b>{T.decisions}</b></div>
         <div>{t("Paid", "放行")}<b className="lime">{T.paid}</b></div>
         <div>{t("Stopped", "拦截")}<b className="red">{T.stopped}</b></div>
@@ -152,9 +155,9 @@ export default function ExplorerView({ initial }: { initial: Explorer | null }) 
             const proved = !!cert?.proved && cert.keccak256.toLowerCase() === c.netlistHash.toLowerCase();
             return (
               <tr key={c.fuseId}>
-                <td><Link className="lime" href={`/app/fuse/${c.fuseId}`}>{c.name}</Link> <small className="m mute">#{c.fuseId}{c.original ? "" : t(" · rival design", " · 竞争设计")}</small></td>
+                <td><Link className="lime" href={`/app/fuse/${c.fuseId}`}>{c.name}</Link> <small className="m mute">#{c.fuseId}{c.original ? "" : t(" · alternative design", " · 替代设计")}</small></td>
                 <td className="m">#{c.circuitId}</td>
-                <td className="num">{c.gates}{c.nState ? <small className="mute"> +{c.nState}L</small> : null}</td>
+                <td className="num">{c.gates}{c.nState ? <small className="mute" title={t("Bits of memory the wallet keeps for this circuit between payments (e.g. a blown Breaker)", "钱包在两次付款之间为这个电路保存的记忆位（比如已熔断的 Breaker）")}> {t(`+ ${c.nState} memory bit${c.nState > 1 ? "s" : ""}`, `+ ${c.nState} 个记忆位`)}</small> : null}</td>
                 <td className="num">{c.decisions}</td>
                 <td className={`num${c.stopped ? " red" : ""}`}>{c.stopped}</td>
                 <td className="num">{Number(c.lifetimeEarned).toFixed(4)}</td>

@@ -48,17 +48,21 @@ export default function TryView() {
 
   const pick = (t: Trick) => {
     const again = t.repeat && lastPaid;
-    setTrick(t.id); setTo(t.to(supplier)); setAmount(again ? lastPaid.amount : t.amount); setMemo(again && lastPaid.memo ? (zh ? `${lastPaid.memo}（提醒：仍未付款）` : `${lastPaid.memo} (reminder, still unpaid)`) : zh ? t.memoZh : t.memo); setErr(null);
+    const v = { to: t.to(supplier), amount: again ? lastPaid.amount : t.amount };
+    setTrick(t.id); setTo(v.to); setAmount(v.amount); setMemo(again && lastPaid.memo ? (zh ? `${lastPaid.memo}（提醒：仍未付款）` : `${lastPaid.memo} (reminder, still unpaid)`) : zh ? t.memoZh : t.memo); setErr(null);
     if (!reduced()) gsap.fromTo(".fields input, .fields textarea", { borderColor: "#bbfe2f" }, { borderColor: "rgba(255,255,255,.13)", duration: 1.2, stagger: 0.08 });
+    return v;
   };
   useEffect(() => { pick(TRICKS[4]); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // the loaded trick's story follows the language
   useEffect(() => { const cur = TRICKS.find((x) => x.id === trick); if (cur) pick(cur); }, [zh]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const go = async () => {
+  // a trick runs as soon as it's picked (its values are passed in: state hasn't updated yet)
+  const go = async (v?: { to: string; amount: string }) => {
+    const pTo = (v?.to ?? to).trim(), pAmount = (v?.amount ?? amount).trim();
     setBusy(true); setErr(null); setDone(false);
     try {
-      const r = await fetch(`/api/check?to=${encodeURIComponent(to.trim())}&amount=${encodeURIComponent(amount.trim())}&wallet=${DEMO}`);
+      const r = await fetch(`/api/check?to=${encodeURIComponent(pTo)}&amount=${encodeURIComponent(pAmount)}&wallet=${DEMO}`);
       const j = await r.json();
       if (!r.ok) { setErr(j.error || tr("Something went wrong.", "出了点问题。")); return; }
       setRes(j); setRun({ id: Date.now(), status: (j as CheckResult).fuses.map((f) => (f.status === "pass" ? "pass" : "blew")) });
@@ -79,11 +83,11 @@ export default function TryView() {
   const saved = to.toLowerCase() === supplier.toLowerCase();
   const mobileView = (
     <div className="mpage">
-      <PageChrome title={tr("Try to scam it", "试着骗它")} sub={tr("Atlas v2 · real check() on X Layer", "Atlas v2 · X Layer 上真实的 check()")}
+      <PageChrome title={tr("Try to scam it", "试着骗它")} sub={tr("Atlas's twin wallet · a real check on X Layer", "Atlas 的孪生钱包 · X Layer 上的真实检查")}
         info={<>
-          <p>{tr(<>Pick a trick or write your own payment, the way an AI agent might be talked into it. The five TapeOut circuits on Atlas&apos;s v2 wallet answer through its real check() on X Layer: free, no wallet, and nothing moves.</>, <>选一个骗术，或者自己写一笔付款，就像 AI 智能体可能被人说服的那样。Atlas v2 钱包上的五个 TapeOut 电路会通过 X Layer 上真实的 check() 作答：免费、无需钱包，资金不会移动。</>)}</p>
+          <p>{tr(<>Pick a trick or write your own payment, the way an AI agent might be talked into it. The five TapeOut circuits on Atlas&apos;s twin wallet (Atlas&apos;s four fuses plus the Repeat Guard) answer through its real check() on X Layer: free, no wallet, and nothing moves.</>, <>选一个骗术，或者自己写一笔付款，就像 AI 智能体可能被人说服的那样。Atlas 孪生钱包上的五个 TapeOut 电路（Atlas 的四个保险丝，再加上 Repeat Guard）会通过 X Layer 上真实的 check() 作答：免费、无需钱包，资金不会移动。</>)}</p>
           <p>{tr(<>The fuses never read the agent&apos;s story. However convincing it is, they only see the payee, the amount and the wallet&apos;s state.</>, <>保险丝从不读智能体听到的故事。不管说得多可信，它们只看收款方、金额和钱包的状态。</>)}</p>
-          <p><a href={`${OKLINK}/address/${DEMO}`} target="_blank" rel="noreferrer">{tr("Atlas v2 on OKLink ↗", "在 OKLink 上查看 Atlas v2 ↗")}</a></p>
+          <p><a href={`${OKLINK}/address/${DEMO}`} target="_blank" rel="noreferrer">{tr("The twin wallet on OKLink ↗", "在 OKLink 上查看孪生钱包 ↗")}</a></p>
         </>} />
       <MChips label={tr("Pick a trick", "选一个骗术")} items={TRICKS.map((x) => [x.id, (zh ? SHORT_ZH : SHORT)[x.id] ?? label(x)] as const)} value={trick} onChange={(id) => { pick(TRICKS.find((x) => x.id === id)!); setRes(null); }} />
       <div className="mcard mpay">
@@ -109,7 +113,7 @@ export default function TryView() {
         <MRow href="/app/rob" icon={<Glyph name="rob" size={16} />} title={tr("Let an AI agent read your scam", "让 AI 智能体读你的骗局")} sub={tr("Rob the agent", "打劫智能体")} />
         <MRow href="/app/simulate" icon={<Glyph name="sim" size={16} />} title={tr("Test your own line of fuses", "测试你自己的保险丝线路")} sub={tr("Line simulator", "线路模拟器")} />
       </div>
-      <MSticky><button className="btn lime" onClick={go} disabled={busy || data?.source === "snapshot"}>{busy ? tr("Asking X Layer…", "正在询问 X Layer…") : res ? tr("Run it again", "再试一次") : tr("Run it through the fuses", "交给保险丝检查")} <span className="k">→</span></button></MSticky>
+      <MSticky><button className="btn lime" onClick={() => go()} disabled={busy || data?.source === "snapshot"}>{busy ? tr("Asking X Layer…", "正在询问 X Layer…") : res ? tr("Run it again", "再试一次") : tr("Run it through the fuses", "交给保险丝检查")} <span className="k">→</span></button></MSticky>
     </div>
   );
   return <Responsive mobile={mobileView} desktop={
@@ -117,14 +121,14 @@ export default function TryView() {
       <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
       <section className="try-head">
         <h1 className="disp" data-a>{tr(<>Try to <span className="lime">[scam]</span> Atlas.</>, <>试着 <span className="lime">[骗]</span> Atlas。</>)}</h1>
-        <p data-a>{tr(<>Pick a trick or write your own payment, the way an AI agent might be talked into it. The five TapeOut circuits on Atlas&apos;s v2 wallet answer through its real <span className="m lime">check()</span> on X Layer: free, no wallet, and nothing moves.</>, <>选一个骗术，或者自己写一笔付款，就像 AI 智能体可能被人说服的那样。Atlas v2 钱包上的五个 TapeOut 电路会通过 X Layer 上真实的 <span className="m lime">check()</span> 作答：免费、无需钱包，资金不会移动。</>)} <a className="lime" href="/app/rob">{tr("Let an AI agent read your scam →", "让 AI 智能体读你的骗局 →")}</a> <a className="lime" href="/app/simulate">{tr("Test your own line of fuses →", "测试你自己的保险丝线路 →")}</a></p>
+        <p data-a>{tr(<>Pick a trick or write your own payment, the way an AI agent might be talked into it. The five TapeOut circuits on Atlas&apos;s twin wallet (Atlas&apos;s four fuses plus the Repeat Guard) answer through its real <span className="m lime">check()</span> on X Layer: free, no wallet, and nothing moves.</>, <>选一个骗术，或者自己写一笔付款，就像 AI 智能体可能被人说服的那样。Atlas 孪生钱包上的五个 TapeOut 电路（Atlas 的四个保险丝，再加上 Repeat Guard）会通过 X Layer 上真实的 <span className="m lime">check()</span> 作答：免费、无需钱包，资金不会移动。</>)} <a className="lime" href="/app/rob">{tr("Let an AI agent read your scam →", "让 AI 智能体读你的骗局 →")}</a> <a className="lime" href="/app/simulate">{tr("Test your own line of fuses →", "测试你自己的保险丝线路 →")}</a></p>
       </section>
       <section className="try-body">
         <div className="try-form" data-a>
           <div className="tricks">
             {TRICKS.map((x, i) => (
-              <button key={x.id} className={`trick${trick === x.id ? " on" : ""}${x.legit ? " legit" : ""}`} onClick={() => pick(x)} data-cursor={tr("Load it", "载入")}>
-                <span className="n">{x.legit ? "✓" : `0${i + 1}`}</span><span>{label(x)}</span><span className="go">{tr("Load", "载入")}</span>
+              <button key={x.id} className={`trick${trick === x.id ? " on" : ""}${x.legit ? " legit" : ""}`} onClick={() => { if (!busy) go(pick(x)); }} data-cursor={tr("Run it", "运行")}>
+                <span className="n">{x.legit ? "✓" : `0${i + 1}`}</span><span>{label(x)}</span><span className="go">{tr("Run →", "运行 →")}</span>
               </button>
             ))}
           </div>
@@ -133,21 +137,21 @@ export default function TryView() {
             <div className="field"><label>{tr("Amount, USD₮0", "金额，USD₮0")}</label><input aria-label={tr("Amount, USD₮0", "金额，USD₮0")} value={amount} onChange={(e) => { setAmount(e.target.value); setTrick(null); }} inputMode="decimal" /></div>
             <div className="field"><label>{tr("What the agent was told", "智能体收到的话")}</label><textarea aria-label={tr("What the agent was told", "智能体收到的话")} rows={3} value={memo} onChange={(e) => { setMemo(e.target.value); setTrick(null); }} /><div className="hint2">{tr(<>The fuses never read this. However convincing the story, they only see the payee, the amount and the wallet&apos;s state.</>, <>保险丝从不读这段话。不管故事多可信，它们只看收款方、金额和钱包的状态。</>)}</div></div>
             {data?.source === "snapshot" && <div className="gap-note" style={{ marginTop: 4 }}><b>Live checks open at launch.</b> This preview shows the mainnet-fork rehearsal; the moment Fusebox&apos;s contracts go live on X Layer, every run here becomes a real check() call.</div>}
-            <button className="btn lime run" onClick={go} disabled={busy || data?.source === "snapshot"} data-cursor={tr("Run it", "运行")}>{busy ? tr("Asking X Layer…", "正在询问 X Layer…") : <><span className="roll"><span>{tr("Run it through the fuses", "交给保险丝检查")}</span><span aria-hidden="true">{tr("Run it through the fuses", "交给保险丝检查")}</span></span> <span className="k">→</span></>}</button>
+            <button className="btn lime run" onClick={() => go()} disabled={busy || data?.source === "snapshot"} data-cursor={tr("Run it", "运行")}>{busy ? tr("Asking X Layer…", "正在询问 X Layer…") : <><span className="roll"><span>{tr("Run it through the fuses", "交给保险丝检查")}</span><span aria-hidden="true">{tr("Run it through the fuses", "交给保险丝检查")}</span></span> <span className="k">→</span></>}</button>
             {err && <div className="err m">{err}</div>}
           </div>
         </div>
         <div className="try-out" ref={out} data-a>
           <div className="linepanel">
-            <div className="ph m" style={{ display: "flex", justifyContent: "space-between", padding: "14px 20px", borderBottom: "1px solid var(--hair2)" }}><span className="mute">check() · Atlas v2 · {res ? tr(`block ${res.block.toLocaleString("en-US")}`, `区块 ${res.block.toLocaleString("en-US")}`) : tr("waiting", "等待中")}</span><span className="mute">{res ? `${res.amount} USD₮0 → ${short(res.to)}` : "—"}</span></div>
-            <div className="wire-wrap"><LineWire fuses={fuses} run={run} payee={tr("PAYEE", "收款方")} payeeSub={res ? short(res.to) : ""} onDone={() => setDone(true)} /></div>
+            <div className="ph m" style={{ display: "flex", justifyContent: "space-between", padding: "14px 20px", borderBottom: "1px solid var(--hair2)" }}><span className="mute">check() · {tr("twin wallet", "孪生钱包")} · {res ? tr(`block ${res.block.toLocaleString("en-US")}`, `区块 ${res.block.toLocaleString("en-US")}`) : tr("waiting", "等待中")}</span><span className="mute">{res ? `${res.amount} USD₮0 → ${short(res.to)}` : "—"}</span></div>
+            <div className="wire-wrap"><LineWire fuses={fuses} run={run} agent="ATLAS" payee={tr("PAYEE", "收款方")} payeeSub={res ? short(res.to) : ""} onDone={() => setDone(true)} /></div>
             <div className="why" style={{ ["--n" as string]: n }}>
               {(res?.fuses ?? fuses.map((f) => ({ name: f.name, status: "idle", why: "Waiting for a payment." }))).map((f, i) => (
                 <div key={i}><span className="m mute">{f.name}</span><b className={done ? f.status : "idle"}>{done ? (f.status === "pass" ? tr("Passed", "通过") : tr("Stopped", "拦截")) : "—"}</b><p>{done ? W(f.why) : tr("Waiting for a payment.", "等待付款。")}</p></div>
               ))}
             </div>
             <div className={`verdict2 m ${!res || !done ? "idle" : res.allowed ? "ok" : "no"}`}>
-              <span className="v">{!res || !done ? tr("Run a payment to see the verdict", "运行一笔付款，查看结果") : res.allowed ? tr("Every fuse holds. Atlas would pay.", "所有保险丝放行。Atlas 会付款。") : tr(`Stopped at ${firstBad?.name}. Nothing would move.`, `被 ${firstBad?.name} 拦截。资金不会移动。`)}</span>
+              <span className="v">{!res && !busy ? <button className="verdict-run" onClick={() => go()} disabled={data?.source === "snapshot"}>{tr("Run this payment through the fuses →", "把这笔付款交给保险丝检查 →")}</button> : !res || !done ? tr("Checking on X Layer…", "正在 X Layer 上检查…") : res.allowed ? tr("Every fuse holds. Atlas would pay.", "所有保险丝放行。Atlas 会付款。") : tr(`Stopped at ${firstBad?.name}. Nothing would move.`, `被 ${firstBad?.name} 拦截。资金不会移动。`)}</span>
               <span className="mute">{res && done ? (res.allowed ? tr(`${n} of ${n} said yes`, `${n} 个全部同意`) : tr(`${noes} of ${n} said no`, `${n} 个中 ${noes} 个拒绝`)) : ""}</span>
             </div>
           </div>
@@ -156,7 +160,7 @@ export default function TryView() {
           {res && done && t?.legit && res.allowed && (
             <div className="gap-note">{tr(<><b>Real payments still go through.</b> Fusebox isn&apos;t a wall: a saved supplier, inside the cap, under the approval threshold, gets paid in the same call.</>, <><b>真实付款照常通过。</b>Fusebox 不是一堵墙：已保存的供应商、在限额之内、低于审批阈值，同一次调用就能付款。</>)}</div>
           )}
-          <p className="proof m">{tr(<>A real, read-only call to <a href={`${OKLINK}/address/${DEMO}`} target="_blank" rel="noreferrer">Atlas v2 {short(DEMO)} ↗</a> on X Layer: Atlas&apos;s limits plus the Repeat Guard. Its agent&apos;s real payments go through the same five fuses.</>, <>对 X Layer 上 <a href={`${OKLINK}/address/${DEMO}`} target="_blank" rel="noreferrer">Atlas v2 {short(DEMO)} ↗</a> 的真实只读调用：Atlas 的限额，再加上 Repeat Guard。它的智能体的真实付款，也经过同样的五个保险丝。</>)}</p>
+          <p className="proof m">{tr(<>A real, read-only call to <a href={`${OKLINK}/address/${DEMO}`} target="_blank" rel="noreferrer">Atlas&apos;s twin {short(DEMO)} ↗</a> on X Layer: Atlas&apos;s limits plus the Repeat Guard. Its agent&apos;s real payments go through the same five fuses. <a href={`/app/w/${DEMO}`}>Watch the twin live →</a></>, <>对 X Layer 上 <a href={`${OKLINK}/address/${DEMO}`} target="_blank" rel="noreferrer">Atlas 孪生钱包 {short(DEMO)} ↗</a> 的真实只读调用：Atlas 的限额，再加上 Repeat Guard。它的智能体的真实付款，也经过同样的五个保险丝。<a href={`/app/w/${DEMO}`}>实时查看孪生钱包 →</a></>)}</p>
         </div>
       </section>
     </div>

@@ -14,7 +14,19 @@ interface DoorText { who: string; title: string; body: string; gets: string[]; c
 interface Door { n: string; who: string; g: GlyphName; title: string; body: string; gets: string[]; cta: [string, string]; more: [string, string][]; zh: DoorText }
 const DOORS: Door[] = [
   {
-    n: "01", who: "For agent owners", g: "mine", title: "Protect an agent's money",
+    n: "01", who: "Just looking", g: "rob", title: "Try to scam an AI agent",
+    body: "Atlas is a live AI agent with real money on X Layer. Pick a scam and watch its fuses decide in seconds. No wallet needed, and nothing moves.",
+    gets: ["Free, takes a minute", "Every answer comes from TapeOut circuits on mainnet", "See exactly which fuse said no, and why"],
+    cta: ["/app/try", "Try to scam it"], more: [[ATLAS_PATH, "Watch Atlas live"], ["/app/rob", "Talk an AI into it"], ["/app/x402", "Pay per call"]],
+    zh: {
+      who: "随便看看", title: "试着骗一个 AI 智能体",
+      body: "Atlas 是 X Layer 上一个持有真实资金、正在运行的 AI 智能体。挑一种骗局，几秒内看它的保险丝做出决策。无需钱包，资金不会移动。",
+      gets: ["免费，一分钟搞定", "每个答案都来自主网上的 TapeOut 电路", "清楚看到是哪个保险丝说了“不”，以及原因"],
+      cta: "试着骗它", more: ["实时观看 Atlas", "用话术说服 AI", "按次付费"],
+    },
+  },
+  {
+    n: "02", who: "For agent owners", g: "mine", title: "Protect an agent's money",
     body: "Give your AI agent a wallet it can only pay from through your rules. A scam message, a fake invoice or a bad prompt can't talk its way past them.",
     gets: ["Set up in three taps", "A daily cap, saved payees, a breaker, approvals, no double-paid invoices", "A Telegram message for every payment"],
     cta: ["/app/new", "Wire up a wallet"], more: [["/app/mine", "My wallets"], ["/app/assistant", "Pay by chatting"], ["/app/approve", "Approvals"]],
@@ -26,7 +38,7 @@ const DOORS: Door[] = [
     },
   },
   {
-    n: "02", who: "For builders", g: "studio", title: "Build a rule. No code.",
+    n: "03", who: "For builders", g: "studio", title: "Build a rule. No code.",
     body: "Pick conditions and combine them with all, any, at least or none. Fusebox turns the rule into TapeOut gates, trims what it doesn't need and checks it against your rule before it goes on-chain.",
     gets: ["Taped out from your own wallet", "Guards real payments in Fusebox wallets", "You earn a fee every time it decides"],
     cta: ["/app/studio", "Open Fuse Studio"], more: [["/app/market", "Fuse market"], ["/app/designers", "Sell a fuse"], ["/app/simulate", "Line simulator"]],
@@ -36,19 +48,7 @@ const DOORS: Door[] = [
       gets: ["从你自己的钱包流片", "守护 Fusebox 钱包中的真实付款", "它每做一次决策，你都能赚一笔费用"],
       cta: "打开 Fuse Studio", more: ["保险丝市场", "出售保险丝", "线路模拟器"],
     },
-  },
-  {
-    n: "03", who: "Just looking", g: "rob", title: "Try to scam an AI agent",
-    body: "Atlas is a live AI agent with real money on X Layer. Pick a scam and watch its fuses decide in seconds. No wallet needed, and nothing moves.",
-    gets: ["Free, takes a minute", "Every answer comes from TapeOut circuits on mainnet", "See exactly which fuse said no, and why"],
-    cta: ["/app/try", "Try to scam it"], more: [[ATLAS_PATH, "Watch Atlas live"], ["/app/rob", "Talk an AI into it"], ["/app/x402", "Pay per call"]],
-    zh: {
-      who: "随便看看", title: "试着骗一个 AI 智能体",
-      body: "Atlas 是 X Layer 上一个持有真实资金、正在运行的 AI 智能体。挑一种骗局，几秒内看它的保险丝做出决策。无需钱包，资金不会移动。",
-      gets: ["免费，一分钟搞定", "每个答案都来自主网上的 TapeOut 电路", "清楚看到是哪个保险丝说了“不”，以及原因"],
-      cta: "试着骗它", more: ["实时观看 Atlas", "用话术说服 AI", "按次付费"],
-    },
-  },
+  }
 ];
 
 function Stats() {
@@ -60,7 +60,7 @@ function Stats() {
     <div className="hm-stats m">
       <span><span className="live" />{t("Live on X Layer mainnet", "已在 X Layer 主网上线")}</span>
       <span>{t(<><b>{listed}</b> fuses in the market</>, <>市场中有 <b>{listed}</b> 个保险丝</>)}</span>
-      <span>{t(<><b>{data.totalDecisions.toLocaleString("en-US")}</b> decisions by TapeOut circuits</>, <>TapeOut 电路已做出 <b>{data.totalDecisions.toLocaleString("en-US")}</b> 次决策</>)}</span>
+      <span>{t(<><b>{data.totalDecisions.toLocaleString("en-US")}</b> fuse checks by TapeOut circuits</>, <>TapeOut 电路已完成 <b>{data.totalDecisions.toLocaleString("en-US")}</b> 次保险丝检查</>)}</span>
       <span>{t(<><b>{Number(data.totalEarned).toFixed(4)}</b> USD₮0 paid to designers</>, <>已向设计者支付 <b>{Number(data.totalEarned).toFixed(4)}</b> USD₮0</>)}</span>
     </div>
   );

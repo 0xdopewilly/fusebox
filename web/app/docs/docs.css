@@ -47,8 +47,8 @@
 .pill.ok { color: var(--lime); border-color: var(--lime); }
 .pill.no { color: var(--red); border-color: var(--red); }
 .code-b { margin: 18px 0; border: 1px solid var(--hair2); background: #050505; max-width: 100%; }
-.code-h { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--hair2); color: var(--mute); }
-.code-h button { color: var(--lime); font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.code-h { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 14px; border-bottom: 1px solid var(--hair2); color: var(--mute); }
+.code-h button { color: var(--lime); font: inherit; letter-spacing: inherit; text-transform: inherit; min-height: 34px; padding: 0 12px; border: 1px solid transparent; transition: border-color 0.2s; } .code-h button:hover { border-color: rgba(187, 254, 47, 0.5); }
 .code-b pre { padding: 16px 14px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.6; color: #d9ffa8; }
 .code-b pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
 details { border-bottom: 1px solid var(--hair); }

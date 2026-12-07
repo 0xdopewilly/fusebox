@@ -409,7 +409,7 @@ function Money({ data, busy, one, many, account }: P) {
   useEffect(() => { let on = true; pub.readContract({ address: USDT0, abi: erc20Abi, functionName: "balanceOf", args: [account] }).then((v) => on && setMine(v)).catch(() => {}); return () => { on = false; }; }, [account, data.block]);
   const [add, setAdd] = useState(""); const [out, setOut] = useState(""); const [top, setTop] = useState(""); const [back, setBack] = useState("");
   const perDecision = data.fuses.reduce((t, f) => t + Number(f.maxFee), 0);
-  const covers = perDecision ? Math.floor(Number(data.feeBalance) / perDecision) : 0;
+  const covers = perDecision ? Math.floor(Number(data.feeBalance) / perDecision + 1e-9) : 0;
   const u = (s: string) => parseUnits(s.trim(), 6);
   const over = (s: string, have: bigint | null) => okMoney(s) && have !== null && u(s) > have;
   const bal = parseUnits(data.balance, 6), fees = parseUnits(data.feeBalance, 6);

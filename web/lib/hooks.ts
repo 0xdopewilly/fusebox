@@ -46,4 +46,11 @@ export function useAtlas(ms = 4000, url = "/api/atlas") {
 
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const fmt = (v: string | number, d = 6) => Number(v).toFixed(d);
+/** An amount with its meaningful digits: 0.001 stays 0.001 (never "0.00"), 12.5 reads 12.50, at most six decimals. */
+export const amt = (v: string | number) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "—";
+  if (Math.abs(n) >= 1 || n === 0) return n.toFixed(2);
+  return n.toFixed(6).replace(/0+$/, "").replace(/\.(\d)$/, ".$10");
+};
 export const OKLINK = "https://www.oklink.com/xlayer";

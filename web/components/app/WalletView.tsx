@@ -22,6 +22,7 @@ import WalletMobile from "./m/WalletMobile";
 import Term from "./m/Term";
 import { readableMemo } from "@/lib/plain";
 import { ChainAlerts } from "./ChainAlerts";
+import { likeHref } from "@/lib/templates";
 import { useMoney } from "./WalletMoney";
 import { Glyph } from "./Pixel";
 import { useLang } from "@/lib/i18n";
@@ -93,7 +94,20 @@ export default function WalletView({ address, from }: { address?: string; from?:
 
   const live: WireStatus[] = useMemo(() => (data ? data.fuses.map((f) => (f.latched ? "latched" : "pass")) : []), [data]);
   if (!data && address && error === "This address isn't a Fusebox wallet.") return <div className="page"><div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><NotFusebox address={address} /></div>;
-  if (!data) return <div className="page"><div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><Loading label={address ? t("Reading this wallet from X Layer", "正在从 X Layer 读取这个钱包") : t("Reading Atlas from X Layer", "正在从 X Layer 读取 Atlas")} error={error} /></div>;
+  // the page's shape is there at once (who, the balance, the stats strip); the values fill in when X Layer answers
+  if (!data) return (
+    <div className="page"><div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+      <section className="w-hero" aria-busy="true">
+        <div className="who">
+          <div className="m">{address ? <span className="lime">{t("[Fusebox wallet]", "[Fusebox 钱包]")}</span> : <><span className="lime">[Atlas]</span> <span className="mute">{t("a live AI agent's wallet on X Layer", "X Layer 上一个真实 AI 智能体的钱包")}</span></>}</div>
+          {address && <div className="m addr">{address}</div>}
+          <div className="bal"><b className="sk-num">0.0000</b><span className="m">{t("USD₮0 in the wallet", "USD₮0 钱包余额")}</span></div>
+          <Loading inline label={address ? t("Reading this wallet from X Layer", "正在从 X Layer 读取这个钱包") : t("Reading Atlas from X Layer", "正在从 X Layer 读取 Atlas")} error={error} />
+        </div>
+      </section>
+      <section className="stats m mute">{[t("Spent today", "今日已花费"), t("Decisions", "决策"), t("Paid", "已付款"), t("Stopped", "已拦截"), t("Fee balance", "费用余额"), t("Paid to circuit designers", "已付给电路设计者")].map((l) => <div key={l}>{l}<b className="sk-num">—</b></div>)}</section>
+    </div>
+  );
 
   const a: Atlas = data;
   const cap = a.fuses.find((f) => f.key === "daily-cap" && f.original !== false) ?? a.fuses.find((f) => f.key === "daily-cap");
@@ -130,7 +144,8 @@ export default function WalletView({ address, from }: { address?: string; from?:
         </div>
         <div className="acts" data-b>
           {a.isAtlas ? <Link className="btn lime" href="/app/try" data-cursor={t("Try it", "试试")}><span className="roll"><span>{t("Try to scam Atlas", "试着骗 Atlas")}</span><span aria-hidden="true">{t("Try to scam Atlas", "试着骗 Atlas")}</span></span> <span className="k">→</span></Link>
-            : <Link className="btn lime" href={`/app/assistant?wallet=${a.wallet}`} data-cursor={t("Chat", "聊天")}><span className="roll"><span>{t("Pay by chatting", "聊天付款")}</span><span aria-hidden="true">{t("Pay by chatting", "聊天付款")}</span></span> <span className="k">→</span></Link>}
+            : money.owner ? <Link className="btn lime" href={`/app/assistant?wallet=${a.wallet}`} data-cursor={t("Chat", "聊天")}><span className="roll"><span>{t("Pay by chatting", "聊天付款")}</span><span aria-hidden="true">{t("Pay by chatting", "聊天付款")}</span></span> <span className="k">→</span></Link>
+            : <Link className="btn lime" href={likeHref(a.wallet)} data-cursor={t("Make one", "搭建")} title={t("Start a wallet of your own with these fuses", "用同样的保险丝搭建你自己的钱包")}><span className="roll"><span>{t("Make one like it", "搭建一个同款")}</span><span aria-hidden="true">{t("Make one like it", "搭建一个同款")}</span></span> <span className="k">→</span></Link>}
           <button className={`btn${money.owner ? " half" : ""}`} onClick={() => money.open("receive")} data-cursor={t("Receive", "收款")}><Glyph name="receive" size={14} color="var(--lime)" /><span className="roll"><span>{t("Receive", "收款")}</span><span aria-hidden="true">{t("Receive", "收款")}</span></span></button>
           {money.owner && <button className="btn half" onClick={() => money.open("send")} data-cursor={t("Send", "发送")}><Glyph name="send" size={14} color="var(--lime)" /><span className="roll"><span>{t("Send", "发送")}</span><span aria-hidden="true">{t("Send", "发送")}</span></span></button>}
           <a className="btn" href={alertsLink(a.wallet)} target="_blank" rel="noreferrer" data-cursor="Telegram" title={t("A Telegram message for every payment this wallet's agent tries", "这个钱包的智能体每尝试一笔付款，就发一条 Telegram 消息")}><span className="roll"><span>{t("Alerts on Telegram", "Telegram 提醒")}</span><span aria-hidden="true">{t("Alerts on Telegram", "Telegram 提醒")}</span></span> <span className="k">↗</span></a>
@@ -152,7 +167,7 @@ export default function WalletView({ address, from }: { address?: string; from?:
       <div className="blockhead" data-b><h2 className="disp">{t("The line", "线路")}</h2><span className="m mute">{t(`${a.fuses.length} TapeOut circuits in series · click one to inspect it`, `${a.fuses.length} 个 TapeOut 电路串联 · 点击查看详情`)}</span></div>
       <div className="linepanel" data-b>
         <div className="wire-wrap">
-          <LineWire fuses={a.fuses.map((x) => ({ name: x.name, meta: t(`#${x.circuitId} · ${x.gates} gates`, `#${x.circuitId} · ${x.gates} 个门`) })) /* the header says they're TapeOut circuits */} live={live} payee={t("PAYEES", "收款方")} payeeSub={t(`${a.payees.length} saved`, `已保存 ${a.payees.length} 个`)} selected={sel} onSelect={(i) => setSel(sel === i ? null : i)} />
+          <LineWire agent={a.isAtlas ? "ATLAS" : t("AGENT", "智能体")} agentSub={a.isAtlas ? undefined : short(a.agent).toUpperCase()} fuses={a.fuses.map((x) => ({ name: x.name, meta: t(`#${x.circuitId} · ${x.gates} gates`, `#${x.circuitId} · ${x.gates} 个门`) })) /* the header says they're TapeOut circuits */} live={live} payee={t("PAYEES", "收款方")} payeeSub={t(`${a.payees.length} saved`, `已保存 ${a.payees.length} 个`)} selected={sel} onSelect={(i) => setSel(sel === i ? null : i)} />
         </div>
         {f && (
           <div className="detail" ref={detailRef} key={f.slot}>
@@ -162,7 +177,7 @@ export default function WalletView({ address, from }: { address?: string; from?:
               <p style={{ color: "var(--soft)", fontSize: 14, lineHeight: 1.5 }}>
                 {f.original === false ? (zh
                   ? `${f.summary ?? "该插槽的另一种竞品设计。"} 设置：${settingsZh(describe(f.socket, f.a, f.b, f.unit, f.paramLabels))}。${f.latched ? "已熔断：所有者重置之前，它会拒绝每一笔付款。" : ""}`
-                  : `${f.summary ?? "A rival design for this socket."} Settings: ${describe(f.socket, f.a, f.b, f.unit, f.paramLabels)}.${f.latched ? " Blown: it refuses every payment until the owner resets it." : ""}`) : <>
+                  : `${f.summary ?? "An alternative design for this socket."} Settings: ${describe(f.socket, f.a, f.b, f.unit, f.paramLabels)}.${f.latched ? " Blown: it refuses every payment until the owner resets it." : ""}`) : <>
                 {f.key === "daily-cap" && t(`No more than ${f.a} USD₮0 a UTC day. ${Number(f.spentToday).toFixed(2)} spent today.`, `每个 UTC 日不超过 ${f.a} USD₮0。今日已花费 ${Number(f.spentToday).toFixed(2)}。`)}
                 {f.key === "payee-guard" && t(`Saved payees only. A new payee gets up to ${f.b} USD₮0 until its ${f.a}-hour cooling-off ends.`, `只付给已保存的收款方。新收款方在 ${f.a} 小时冷静期结束前，最多只能收到 ${f.b} USD₮0。`)}
                 {f.key === "breaker" && (f.latched ? t("Blown: it tripped on a stranger and stays blown until the owner resets it.", "已熔断：它因陌生地址而触发，并保持熔断，直到所有者重置。") : t("Trips on a payment to a stranger and stays blown until the owner resets it.", "向陌生地址付款时触发，并保持熔断，直到所有者重置。"))}
