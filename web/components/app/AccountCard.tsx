@@ -5,6 +5,7 @@ import { DEP, pub } from "@/lib/client-chain";
 import { OKLINK, short, useBlock } from "@/lib/hooks";
 import { useWallet } from "./WalletProvider";
 import { Glyph, Plate } from "./Pixel";
+import Qr from "./Qr";
 import { useLang } from "@/lib/i18n";
 
 const okb = (v: string) => { const n = Number(v); return n === 0 ? "0" : n < 0.0001 ? "<0.0001" : n.toFixed(4); };
@@ -18,6 +19,7 @@ export default function AccountCard({ compact = false }: { compact?: boolean }) 
   const block = useBlock();
   const [bal, setBal] = useState<{ okb: string; usd: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [qr, setQr] = useState(false);
 
   useEffect(() => {
     if (!account) return;
@@ -49,7 +51,14 @@ export default function AccountCard({ compact = false }: { compact?: boolean }) 
         </div>
         <div className="kc-net m"><span><i className="kc-live" />{compact ? "X Layer 196" : t("X Layer · chain 196", "X Layer · 链 196")}</span><span>{block ? t(`Block ${block.toLocaleString("en-US")}`, `区块 ${block.toLocaleString("en-US")}`) : ""}</span></div>
       </div>
+      {qr && (
+        <div className="kc-qr">
+          <div className="kc-qr-tile"><Qr text={account} label={t(`QR code of your address ${account}`, `你的地址 ${account} 的二维码`)} /></div>
+          <p>{t(<>Scan it with OKX Wallet or any wallet app to send yourself <b>OKB</b> for gas or <b>USD₮0</b>, on <b>X Layer</b>. Withdrawing from OKX? Pick the X Layer network.</>, <>用 OKX Wallet 或任意钱包扫码，在 <b>X Layer</b> 上给自己转 <b>OKB</b>（支付 gas）或 <b>USD₮0</b>。从 OKX 提币？请选择 X Layer 网络。</>)}</p>
+        </div>
+      )}
       <div className="kc-acts m">
+        <button className="kc-rx" onClick={() => setQr((v) => !v)} aria-expanded={qr}><Glyph name={qr ? "stop" : "receive"} size={12} /> {qr ? t("Hide QR", "收起二维码") : t("Receive", "收款")}</button>
         <a href={`${OKLINK}/address/${account}`} target="_blank" rel="noreferrer">OKLink <span aria-hidden="true">↗</span></a>
         <button className="out" onClick={disconnect}>{t("Disconnect", "断开连接")}</button>
       </div>

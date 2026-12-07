@@ -27,7 +27,7 @@ type WriteFn = ReturnType<typeof useWallet>["write"];
 /** Under an owner timelock every control on this page goes through the timelock: tightening at once, the rest queued. */
 const OwnerWrite = createContext<WriteFn | null>(null);
 function useOwnerWrite(): WriteFn { const { write } = useWallet(); return useContext(OwnerWrite) ?? write; }
-function viaTimelock(write: WriteFn, timelock: Address, wallet: Address): WriteFn {
+export function viaTimelock(write: WriteFn, timelock: Address, wallet: Address): WriteFn {
   const T = { address: timelock, abi: fuseboxTimelockAbi } as const;
   return (a) => {
     if (!same(a.address, wallet)) return write(a); // the owner's own calls (approve, deposit) stay theirs

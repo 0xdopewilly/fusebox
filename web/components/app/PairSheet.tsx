@@ -1,21 +1,9 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { encode } from "uqr";
+import { useEffect, useRef, useState } from "react";
+import Qr from "./Qr";
 import { OKX_DOWNLOAD } from "@/lib/walletLinks";
 import type { PairLinks } from "@/lib/okxApp";
 import { useLang } from "@/lib/i18n";
-
-/** The pairing link as an SVG QR: one path, dark modules on a light tile so any phone camera reads it. */
-function Qr({ text }: { text: string }) {
-  const { t } = useLang();
-  const { d, n } = useMemo(() => {
-    const q = encode(text, { ecc: "M", border: 2 });
-    let d = "";
-    q.data.forEach((row, y) => row.forEach((on, x) => { if (on) d += `M${x} ${y}h1v1h-1z`; }));
-    return { d, n: q.data.length };
-  }, [text]);
-  return <svg className="pair-qr" viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" role="img" aria-label={t("QR code to connect with OKX Wallet", "用 OKX Wallet 连接的二维码")}><rect width={n} height={n} fill="#f2f2ee" /><path d={d} fill="#050505" /></svg>;
-}
 
 const appTap = (l: PairLinks) => (/Android/i.test(navigator.userAgent) && l.deep ? l.deep : l.universal);
 
@@ -57,7 +45,7 @@ export default function PairSheet({ links, mobile, onCancel }: { links: PairLink
           </>
         ) : (
           <>
-            <div className="pair-tile">{uri ? <Qr text={uri} /> : <div className="pair-wait m mute">{t("Opening a pairing…", "正在发起配对…")}</div>}</div>
+            <div className="pair-tile">{uri ? <Qr text={uri} label={t("QR code to connect with OKX Wallet", "用 OKX Wallet 连接的二维码")} /> : <div className="pair-wait m mute">{t("Opening a pairing…", "正在发起配对…")}</div>}</div>
             <ol className="pair-steps m">
               <li><b>01</b>{t("Open OKX Wallet on your phone", "在手机上打开 OKX Wallet")}</li>
               <li><b>02</b>{t("Tap the scan icon and point it here", "点击扫一扫图标，对准这里")}</li>

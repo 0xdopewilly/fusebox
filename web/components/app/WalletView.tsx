@@ -5,6 +5,7 @@ import AcceptOwnership from "./AcceptOwnership";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap, useGSAP, reduced } from "@/lib/gsap";
 import { useAtlas, short, fmt, OKLINK } from "@/lib/hooks";
+import { formatUnits } from "viem";
 import { LAYERS } from "@/lib/fuses";
 import { describe } from "@/lib/sockets";
 import type { Atlas, DecisionRow } from "@/lib/atlas";
@@ -21,6 +22,8 @@ import WalletMobile from "./m/WalletMobile";
 import Term from "./m/Term";
 import { readableMemo } from "@/lib/plain";
 import { ChainAlerts } from "./ChainAlerts";
+import { useMoney } from "./WalletMoney";
+import { Glyph } from "./Pixel";
 import { useLang } from "@/lib/i18n";
 import { settingsZh } from "./m/WalletMobile";
 
@@ -80,6 +83,7 @@ export default function WalletView({ address, from }: { address?: string; from?:
   const [sel, setSel] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [more, setMore] = useState(0); // older decisions revealed, 20 at a time
+  const money = useMoney(data ?? null);
   const detailRef = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const { t, zh } = useLang();
@@ -116,7 +120,7 @@ export default function WalletView({ address, from }: { address?: string; from?:
           <div className="m">{a.isAtlas ? <><span className="lime">[<Term k="atlas">Atlas</Term>]</span> <span className="mute">{t("a live AI agent's wallet on X Layer · try to trick it into paying a scammer", "X Layer 上一个真实 AI 智能体的钱包 · 试着骗它付钱给骗子")}</span></> : <><span className="lime">{t("[Fusebox wallet]", "[Fusebox 钱包]")}</span> <span className="mute">{t("owner", "所有者")} {short(a.owner)} · {t("agent", "智能体")} {short(a.agent)}</span></>}</div>
           <div className="m addr">{a.wallet}<button onClick={copy} data-cursor={t("Copy", "复制")}>{copied ? t("Copied", "已复制") : t("Copy", "复制")}</button><a href={`${OKLINK}/address/${a.wallet}`} target="_blank" rel="noreferrer" data-cursor="OKLink">↗</a>{a.isAtlas ? <a href={`https://repo.sourcify.dev/196/${a.wallet}`} target="_blank" rel="noreferrer" data-cursor={t("Source", "源码")} style={{ color: "var(--dim)" }}>{t("Verified source ↗", "已验证源码 ↗")}</a> : null}</div>
           <OfficialBadge version={a.version} registry={a.registry} />
-          <div className="bal"><b><Count value={Number(a.balance)} /></b><span className="m">{t("USD₮0 in the wallet", "USD₮0 钱包余额")}</span></div>
+          <div className="bal"><b><Count value={Number(a.balance)} /></b><span className="m">{t("USD₮0 in the wallet", "USD₮0 钱包余额")}{money.okb ? <span className="mute"> · {Number(formatUnits(money.okb, 18)).toFixed(6)} OKB</span> : null}</span></div>
           <div className={`state-line${blown || a.paused ? " bad" : ""}`}>
             <i />{a.paused ? t(<span><b>Paused.</b> The owner froze the wallet; nothing pays until they unfreeze it.</span>, <span><b>已暂停。</b>所有者冻结了钱包；解冻之前不会付出任何款项。</span>)
               : blown ? t(<span><b>{blown.name} blown.</b> Nothing can be paid until the owner resets it.</span>, <span><b>{blown.name} 已熔断。</b>所有者重置之前，任何付款都无法执行。</span>)
@@ -127,7 +131,8 @@ export default function WalletView({ address, from }: { address?: string; from?:
         <div className="acts" data-b>
           {a.isAtlas ? <Link className="btn lime" href="/app/try" data-cursor={t("Try it", "试试")}><span className="roll"><span>{t("Try to scam Atlas", "试着骗 Atlas")}</span><span aria-hidden="true">{t("Try to scam Atlas", "试着骗 Atlas")}</span></span> <span className="k">→</span></Link>
             : <Link className="btn lime" href={`/app/assistant?wallet=${a.wallet}`} data-cursor={t("Chat", "聊天")}><span className="roll"><span>{t("Pay by chatting", "聊天付款")}</span><span aria-hidden="true">{t("Pay by chatting", "聊天付款")}</span></span> <span className="k">→</span></Link>}
-          <a className="btn" href={`${OKLINK}/address/${a.wallet}`} target="_blank" rel="noreferrer" data-cursor="OKLink"><span className="roll"><span>{t("Open on OKLink", "在 OKLink 打开")}</span><span aria-hidden="true">{t("Open on OKLink", "在 OKLink 打开")}</span></span> <span className="k">↗</span></a>
+          <button className={`btn${money.owner ? " half" : ""}`} onClick={() => money.open("receive")} data-cursor={t("Receive", "收款")}><Glyph name="receive" size={14} color="var(--lime)" /><span className="roll"><span>{t("Receive", "收款")}</span><span aria-hidden="true">{t("Receive", "收款")}</span></span></button>
+          {money.owner && <button className="btn half" onClick={() => money.open("send")} data-cursor={t("Send", "发送")}><Glyph name="send" size={14} color="var(--lime)" /><span className="roll"><span>{t("Send", "发送")}</span><span aria-hidden="true">{t("Send", "发送")}</span></span></button>}
           <a className="btn" href={alertsLink(a.wallet)} target="_blank" rel="noreferrer" data-cursor="Telegram" title={t("A Telegram message for every payment this wallet's agent tries", "这个钱包的智能体每尝试一笔付款，就发一条 Telegram 消息")}><span className="roll"><span>{t("Alerts on Telegram", "Telegram 提醒")}</span><span aria-hidden="true">{t("Alerts on Telegram", "Telegram 提醒")}</span></span> <span className="k">↗</span></a>
         </div>
       </section>
@@ -229,6 +234,7 @@ export default function WalletView({ address, from }: { address?: string; from?:
       </div>
 
       <ChainAlerts wallet={a.wallet} refreshKey={a.counts.blocked} />
+      {money.sheet(false)}
 
       <div className="side2" data-b>
         <div><span className="m mute">{t(<>Saved payees · Payee Guard lets these through after {a.fuses.find((x) => x.key === "payee-guard")?.a ?? 24} h</>, <>已保存的收款方 · {a.fuses.find((x) => x.key === "payee-guard")?.a ?? 24} 小时后 Payee Guard 放行</>)}</span>

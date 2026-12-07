@@ -18,6 +18,7 @@ import { Glyph, Plate } from "../Pixel";
 import { PageChrome } from "./chrome";
 import { OfficialBadge } from "../Official";
 import { MActions, MHero, MLabel, MRow, MSeg, MSheet, MStats, type Action } from "./ui";
+import { useMoney } from "../WalletMoney";
 import Term from "./Term";
 import { feeRunway, readableMemo } from "@/lib/plain";
 import { ChainAlertsMobile } from "../ChainAlerts";
@@ -74,17 +75,19 @@ export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number
   const [fuse, setFuse] = useState<FuseSlot | null>(null);
   const [tools, setTools] = useState(false);
   const [shown, setShown] = useState(12);
-  const [copied, setCopied] = useState(false);
+  const money = useMoney(a);
 
   const cap = a.fuses.find((f) => f.key === "daily-cap" && f.original !== false) ?? a.fuses.find((f) => f.key === "daily-cap");
   const blown = a.fuses.find((f) => f.latched);
   const perDecision = a.fuses.reduce((t, f) => t + Number(f.fee), 0);
   const left = perDecision > 0 ? Math.floor(Number(a.feeBalance) / perDecision) : null;
   const isPayee = (addr: string) => a.payees.some((p) => p.address.toLowerCase() === addr.toLowerCase());
-  const copy = () => { navigator.clipboard?.writeText(a.wallet); setCopied(true); setTimeout(() => setCopied(false), 1400); };
+  const receive: Action = { icon: "receive", label: t("Receive", "收款"), onClick: () => money.open("receive") };
   const actions: Action[] = a.isAtlas
-    ? [{ icon: "rob", label: t("AI reads a scam", "AI 读骗局"), href: "/app/rob" }, { icon: "sim", label: t("Test a line", "测试线路"), href: "/app/simulate" }, { icon: "copy", label: copied ? t("Copied", "已复制") : t("Copy", "复制"), onClick: copy }, { icon: "ext", label: "OKLink", href: `${OKLINK}/address/${a.wallet}`, ext: true }]
-    : [{ icon: "rob", label: t("Assistant", "助手"), href: `/app/assistant?wallet=${a.wallet}` }, { icon: "coin", label: t("First payment", "首笔付款"), href: `/app/first?wallet=${a.wallet}` }, { icon: "copy", label: copied ? t("Copied", "已复制") : t("Copy", "复制"), onClick: copy }, { icon: "bell", label: t("Alerts", "提醒"), href: alertsLink(a.wallet), ext: true }];
+    ? [{ icon: "rob", label: t("AI reads a scam", "AI 读骗局"), href: "/app/rob" }, { icon: "sim", label: t("Test a line", "测试线路"), href: "/app/simulate" }, receive, { icon: "ext", label: "OKLink", href: `${OKLINK}/address/${a.wallet}`, ext: true }]
+    : money.owner
+      ? [receive, { icon: "send", label: t("Send", "发送"), onClick: () => money.open("send") }, { icon: "rob", label: t("Assistant", "助手"), href: `/app/assistant?wallet=${a.wallet}` }, { icon: "coin", label: t("First payment", "首笔付款"), href: `/app/first?wallet=${a.wallet}` }]
+      : [receive, { icon: "rob", label: t("Assistant", "助手"), href: `/app/assistant?wallet=${a.wallet}` }, { icon: "coin", label: t("First payment", "首笔付款"), href: `/app/first?wallet=${a.wallet}` }, { icon: "bell", label: t("Alerts", "提醒"), href: alertsLink(a.wallet), ext: true }];
   const tabs = [["act", t("Activity", "动态")], ["fuses", t("Fuses", "保险丝")], ["spend", t("Spend", "支出")], ...(owner ? [["owner", t("Owner", "所有者")] as const] : [])] as const;
 
   return (
@@ -119,6 +122,7 @@ export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number
       )}
       {(a.paused || blown) && <p className="mnote">{a.paused ? t("The owner froze this wallet; nothing pays until they unfreeze it.", "所有者冻结了这个钱包；解冻之前不会付出任何款项。") : t(`${blown!.name} is blown. Nothing can be paid until the owner resets it.`, `${blown!.name} 已熔断。所有者重置之前，任何付款都无法执行。`)}</p>}
       <MActions items={actions} />
+      {money.sheet(true)}
       <MSeg label={t("Wallet views", "钱包视图")} items={tabs} value={tab} onChange={pickTab} />
       <div className="swap" ref={tabBox}>
 
