@@ -897,7 +897,7 @@ await wallet.sendTransaction(…);`}</Code>
             </section>
 
             <footer className="docs-foot m">
-              <span className="mute">Fusebox · MIT · <a href="https://github.com/0xdopewilly/fusebox" target="_blank" rel="noreferrer">GitHub ↗</a> · <a href="https://youtu.be/vcopkuNdhkc" target="_blank" rel="noreferrer"><T en="Demo video" zh="演示视频" /> ↗</a> · <a href="https://x.com/fuseboxhq" target="_blank" rel="noreferrer">@fuseboxhq ↗</a></span>
+              <span className="mute">Fusebox · MIT · <a href="https://github.com/0xdopewilly/fusebox" target="_blank" rel="noreferrer">GitHub ↗</a> · <a href="https://youtu.be/WxclARpLFO0" target="_blank" rel="noreferrer"><T en="Demo video" zh="演示视频" /> ↗</a> · <a href="https://x.com/fuseboxhq" target="_blank" rel="noreferrer">@fuseboxhq ↗</a></span>
               <Link className="btn lime" href="/app"><span><T en="Open the app" zh="打开应用" /></span> <span className="k">↗</span></Link>
             </footer>
           </article>
