@@ -14,6 +14,8 @@ export interface Deployment {
   herald?: { address: Address; hub: Address; circuitId: number; container: Address; crier: Address; block: number };
   /** FuseboxTimelockFactory: owner timelocks (mainnet only) */
   timelock?: { factory: Address; block: number; tx: string };
+  /** FuseboxRelay: gasless agents (an agent signs, anyone submits; the server submits with its crier key) */
+  relay?: { address: Address; block: number; tx: string; relayer: Address };
 }
 
 /** Which Fusebox deployment the app reads: X Layer mainnet, or the local fork rehearsal with FUSEBOX_DEPLOYMENT=fork. */

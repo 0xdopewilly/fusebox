@@ -361,8 +361,19 @@ function People({ data, busy, one }: P) {
   const seatsChanged = seats.some((s, i) => !same(s.trim() || ZERO, data.approvers[i]));
   const ttlN = Number(ttl);
   const ttlErr = !/^\d+$/.test(ttl.trim()) || ttlN < 1 || ttlN > 720 ? t("1 to 720 hours", "1 到 720 小时") : null;
+  const relay = (DEP as { relay?: { address: Address } }).relay?.address;
+  const gasless = !!relay && agents.some((a) => same(a, relay));
   return (
     <>
+      {relay && (
+        <Row title={t("Gasless agents", "免 gas 智能体")} say={gasless
+          ? t("On. Your agents can sign a payment instead of sending it; Fusebox submits it through FuseboxRelay and pays the gas (25 a day per wallet; anyone can submit a signature too). Every fuse still judges it. Turn it off and only agents with OKB can pay.", "已开启。你的智能体可以签名付款而不必自己发送；Fusebox 通过 FuseboxRelay 提交并支付 gas（每个钱包每天 25 笔；任何人也都可以提交签名）。每个保险丝照常判断。关闭后，只有持有 OKB 的智能体才能付款。")
+          : t("Your agents need no OKB: they sign each payment, and Fusebox submits it through FuseboxRelay and pays the gas. Turning it on adds the relay as an agent; the signer must still be one of your agents, and every fuse still judges the payment.", "你的智能体不需要 OKB：它们为每笔付款签名，Fusebox 通过 FuseboxRelay 提交并支付 gas。开启会把中继合约添加为智能体；签名者仍必须是你的智能体之一，每个保险丝照常判断付款。")}>
+          {gasless
+            ? <Confirm label={t("Turn gasless off", "关闭免 gas")} sure={t("Turn off?", "确定关闭？")} className="btn danger btn-sm" disabled={busy} onConfirm={() => one(t("Turn gasless off", "关闭免 gas"), () => write({ ...W, functionName: "setAgent", args: [relay, false] }))} />
+            : <button className="btn lime" disabled={busy} onClick={() => one(t("Turn gasless on", "开启免 gas"), () => write({ ...W, functionName: "setAgent", args: [relay, true] }))}>{t("Turn gasless on", "开启免 gas")}</button>}
+        </Row>
+      )}
       <Row title={t("Agents", "智能体")} say={t("Agent keys can call pay and freeze, nothing else. Add one per AI agent or service; remove a key the moment it's retired or leaked.", "智能体密钥只能调用付款和冻结，别的都做不了。每个 AI 智能体或服务各加一个；密钥一旦停用或泄露，立即移除。")}>
         <input aria-label={t("Agent address to add", "要添加的智能体地址")} value={agent} onChange={(e) => setAgent(e.target.value)} placeholder="0x…" spellCheck={false} />
         {agentErr && <span className="oc-err">{agentErr}</span>}
@@ -371,7 +382,7 @@ function People({ data, busy, one }: P) {
       <ul className="oc-list">
         {agents.length === 0 && <li className="mute">{t("No agents: nobody can pay from this wallet.", "没有智能体：没人能从这个钱包付款。")}</li>}
         {agents.map((a) => (
-          <li key={a}><span className="grow">{short(a)}<small className="mute">{t("agent key", "智能体密钥")}</small></span>
+          <li key={a}><span className="grow">{short(a)}<small className="mute">{relay && same(a, relay) ? t("FuseboxRelay: gasless payments signed by your agents", "FuseboxRelay：由你的智能体签名的免 gas 付款") : t("agent key", "智能体密钥")}</small></span>
             <Confirm label={t("Remove", "移除")} sure={t("Remove?", "确定移除？")} className="btn danger btn-sm" disabled={busy} onConfirm={() => one(t("Remove agent", "移除智能体"), () => write({ ...W, functionName: "setAgent", args: [a, false] }))} /></li>
         ))}
       </ul>

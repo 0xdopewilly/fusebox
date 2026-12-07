@@ -36,7 +36,25 @@ export const ADDRESSES = {
   factoryV1: "0x192C099a18ed42612b6e74f243f8dF1EE0E3E7a5",
   atlas: "0x0Db0457715a6445D8a65F820d717a6B39Be66800",
   usdt0: "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+  /** FuseboxRelay: gasless agents (an agent signs a payment, anyone submits it) */
+  relay: "0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d",
 } as const satisfies Record<string, Address>;
+
+const relayAbi = [
+  { type: "function", name: "nonces", stateMutability: "view", inputs: [{ name: "signer", type: "address" }], outputs: [{ type: "uint256" }] },
+] as const;
+/** The EIP-712 types an agent signs for a gasless payment (domain: FuseboxRelay, version 1, X Layer, the relay). */
+export const RELAY_TYPES = {
+  Pay: [
+    { name: "wallet", type: "address" }, { name: "token", type: "address" }, { name: "to", type: "address" }, { name: "amount", type: "uint256" },
+    { name: "memo", type: "string" }, { name: "nonce", type: "uint256" }, { name: "deadline", type: "uint256" },
+  ],
+} as const;
+
+/** A payment an agent signed for FuseboxRelay: anyone can submit it (POST it to /api/relay, or call the relay). */
+export interface SignedPayment {
+  kind: "pay"; wallet: Address; token: Address; to: Address; amount: string; memo: string; signer: Address; deadline: string; nonce: string; signature: Hex;
+}
 
 const EXPLORER = "https://www.oklink.com/xlayer";
 const SHIPPED = new Set([1, 2, 3, 4, 5]); // the fuses Fusebox ships (5, the Repeat Guard, is v2); other designs describe themselves in metadata
@@ -352,8 +370,8 @@ export class Fusebox {
    * fuses would refuse (a refused payment is still recorded and its checks are still paid for). Pass
    * { checkFirst: false } to record the attempt anyway.
    */
-  async pay(to: string, amount: string | number, memo: string, opts: { checkFirst?: boolean; notify?: boolean } = {}): Promise<PayResult> {
-    if (!this.walletClient || !this.account) throw new FuseboxError("Read-only client: pass the agent's key as `account` to pay.");
+  async pay(to: string, amount: string | number, memo: string, opts: { checkFirst?: boolean; notify?: boolean; gasless?: boolean } = {}): Promise<PayResult> {
+    if (!this.account || (!opts.gasless && !this.walletClient)) throw new FuseboxError("Read-only client: pass the agent's key as `account` to pay.");
     const payee = parseTo(to), amt = parseAmount(amount);
     if (memo.length > 200) throw new FuseboxError("Keep the memo to one line (200 characters).");
     if (!(await this.public.readContract({ ...this.W, functionName: "isAgent", args: [this.account.address] }))) throw new FuseboxError(`${this.account.address} isn't an agent of ${this.wallet}.`);
@@ -372,6 +390,8 @@ export class Fusebox {
     const per = line.reduce((t, f) => t + Math.min(Number(f.fee), Number(f.maxFee)), 0);
     const have = Number(usd(await this.public.readContract({ address: registry, abi: fuseRegistryAbi, functionName: "feeBalance", args: [this.wallet] })));
     if (have + 1e-9 < per) throw new FuseboxError(`The wallet's prepaid fee balance (${have} USDT0) can't cover one decision (${per.toFixed(6)} USDT0): the owner needs to top it up before the agent can pay.`);
+    if (opts.gasless) return this.payGasless(payee, amt, memo);
+    if (!this.walletClient) throw new FuseboxError("No wallet client: pass the agent's key as `account`.");
     const args = [ADDRESSES.usdt0, payee, amt, memo] as const;
     const gas = await this.public.estimateContractGas({ ...this.W, functionName: "pay", args, account: this.account }).then((g) => (g * 13n) / 10n).catch(() => 3_000_000n);
     const hash = await this.walletClient.writeContract({ ...this.W, functionName: "pay", args, gas, account: this.account, chain: this.walletClient.chain ?? xLayer });
@@ -379,10 +399,40 @@ export class Fusebox {
     if (r.status !== "success") throw new FuseboxError(`The transaction reverted: ${EXPLORER}/tx/${hash}`);
     // Telegram alerts (@FuseboxAlertsBot) for anyone following this wallet; the app reads the decision back from X Layer
     void fetch(`${this.api}/api/telegram/notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tx: hash }), signal: AbortSignal.timeout(8_000) }).catch(() => {});
+    return this.resultOf(hash, r.logs, amt, payee);
+  }
+
+  /**
+   * Sign a payment for FuseboxRelay without sending anything: the agent needs no OKB. Submit the result with
+   * payGasless (Fusebox's relayer pays the gas), POST it to <api>/api/relay yourself, or call the relay from any key.
+   * The wallet's owner turns gasless on once (owner console → People → Gasless agents).
+   */
+  async signPayment(to: string, amount: string | number, memo: string, opts: { validFor?: number } = {}): Promise<SignedPayment> {
+    if (!this.account?.signTypedData) throw new FuseboxError("Pass the agent's key as `account` to sign payments.");
+    const payee = parseTo(to), amt = parseAmount(amount);
+    const nonce = await this.public.readContract({ address: ADDRESSES.relay, abi: relayAbi, functionName: "nonces", args: [this.account.address] });
+    const deadline = BigInt(Math.floor(Date.now() / 1000) + Math.min(opts.validFor ?? 600, 3600));
+    const message = { wallet: this.wallet, token: ADDRESSES.usdt0 as Address, to: payee, amount: amt, memo, nonce, deadline };
+    const signature = await this.account.signTypedData({ domain: { name: "FuseboxRelay", version: "1", chainId: xLayer.id, verifyingContract: ADDRESSES.relay }, types: RELAY_TYPES, primaryType: "Pay", message });
+    return { kind: "pay", wallet: this.wallet, token: ADDRESSES.usdt0, to: payee, amount: amt.toString(), memo, signer: this.account.address, deadline: deadline.toString(), nonce: nonce.toString(), signature };
+  }
+
+  /** Pay without gas: sign the payment and let Fusebox's relayer submit it. Every fuse judges it as usual. */
+  async payGasless(to: string, amount: bigint | string | number, memo: string): Promise<PayResult> {
+    const payee = parseTo(to), amt = typeof amount === "bigint" ? amount : parseAmount(amount);
+    const signed = await this.signPayment(payee, usd(amt), memo);
+    const res = await fetch(`${this.api}/api/relay`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(signed), signal: AbortSignal.timeout(60_000) });
+    const j = (await res.json().catch(() => ({}))) as { tx?: Hash; error?: string };
+    if (!res.ok || !j.tx) throw new FuseboxError(j.error ?? `The relay answered ${res.status}.`);
+    const r = await this.public.waitForTransactionReceipt({ hash: j.tx, timeout: 120_000 });
+    return this.resultOf(j.tx, r.logs, amt, payee, true);
+  }
+
+  private async resultOf(hash: Hash, logs: readonly { address: Address; data: Hex; topics: readonly Hex[] }[], amt: bigint, payee: Address, gasless = false): Promise<PayResult> {
     let d: { decisionId: bigint; allowed: boolean; status: readonly number[]; feePaid: bigint } | undefined;
-    for (const l of r.logs) {
+    for (const l of logs) {
       if (l.address.toLowerCase() !== this.wallet.toLowerCase()) continue;
-      try { const ev = decodeEventLog({ abi: fuseboxWalletAbi, data: l.data, topics: l.topics }); if (ev.eventName === "Decision") d = ev.args as unknown as typeof d; } catch { /* another event */ }
+      try { const ev = decodeEventLog({ abi: fuseboxWalletAbi, data: l.data, topics: l.topics as [Hex, ...Hex[]] }); if (ev.eventName === "Decision") d = ev.args as unknown as typeof d; } catch { /* another event */ }
     }
     if (!d) throw new FuseboxError(`No decision in the receipt: ${EXPLORER}/tx/${hash}`);
     const names = (await this.fuses()).map((f) => f.name);
@@ -390,7 +440,7 @@ export class Fusebox {
     const blew = fuses.filter((f) => f.verdict !== "pass").map((f) => f.name);
     return {
       paid: d.allowed, sent: true, decisionId: Number(d.decisionId), tx: hash, txUrl: `${EXPLORER}/tx/${hash}`, feePaid: usd(d.feePaid), fuses,
-      summary: d.allowed ? `Paid ${usd(amt)} USDT0 to ${payee} (decision #${d.decisionId}).` : `Stopped by ${blew.join(", ")}: nothing moved (decision #${d.decisionId}).`,
+      summary: (d.allowed ? `Paid ${usd(amt)} USDT0 to ${payee} (decision #${d.decisionId}).` : `Stopped by ${blew.join(", ")}: nothing moved (decision #${d.decisionId}).`) + (gasless ? " Gasless: the agent only signed; the relayer paid the gas." : ""),
     };
   }
 

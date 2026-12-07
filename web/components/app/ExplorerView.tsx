@@ -7,6 +7,9 @@ import certs from "@/lib/certificates.json";
 import { short, fmt, OKLINK } from "@/lib/hooks";
 import Loading from "./Loading";
 import { useLang } from "@/lib/i18n";
+import { DEP } from "@/lib/client-chain";
+
+const RELAY = ((DEP as { relay?: { address: string } }).relay?.address ?? "").toLowerCase();
 
 const C = certs as Record<string, { keccak256: string; proved: boolean }>;
 const PAGE = 25;
@@ -129,7 +132,7 @@ export default function ExplorerView({ initial }: { initial: Explorer | null }) 
           <Link key={`${d.tx}-${d.logIndex}`} href={`/app/explorer/tx/${d.tx}`} className="xp-row">
             <span className="m mute" title={utc(d.time)}>{ago(d.time, zh)}</span>
             <span><b className={`xp-v m ${d.allowed ? "ok" : "no"}`}>{d.allowed ? t("PAID", "放行") : t("STOPPED", "拦截")}</b></span>
-            <span className="m">{money(d.amount)} <small className="mute">{d.usdt0 ? "USD₮0" : "token"}</small></span>
+            <span className="m">{money(d.amount)} <small className="mute">{d.usdt0 ? "USD₮0" : "token"}</small>{RELAY && d.agent.toLowerCase() === RELAY ? <small className="xp-gasless" title={t("Signed by the agent, sent through FuseboxRelay: the agent paid no gas", "由智能体签名、经 FuseboxRelay 提交：智能体没有支付 gas") as string}>{t("gasless", "免 gas")}</small> : null}</span>
             <span className="m">{short(d.wallet)} <small className="mute">{d.version}</small></span>
             <span className="m mute">{short(d.to)}</span>
             <span><FuseChips d={d} names={names} />{!d.allowed && <small className="m red xp-why">{d.fuses.filter((f) => f.status !== "pass").map((f) => names.get(f.fuseId) ?? `#${f.fuseId}`).join(", ")}</small>}</span>

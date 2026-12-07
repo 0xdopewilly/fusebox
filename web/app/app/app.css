@@ -1413,6 +1413,7 @@ a.xp-row:hover .xp-go { transform: translateX(4px); }
 .xp-w { display: flex; flex-direction: column; gap: 6px; padding: 16px 14px; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); color: var(--ink); text-decoration: none; font-size: 12px; transition: background-color 0.3s; }
 .xp-w:hover { background: rgba(187, 254, 47, 0.05); }
 .xp-team, .xp-out { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--hair3); color: var(--mute); }
+.xp-gasless { margin-left: 8px; padding: 1px 6px; border: 1px solid rgba(187,254,47,0.45); color: var(--lime); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; }
 .xp-out { border-color: var(--lime); color: var(--lime); }
 @media (max-width: 900px) {
   .xp-th { display: none; }

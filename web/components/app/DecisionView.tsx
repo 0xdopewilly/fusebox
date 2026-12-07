@@ -11,6 +11,31 @@ import { runOnChain, castCall, CopyCmd } from "./RunCircuit";
 import { ago, utc } from "./ExplorerView";
 import { textZh } from "./m/MarketMobile";
 import { useLang } from "@/lib/i18n";
+import { decodeEventLog, type Address, type Hash } from "viem";
+import { DEP, pub } from "@/lib/client-chain";
+import { fuseboxRelayAbi } from "@/lib/abi";
+
+const RELAY = (DEP as { relay?: { address: Address } }).relay?.address;
+const isRelay = (a: string) => !!RELAY && a.toLowerCase() === RELAY.toLowerCase();
+
+/** For a gasless payment (sent through FuseboxRelay): who signed each relayed decision, and who paid the gas. */
+function useRelayed(tx: string, on: boolean) {
+  const [r, setR] = useState<{ signers: Map<string, Address>; sender: Address } | null>(null);
+  useEffect(() => {
+    if (!on || !RELAY) return;
+    let live = true;
+    pub.getTransactionReceipt({ hash: tx as Hash }).then((rc) => {
+      const signers = new Map<string, Address>();
+      for (const l of rc.logs) {
+        if (l.address.toLowerCase() !== RELAY.toLowerCase()) continue;
+        try { const ev = decodeEventLog({ abi: fuseboxRelayAbi, data: l.data, topics: l.topics }); if (ev.eventName === "Relayed") signers.set(`${ev.args.wallet.toLowerCase()}:${ev.args.decisionId}`, ev.args.signer); } catch { /* other event */ }
+      }
+      if (live) setR({ signers, sender: rc.from });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [tx, on]);
+  return r;
+}
 
 type Replay = { state: "run" } | { state: "err" } | { state: "done"; matches: boolean; latches?: number[]; outs?: number[] };
 
@@ -88,6 +113,7 @@ export default function DecisionView({ tx }: { tx: string }) {
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const relayed = useRelayed(tx, !!data?.decisions.some((d) => d.tx.toLowerCase() === tx && isRelay(d.agent)));
   const grid = <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>;
   if (!data) return <div className="page">{grid}<Loading label={t("Reading the decision from X Layer", "正在从 X Layer 读取这笔决策")} error={error} /></div>;
   const circuits = data.circuits;
@@ -116,7 +142,15 @@ export default function DecisionView({ tx }: { tx: string }) {
           </section>
           <div className="m kv xd-kv" data-a>
             <span>{t("Wallet", "钱包")}</span><span><Link className="lime" href={`/app/w/${d.wallet}`}>{short(d.wallet)}</Link> <small className="mute">{d.version}</small></span>
+            {isRelay(d.agent) ? (() => {
+              const signer = relayed?.signers.get(`${d.wallet.toLowerCase()}:${d.id}`);
+              return <>
+                <span>{t("Asked by (agent)", "发起者（智能体）")}</span><span>{signer ? <a href={`${OKLINK}/address/${signer}`} target="_blank" rel="noreferrer">{short(signer)} ↗</a> : "…"} <small className="lime">{t("gasless: signed, never sent", "免 gas：只签名，不发送")}</small></span>
+                <span>{t("Sent by", "提交者")}</span><span><a href={`${OKLINK}/address/${d.agent}`} target="_blank" rel="noreferrer">FuseboxRelay ↗</a> <small className="mute">{relayed ? t(`gas paid by ${short(relayed.sender)}`, `gas 由 ${short(relayed.sender)} 支付`) : ""}</small></span>
+              </>;
+            })() : <>
             <span>{t("Asked by (agent)", "发起者（智能体）")}</span><span><a href={`${OKLINK}/address/${d.agent}`} target="_blank" rel="noreferrer">{short(d.agent)} ↗</a></span>
+            </>}
             <span>{t("Payee", "收款方")}</span><span><a href={`${OKLINK}/address/${d.to}`} target="_blank" rel="noreferrer">{short(d.to)} ↗</a></span>
             <span>{t("Amount", "金额")}</span><span>{Number(d.amount)} {d.usdt0 ? "USD₮0" : short(d.token)}</span>
             <span>{t("Fees for the checks", "检查费用")}</span><span>{Number(d.fee)} USD₮0 <small className="mute">{t("(90% to the circuits' designers)", "（90% 归电路设计者）")}</small></span>
