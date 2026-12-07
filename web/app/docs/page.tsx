@@ -32,6 +32,7 @@ const SECTIONS = [
   { id: "payment", title: "How a payment works", titleZh: "一笔付款如何执行", ...CONCEPTS },
   { id: "fuses", title: "The fuses: 5 sockets, 9 circuits", titleZh: "保险丝：5 个插槽，9 个电路", ...CONCEPTS },
   { id: "fees", title: "Fees and budgets", titleZh: "费用与预算", ...CONCEPTS },
+  { id: "timelock", title: "Owner timelock", titleZh: "所有者时间锁", ...CONCEPTS },
   { id: "business", title: "Who it's for and how it earns", titleZh: "面向谁，如何盈利", ...CONCEPTS },
   { id: "wallet", title: "The wallet API", titleZh: "钱包 API", ...BUILD },
   { id: "mcp", title: "MCP tools", titleZh: "MCP 工具", ...BUILD },
@@ -385,6 +386,32 @@ export default function DocsPage() {
                   </ul>
                 }
               />
+            </section>
+
+            <section id="timelock">
+              <H2 id="timelock" />
+              <p><T en={<>Fuses stop a fooled agent; the owner&apos;s key can change the fuses. To make a stolen owner key harmless, hand the wallet to a <b>FuseboxTimelock</b> (Ownership tab, three signatures). It becomes the wallet&apos;s owner, and you own it.</>}
+                zh={<>保险丝拦得住被骗的智能体，而所有者密钥可以修改保险丝。要让被盗的所有者密钥无法得手，就把钱包交给一个 <b>FuseboxTimelock</b>（「所有权」页签，三次签名）。它成为钱包的所有者，而你持有它。</>} /></p>
+              <T
+                en={
+                  <ul className="dots">
+                    <li><b>At once:</b> freeze every breaker or pause (you or the guardian), switch an agent off or drop a payee (you).</li>
+                    <li><b>After the delay, in public:</b> unfreeze, raise a limit, trust a payee, add an agent, move money out, hand the wallet on, change the timelock. Delays run from 5 minutes to 30 days (the app offers 6, 24, 48 or 72 hours); a ready change expires 14 days later.</li>
+                    <li><b>Cancel any time before it runs:</b> you or the guardian. The guardian can freeze and cancel, never queue or run.</li>
+                    <li><b>Seen by someone:</b> the wallet page lists every queued change with its countdown, and circuit #15 posts each one over TapeSend to the wallet&apos;s inbox and the guardian&apos;s.</li>
+                  </ul>
+                }
+                zh={
+                  <ul className="dots">
+                    <li><b>立即生效：</b>冻结所有熔断器或暂停（你或守护人），停用智能体或移除收款方（你）。</li>
+                    <li><b>公开等待延迟结束：</b>解冻、提高限额、信任收款方、添加智能体、转出资金、移交钱包、修改时间锁。延迟从 5 分钟到 30 天（应用提供 6、24、48、72 小时）；就绪的变更 14 天后过期。</li>
+                    <li><b>执行前随时可取消：</b>你或守护人。守护人可以冻结和取消，但不能排队或执行。</li>
+                    <li><b>一定有人看到：</b>钱包页面列出每个排队变更的倒计时，电路 #15 还会通过 TapeSend 把每一项发到钱包和守护人的收件箱。</li>
+                  </ul>
+                }
+              />
+              <p className="small"><T en={<>Factory: <A a="0x84218B4C939d795d7B43d88b6Bbc803254777e6F" />. Live example: the <a href="/app/w/0xA0Fc8353C3c715435C216B8B1c54c63c315DE6e6">Invoice agent wallet</a> under a 24-hour timelock, where a guardian froze the wallet and cancelled a queued drain.</>}
+                zh={<>工厂：<A a="0x84218B4C939d795d7B43d88b6Bbc803254777e6F" />。实例：<a href="/app/w/0xA0Fc8353C3c715435C216B8B1c54c63c315DE6e6">发票智能体钱包</a>由 24 小时时间锁持有，守护人在那里冻结了钱包并取消了一笔排队中的转出。</>} /></p>
             </section>
 
             <section id="business">
@@ -758,6 +785,7 @@ await wallet.sendTransaction(…);`}</Code>
                       <tr><td><b>FuseboxFactory v1</b></td><td><A a={dep.factory} label={dep.factory} /></td></tr>
                       <tr><td><b>Atlas</b> (demo wallet)</td><td><A a={dep.atlas} label={dep.atlas} /></td></tr>
                       <tr><td><b>OrderGuard</b> (TapeOut processor)</td><td><A a={dep.processor} label={dep.processor} /></td></tr>
+                      <tr><td><b>FuseboxTimelockFactory</b></td><td><A a="0x84218B4C939d795d7B43d88b6Bbc803254777e6F" label="0x84218B4C939d795d7B43d88b6Bbc803254777e6F" /></td></tr>
                       <tr><td><b>USD₮0</b></td><td><A a={dep.usdt0} label={dep.usdt0} /></td></tr>
                       <tr><td><b>Circuits</b></td><td>#15 Daily Cap · #16 Payee Guard · #17 Breaker · #18 Two of Three (fuse ids 1–4) · #21 Repeat Guard (fuse 5, v2)</td></tr>
                     </tbody>
@@ -772,6 +800,7 @@ await wallet.sendTransaction(…);`}</Code>
                       <tr><td><b>FuseboxFactory v1</b></td><td><A a={dep.factory} label={dep.factory} /></td></tr>
                       <tr><td><b>Atlas</b>（演示钱包）</td><td><A a={dep.atlas} label={dep.atlas} /></td></tr>
                       <tr><td><b>OrderGuard</b>（TapeOut 处理器）</td><td><A a={dep.processor} label={dep.processor} /></td></tr>
+                      <tr><td><b>FuseboxTimelockFactory</b></td><td><A a="0x84218B4C939d795d7B43d88b6Bbc803254777e6F" label="0x84218B4C939d795d7B43d88b6Bbc803254777e6F" /></td></tr>
                       <tr><td><b>USD₮0</b></td><td><A a={dep.usdt0} label={dep.usdt0} /></td></tr>
                       <tr><td><b>电路</b></td><td>#15 Daily Cap · #16 Payee Guard · #17 Breaker · #18 Two of Three（保险丝 id 1–4）· #21 Repeat Guard（保险丝 5，v2）</td></tr>
                     </tbody>
