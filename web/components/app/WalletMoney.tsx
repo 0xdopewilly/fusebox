@@ -39,7 +39,7 @@ export function useOkb(address: Address | null | undefined, refresh?: unknown) {
 }
 
 /** Signing, then confirming on X Layer, then done: one line under the button, in plain words. */
-function useTx() {
+export function useTx() {
   const { zh } = useLang();
   const [st, setSt] = useState<{ phase: "idle" | "sign" | "wait" | "done" | "err"; msg?: string; hash?: Hash }>({ phase: "idle" });
   const run = useCallback(async (go: () => Promise<Hash>) => {
@@ -54,7 +54,7 @@ function useTx() {
   return { st, run, reset: () => setSt({ phase: "idle" }) };
 }
 
-function TxLine({ st, done }: { st: ReturnType<typeof useTx>["st"]; done: string }) {
+export function TxLine({ st, done }: { st: ReturnType<typeof useTx>["st"]; done: string }) {
   const { t } = useLang();
   if (st.phase === "idle") return null;
   const link = st.hash ? <a href={`${OKLINK}/tx/${st.hash}`} target="_blank" rel="noreferrer">{t("View on OKLink", "在 OKLink 查看")} ↗</a> : null;
@@ -68,7 +68,7 @@ function TxLine({ st, done }: { st: ReturnType<typeof useTx>["st"]; done: string
   );
 }
 
-function TokenSeg({ value, onChange, usd, okb }: { value: Token; onChange: (t: Token) => void; usd: bigint | null; okb: bigint | null }) {
+export function TokenSeg({ value, onChange, usd, okb }: { value: Token; onChange: (t: Token) => void; usd: bigint | null; okb: bigint | null }) {
   const { t } = useLang();
   return (
     <div className="mny-seg m" role="radiogroup" aria-label={t("Token", "代币")}>
@@ -156,7 +156,7 @@ export function ReceiveSheet({ address, mobile, onClose, fusebox, usd, okb }: { 
 }
 
 /** Camera QR scanning where the browser has a barcode detector (Chrome on Android, Safari on macOS); hidden elsewhere. */
-function Scanner({ onFound, onClose }: { onFound: (a: Address) => void; onClose: () => void }) {
+export function Scanner({ onFound, onClose }: { onFound: (a: Address) => void; onClose: () => void }) {
   const { t } = useLang();
   const video = useRef<HTMLVideoElement>(null);
   const [err, setErr] = useState("");

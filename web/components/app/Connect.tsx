@@ -40,9 +40,9 @@ export default function Connect() {
           <i className="pw-wire" aria-hidden="true" /><i className="pw-scan" aria-hidden="true" />
           {account ? (
             <>
-              <AccountCard compact />
-              <nav className="pop-go" aria-label={tr("Your wallets", "你的钱包")}>
-                {([["/app/assistant", tr("Assistant", "助手"), "rob"], ["/app/mine", tr("My wallets", "我的钱包"), "mine"], ["/app/new", tr("Wire up a wallet", "搭建钱包"), "new"], ["/app/approve", tr("Approvals", "审批"), "approve"]] as const).map(([h, t, g]) => (
+              <AccountCard compact onGo={() => setOpen(false)} />
+              <nav className="pop-go wp-go" aria-label={tr("Go to", "前往")}>
+                {([["/app/assistant", tr("Pay by chatting", "聊天付款"), "chat"], ["/app/mine", tr("My wallets", "我的钱包"), "mine"], ["/app/new", tr("New wallet", "新钱包"), "new"], ["/app/approve", tr("Approvals", "审批"), "approve"]] as const).map(([h, t, g]) => (
                   <Link key={h} href={h} onClick={() => setOpen(false)}><Glyph name={g} size={14} /><span className="pw-t" key={t} data-t={t}>{t}</span><span className="k" aria-hidden="true">→</span></Link>
                 ))}
               </nav>

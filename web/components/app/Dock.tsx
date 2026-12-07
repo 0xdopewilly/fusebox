@@ -111,7 +111,7 @@ export default function Dock() {
         <div className="pl-shade" ref={shade} onClick={close}>
           <div className="pl-sheet" ref={sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("Fusebox panel", "Fusebox 面板")}>
             <div className="pl-grab" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}><i /></div>
-            {account ? <AccountCard /> : (
+            {account ? <AccountCard onGo={close} /> : (
               <>
                 <div className="pl-head m"><span className="lime">{t("Fusebox panel", "Fusebox 面板")}</span><span className="mute"><span className="live" />{t(<>Block {block ? block.toLocaleString("en-US") : "…"} · chain 196</>, <>区块 {block ? block.toLocaleString("en-US") : "…"} · 链 196</>)}</span></div>
                 <div className="pl-acct">
