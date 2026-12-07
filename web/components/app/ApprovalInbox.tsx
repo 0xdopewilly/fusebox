@@ -80,6 +80,9 @@ export default function ApprovalInbox({ account, onPick }: { account: Address; o
         <button className="dt-btn" onClick={() => { navigator.clipboard?.writeText(`${location.origin}${feed}`); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>{copied ? t("Feed URL copied", "已复制订阅链接") : t("Copy my approvals feed", "复制我的审批订阅源")}</button>
         <span className="mute">{t("Subscribe in Slack (/feed subscribe), an email digest or any reader to hear about new requests.", "可在 Slack（/feed subscribe）、邮件摘要或任意阅读器中订阅，第一时间获知新请求。")}</span>
       </div>
+      <p className="m mute inbox-ts">{t(
+        <>On-chain too: each new request is posted to <b>your own TapeSend inbox</b> on X Layer by Fusebox&apos;s TapeOut circuit #15, with the approve link, so any TapeSend reader shows it. <a href={`/api/tapesend/inbox?wallet=${account}`} target="_blank" rel="noreferrer">Read it ↗</a></>,
+        <>链上也有：每个新请求都会由 Fusebox 的 TapeOut 电路 #15 发到<b>你自己的 TapeSend 收件箱</b>（X Layer），附带批准链接，任何 TapeSend 阅读器都能看到。<a href={`/api/tapesend/inbox?wallet=${account}`} target="_blank" rel="noreferrer">查看 ↗</a></>)}</p>
     </section>
   );
 }

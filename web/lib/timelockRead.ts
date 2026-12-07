@@ -36,3 +36,13 @@ export async function controllersOf(owners: (Address | null)[]): Promise<(Addres
     return (await client.readContract({ address: o, abi: fuseboxTimelockAbi, functionName: "owner" }).catch(() => o)) as Address;
   }));
 }
+
+/** A genuine Fusebox timelock's owner and guardian, or null for any other address. */
+export async function timelockRoles(addr: Address): Promise<{ owner: Address; guardian: Address } | null> {
+  if (!FACTORY) return null;
+  const genuine = await client.readContract({ address: FACTORY, abi: fuseboxTimelockFactoryAbi, functionName: "isTimelock", args: [addr] }).catch(() => false);
+  if (!genuine) return null;
+  const T = { address: addr, abi: fuseboxTimelockAbi } as const;
+  const [owner, guardian] = await Promise.all([client.readContract({ ...T, functionName: "owner" }), client.readContract({ ...T, functionName: "guardian" })]);
+  return { owner: owner as Address, guardian: guardian as Address };
+}

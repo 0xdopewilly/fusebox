@@ -102,6 +102,36 @@ export function plainStop(d: Decision): { subject: string; body: string } {
   return { subject: `Fusebox stopped payment #${d.id} (${no.map((x) => nameOf(x.id)).join(", ") || "a fuse"})`.slice(0, 200), body: lines.join("\n") };
 }
 
+/** The fuses that ask people: Two of Three and Lead Approver. A stop by one of them is a request to its approvers. */
+export const APPROVAL_FUSES = [4, 9];
+
+/**
+ * What an approver reads in their own TapeSend inbox when Two of Three or Lead Approver stopped a payment: what the
+ * agent tried, which seat they hold, and the link that approves that exact payment (token, payee, amount).
+ */
+export function plainAsk(d: Decision, seat: number): { subject: string; body: string } {
+  const usd = lc(d.token) === lc(DEPLOYMENT.usdt0);
+  const amount = `${formatUnits(d.amount, usd ? 6 : 18)} ${usd ? "USD₮0" : lc(d.token) === "0x0000000000000000000000000000000000000000" ? "OKB" : `of ${short(d.token)}`}`;
+  const who = lc(d.wallet) === lc(DEPLOYMENT.atlas) ? "Atlas (the public demo wallet)" : `wallet ${short(d.wallet)}`;
+  const lead = d.fuseIds.some((id, i) => id === 9 && d.status[i] === 1);
+  const lines = [
+    `The agent of ${who} tried to pay ${amount} to ${d.to}. It's over the approval threshold, so nothing moved.`,
+    ``,
+    lead
+      ? `Lead Approver needs two approvals for it, one of them from seat 1. You hold seat ${seat + 1}.`
+      : `Two of Three needs two of the three approvers for it. You hold seat ${seat + 1}.`,
+    ``,
+    usd
+      ? `If you expected this payment, approve it here. Your approval covers this exact payee and amount, and runs out: ${APP}/app/approve?wallet=${d.wallet}&to=${d.to}&amount=${formatUnits(d.amount, 6)}`
+      : `If you expected this payment, approve it from the wallet's page. Your approval covers this exact payee and amount, and runs out.`,
+    `Once enough approvers have signed, the agent tries again and the fuse lets it through.`,
+    `If you didn't expect it, don't approve, and tell the owner.`,
+  ];
+  if (d.memo.trim()) lines.push(``, `What the agent said: "${d.memo.trim().slice(0, 140)}"`);
+  lines.push(``, `Wallet: ${APP}/app/w/${d.wallet}`, `Transaction: ${OKLINK}/tx/${d.tx}`);
+  return { subject: `Approval needed: ${amount} from ${who} (payment #${d.id})`.slice(0, 200), body: lines.join("\n") };
+}
+
 export interface Decision {
   wallet: Address; id: number; to: Address; token: Address; amount: bigint; allowed: boolean; fuseIds: number[]; status: number[];
   memo: string; tx: Hash; block: number; logIndex: number;
@@ -138,7 +168,7 @@ export function messageFor(d: Decision): { text: string; buttons: Button[][] } {
   }
   if (d.memo.trim()) lines.push(``, `Memo: “${esc(d.memo.trim().slice(0, 140))}”`);
   const buttons: Button[][] = [[{ text: "Open the wallet", url: `${APP}/app/w/${d.wallet}` }, { text: "Transaction", url: `${OKLINK}/tx/${d.tx}` }]];
-  if (!d.allowed && no.some((x) => x.id === 4)) buttons.unshift([{ text: "Approve it", url: `${APP}/app/approve?wallet=${d.wallet}&to=${d.to}&amount=${formatUnits(d.amount, 6)}` }]);
+  if (!d.allowed && no.some((x) => APPROVAL_FUSES.includes(x.id))) buttons.unshift([{ text: "Approve it", url: `${APP}/app/approve?wallet=${d.wallet}&to=${d.to}&amount=${formatUnits(d.amount, 6)}` }]);
   return { text: lines.join("\n"), buttons };
 }
 

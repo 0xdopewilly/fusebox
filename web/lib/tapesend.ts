@@ -4,7 +4,8 @@ import { privateKeyToAccount } from "viem/accounts";
 import { xLayer } from "viem/chains";
 import { client, DEPLOYMENT, RPCS } from "./chain";
 import { getJson, putJson, putOnce, remove } from "./store";
-import { plainStop, type Decision } from "./telegram";
+import { APP, APPROVAL_FUSES, plainAsk, plainStop, type Decision } from "./telegram";
+import { describeOp, type OpFuse } from "./timelock";
 
 /**
  * On-chain fuse alerts over TapeSend (TapeOut's DeWEB messaging layer). Every payment a Fusebox wallet's fuses stop is
@@ -53,39 +54,104 @@ function crier() {
   });
 }
 
-/** Claims the right to post this stop: once per decision, and at most PER_HOUR per wallet per hour. */
-async function claim(d: Decision): Promise<boolean> {
-  if (d.allowed) return false;
-  const key = d.wallet.toLowerCase();
+const ZERO = "0x0000000000000000000000000000000000000000";
+const OKLINK = "https://www.oklink.com/xlayer";
+const sh = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const approversAbi = parseAbi(["function approvers() view returns (address[3])", "function owner() view returns (address)"]);
+
+/** Claims the right to post one alert: once per `once` key, and at most PER_HOUR per `rateKey` per hour. */
+async function claim(rateKey: string, once: string, value: unknown): Promise<boolean> {
   const hour = Math.floor(Date.now() / 3_600_000);
-  const rate = (await getJson<{ hour: number; n: number }>(`ts/rate/${key}.json`)) ?? { hour, n: 0 };
+  const rate = (await getJson<{ hour: number; n: number }>(`ts/rate/${rateKey}.json`)) ?? { hour, n: 0 };
   const n = rate.hour === hour ? rate.n : 0;
   if (n >= PER_HOUR) return false;
-  if (!(await putOnce(`ts/sent/${key}/${d.id}.json`, { tx: d.tx, at: Date.now() }))) return false;
-  await putJson(`ts/rate/${key}.json`, { hour, n: n + 1 });
+  if (!(await putOnce(once, value))) return false;
+  await putJson(`ts/rate/${rateKey}.json`, { hour, n: n + 1 });
   return true;
 }
 
-/** Posts every stop among `ds` that hasn't been posted, in one transaction. Returns the transaction, if any. */
-export async function postStops(ds: Decision[]): Promise<{ posted: number; tx?: Hash }> {
+/** A change an owner queued on a Fusebox owner timelock (its Queued event), and who should hear about it. */
+export interface QueuedChange {
+  timelock: Address; id: number; target: Address; value: bigint; data: Hex; eta: number; tx: Hash;
+  guardian: Address;
+  /** the Fusebox wallet the change is for, when the target is one this timelock owns */
+  wallet: Address | null;
+  fuses?: OpFuse[];
+}
+
+/** What the wallet's inbox and the guardian's inbox read when a change is queued. */
+export function plainQueued(q: QueuedChange): { subject: string; body: string } {
+  const d = describeOp({ target: q.target, data: q.data, value: q.value.toString() }, q.wallet, q.timelock, DEPLOYMENT.usdt0, q.fuses ?? []);
+  const when = new Date(q.eta * 1000).toISOString().slice(0, 16).replace("T", " ");
+  const what = q.wallet ? `wallet ${sh(q.wallet)}` : `timelock ${sh(q.timelock)}`;
+  const lines = [
+    `The owner queued a change on ${what}, through its owner timelock:`,
+    ``,
+    d.en,
+    ``,
+    d.loosens
+      ? `It can run from ${when} UTC. Until then it waits in public, and the owner${q.guardian !== ZERO ? " or the guardian" : ""} can cancel it. If nobody you trust asked for this, freeze the wallet and cancel it.`
+      : `It only makes the wallet stricter. It can run from ${when} UTC.`,
+    ``,
+    q.wallet ? `Wallet (freeze and cancel here): ${APP}/app/w/${q.wallet}` : `Timelock: ${OKLINK}/address/${q.timelock}`,
+    `Queued in: ${OKLINK}/tx/${q.tx}`,
+  ];
+  return { subject: `Change queued on ${what}: ${d.en}`.slice(0, 200), body: lines.join("\n") };
+}
+
+/** The approvers of a wallet whose Two of Three or Lead Approver stopped `d`, each with their seat. */
+async function askees(d: Decision): Promise<{ seat: number; who: Address }[]> {
+  if (!d.fuseIds.some((id, i) => APPROVAL_FUSES.includes(id) && d.status[i] === 1)) return [];
+  const seats = await client.readContract({ address: d.wallet, abi: approversAbi, functionName: "approvers" }).catch(() => null);
+  return (seats ?? []).map((who, seat) => ({ seat, who })).filter((x) => x.who !== ZERO);
+}
+
+/**
+ * Posts every alert among `ds` and `queued` that hasn't been posted, in one transaction, and returns it:
+ *  - each stopped payment, to the wallet's inbox;
+ *  - when Two of Three or Lead Approver stopped it, a request to each approver's own inbox, with the approve link;
+ *  - each change queued on an owner timelock, to the wallet's inbox and the guardian's.
+ */
+export async function postStops(ds: Decision[], queued: QueuedChange[] = []): Promise<{ posted: number; asks?: number; notices?: number; tx?: Hash }> {
   if (!TS_READY) return { posted: 0 };
-  const todo: Decision[] = [];
-  for (const d of ds) if (await claim(d)) todo.push(d);
-  if (!todo.length) return { posted: 0 };
   const ts = Math.floor(Date.now() / 1000);
-  const to = todo.map((d) => endpointOf(d.wallet));
-  const payloads = todo.map((d) => encodeMessage({ ...plainStop(d), ts }));
+  const to: Hex[] = [], payloads: Hex[] = [], undo: string[] = [];
+  let posted = 0, asks = 0, notices = 0;
+  for (const d of ds) {
+    if (d.allowed) continue;
+    const once = `ts/sent/${d.wallet.toLowerCase()}/${d.id}.json`;
+    if (!(await claim(d.wallet.toLowerCase(), once, { tx: d.tx, at: Date.now() }))) continue;
+    undo.push(once);
+    to.push(endpointOf(d.wallet)); payloads.push(encodeMessage({ ...plainStop(d), ts })); posted++;
+    for (const a of await askees(d)) { to.push(endpointOf(a.who)); payloads.push(encodeMessage({ ...plainAsk(d, a.seat), ts })); asks++; }
+  }
+  for (const q of queued) {
+    const once = `ts/tl/${q.timelock.toLowerCase()}/${q.id}.json`;
+    if (!(await claim(q.timelock.toLowerCase(), once, { tx: q.tx, at: Date.now() }))) continue;
+    undo.push(once);
+    const m = encodeMessage({ ...plainQueued(q), ts });
+    for (const who of new Set([q.wallet ?? q.timelock, ...(q.guardian !== ZERO ? [q.guardian] : [])].map((a) => a.toLowerCase()))) {
+      to.push(endpointOf(who as Address)); payloads.push(m); notices++;
+    }
+  }
+  if (!to.length) return { posted: 0 };
   const w = crier();
   try {
-    const tx = todo.length === 1
+    const tx = to.length === 1
       ? await w.writeContract({ address: H!.address, abi: heraldAbi, functionName: "post", args: [to[0], `0x${"0".repeat(64)}`, payloads[0]] })
       : await w.writeContract({ address: H!.address, abi: heraldAbi, functionName: "postMany", args: [to, payloads] });
-    return { posted: todo.length, tx };
+    return { posted, asks, notices, tx };
   } catch (e) {
     // nothing went out: let the next notify or sweep try these again
-    await Promise.all(todo.map((d) => remove(`ts/sent/${d.wallet.toLowerCase()}/${d.id}.json`).catch(() => {})));
+    await Promise.all(undo.map((k) => remove(k).catch(() => {})));
     throw e;
   }
+}
+
+/** Whether `wallet` is owned by `timelock` right now (a queued call to any other address is announced to the guardian only). */
+export async function ownedBy(wallet: Address, timelock: Address): Promise<boolean> {
+  const o = await client.readContract({ address: wallet, abi: approversAbi, functionName: "owner" }).catch(() => null);
+  return !!o && o.toLowerCase() === timelock.toLowerCase();
 }
 
 // ---- reading an inbox back -----------------------------------------------------------------------------------

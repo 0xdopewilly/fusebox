@@ -651,6 +651,8 @@
 .inbox-recent { margin-top: 14px; font-size: 11px; } .inbox-recent summary { cursor: pointer; color: var(--mute); padding: 6px 0; }
 .inbox-recent ul { list-style: none; margin: 8px 0 0; padding: 0; } .inbox-recent li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hair); }
 .inbox-feed { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; font-size: 10.5px; }
+.inbox-ts { margin-top: 10px; font-size: 10.5px; line-height: 1.55; max-width: 72ch; }
+.inbox-ts a { color: var(--lime); }
 @media (max-width: 900px) { .inbox-list { grid-template-columns: 1fr; } .inbox .blockhead { flex-direction: column; align-items: flex-start; gap: 8px; } }
 
 /* fleet */
