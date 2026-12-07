@@ -686,7 +686,11 @@ a.flt:hover { background: rgba(255, 255, 255, 0.02); }
 .starter button { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; padding: 14px 14px 34px; background: transparent; border: 0; color: var(--ink); cursor: pointer; }
 .starter b { font-family: var(--display); font-weight: 800; font-stretch: 104%; text-transform: uppercase; font-size: 16px; letter-spacing: -0.01em; }
 .starter .m { font-size: 9.5px; } .starter-why { color: var(--soft); font-size: 13px; line-height: 1.45; }
-.starter > a { position: absolute; left: 14px; bottom: 11px; font-size: 10px; }
+.starter-stops { color: var(--mute); font-size: 12.5px; line-height: 1.45; }
+.starter-acts { position: absolute; left: 14px; right: 14px; bottom: 11px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.starter-acts .addr { text-transform: none; }
+.tpl-note { margin: 16px 0 -4px; }
+.wz-rivals { padding: 26px 0 0; }
 @media (max-width: 700px) { .starters { grid-template-columns: 1fr; } }
 .st-draft { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; font-size: 10.5px; }
 .st-draft .dt-btn.off { opacity: 0.4; pointer-events: none; }

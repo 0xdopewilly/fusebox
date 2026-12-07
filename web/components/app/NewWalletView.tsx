@@ -23,6 +23,7 @@ import AgentConnect from "./AgentConnect";
 import { download, keyFile, loadPendingKey, newAgentKey, saveAgentKey, savePendingKey, type AgentKey } from "@/lib/agentKey";
 import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
+import { TEMPLATES, type FuseKey, type Limits, type Template } from "@/lib/templates";
 
 const GAS_PER_PAY = 0.00002; // OKB a pay() costs on X Layer, roughly (Atlas's real payments)
 
@@ -79,13 +80,23 @@ const erc20 = [
 const USDT = 1_000_000n;
 // new wallets are made by the v2 factory, so they can splice in the Repeat Guard (fuse 5)
 const FUSES = [
-  { key: "daily-cap", id: CURRENT.fuseIds[0], name: "Daily Cap", fee: 1000n, say: "No more than your cap in a UTC day, however the agent is asked.", sayZh: "无论智能体被怎么要求，一个 UTC 日内的付款都不超过你设定的上限。" },
-  { key: "payee-guard", id: CURRENT.fuseIds[1], name: "Payee Guard", fee: 1000n, say: "Saved payees only. A newly saved payee gets a small trial amount until its cooling-off ends.", sayZh: "只付给已保存的收款方。新保存的收款方在冷静期结束前，只能收到一小笔试付额度。" },
-  { key: "breaker", id: CURRENT.fuseIds[2], name: "Breaker", fee: 500n, say: "Trips on a payment to a stranger and stays blown until you reset it.", sayZh: "一遇到付给陌生地址的付款就触发，并保持熔断，直到你重置。" },
-  { key: "approval-2of3", id: CURRENT.fuseIds[3], name: "Two of Three", fee: 2000n, say: "Above a threshold, two of three approvers must sign that exact payment.", sayZh: "超过阈值时，三位审批人中必须有两位为这笔具体付款签名。" },
-  { key: "repeat-guard", id: CURRENT.fuseIds[4], name: "Repeat Guard", fee: 500n, say: "The same invoice sent twice gets paid once: the same amount to the same payee inside the window is stopped. You can clear a real repeat. Leave it off for an agent that pays per call.", sayZh: "同一张发票发两次，只付一次：时间窗口内向同一收款方付同样的金额会被拦截。确属重复的付款，你可以放行。按次调用付费的智能体请不要开启。" },
+  { key: "daily-cap", id: CURRENT.fuseIds[0], socket: 1, rival: false, name: "Daily Cap", fee: 1000n, say: "No more than your cap in a UTC day, however the agent is asked.", sayZh: "无论智能体被怎么要求，一个 UTC 日内的付款都不超过你设定的上限。" },
+  { key: "payee-guard", id: CURRENT.fuseIds[1], socket: 2, rival: false, name: "Payee Guard", fee: 1000n, say: "Saved payees only. A newly saved payee gets a small trial amount until its cooling-off ends.", sayZh: "只付给已保存的收款方。新保存的收款方在冷静期结束前，只能收到一小笔试付额度。" },
+  { key: "breaker", id: CURRENT.fuseIds[2], socket: 3, rival: false, name: "Breaker", fee: 500n, say: "Trips on a payment to a stranger and stays blown until you reset it.", sayZh: "一遇到付给陌生地址的付款就触发，并保持熔断，直到你重置。" },
+  { key: "approval-2of3", id: CURRENT.fuseIds[3], socket: 4, rival: false, name: "Two of Three", fee: 2000n, say: "Above a threshold, two of three approvers must sign that exact payment.", sayZh: "超过阈值时，三位审批人中必须有两位为这笔具体付款签名。" },
+  { key: "repeat-guard", id: CURRENT.fuseIds[4], socket: 5, rival: false, name: "Repeat Guard", fee: 500n, say: "The same invoice sent twice gets paid once: the same amount to the same payee inside the window is stopped. You can clear a real repeat. Leave it off for an agent that pays per call.", sayZh: "同一张发票发两次，只付一次：时间窗口内向同一收款方付同样的金额会被拦截。确属重复的付款，你可以放行。按次调用付费的智能体请不要开启。" },
+  // the rival designs in the market (v2 fuses 6-9, TapeOut circuits #22-25), each on one of the sockets above
+  { key: "per-payment-cap", id: 6, socket: 1, rival: true, name: "Per-Payment Cap", fee: 1000n, say: "No single payment over the limit. It doesn't count what was spent today, so pair it with a Daily Cap.", sayZh: "任何单笔付款都不能超过上限。它不计算当天已付的金额，所以请和 Daily Cap 一起用。" },
+  { key: "strict-payee-book", id: 7, socket: 2, rival: true, name: "Strict Payee Book", fee: 1000n, say: "Saved payees only, and only once their cooling-off ends. No trial amount.", sayZh: "只付给已保存的收款方，并且要等冷静期结束。没有试付额度。" },
+  { key: "two-strike-breaker", id: 8, socket: 3, rival: true, name: "Two-Strike Breaker", fee: 500n, say: "The first payment to a stranger is refused and remembered; a second one blows it until you reset it.", sayZh: "第一次付给陌生地址会被拒绝并记下；第二次就会熔断，直到你重置。" },
+  { key: "lead-approver", id: 9, socket: 4, rival: true, name: "Lead Approver", fee: 2000n, say: "Above a threshold, two approvers must sign that exact payment, and one of them must be seat 1.", sayZh: "超过阈值时，必须有两位审批人为这笔具体付款签名，其中一位必须是 1 号席位。" },
 ] as const;
 type Key = (typeof FUSES)[number]["key"];
+type Fuse = (typeof FUSES)[number];
+const fuseOf = (k: Key) => FUSES.find((f) => f.key === k)!;
+// Per-Payment Cap and Lead Approver read amounts too, like the Daily Cap and Two of Three (sockets 1 and 4)
+const limitsAmounts = (f: Fuse) => f.socket === 1 || f.socket === 4;
+const ZERO = "0x0000000000000000000000000000000000000000" as Address;
 interface Permit { value: bigint; deadline: bigint; v: number; r: Hex; s: Hex }
 interface Ctx { wallet?: Address; tx?: Hash; block?: number; permit?: Permit }
 const NO_PERMIT: Permit = { value: 0n, deadline: 0n, v: 0, r: `0x${"0".repeat(64)}`, s: `0x${"0".repeat(64)}` };
@@ -93,21 +104,17 @@ const PERMIT_TYPES = { Permit: [{ name: "owner", type: "address" }, { name: "spe
 const clamp = (v: string) => Math.max(0, Math.min(254, Math.floor(Number(v) || 0)));
 const hours = (v: string) => Math.max(1, clamp(v)); // the Repeat Guard's window: 1 to 254 hours
 
-/** Starting points: a whole line with its limits, and why it fits that kind of agent. */
-const STARTERS: { id: string; name: string; nameZh: string; why: string; whyZh: string; on: Record<Key, boolean>; cap: string; cool: string; trial: string; thr: string; win: string }[] = [
-  { id: "invoice", name: "Invoice agent", nameZh: "发票智能体", why: "Pays a known set of suppliers. New bank details get a test payment, never the invoice; big ones need two people.",
-    whyZh: "向一组已知的供应商付款。新的银行账户只能收到一笔试付款，拿不到发票全款；大额付款需要两个人审批。",
-    on: { "daily-cap": true, "payee-guard": true, breaker: true, "approval-2of3": true, "repeat-guard": true }, cap: "50", cool: "24", trial: "2", thr: "20", win: "24" },
-  { id: "procure", name: "Procurement bot", nameZh: "采购机器人", why: "Larger, less frequent orders. A higher cap and threshold, a longer cooling-off for a new vendor.",
-    whyZh: "订单金额更大、频率更低。更高的限额和阈值，新供应商的冷静期也更长。",
-    on: { "daily-cap": true, "payee-guard": true, breaker: true, "approval-2of3": true, "repeat-guard": true }, cap: "200", cool: "72", trial: "5", thr: "50", win: "72" },
-  { id: "refund", name: "Refund desk", nameZh: "退款台", why: "Pays customers it has never paid before, so no payee book or Breaker: the daily cap and approvals carry the weight.",
-    whyZh: "要付款给从未付过的客户，所以不用收款方名单和 Breaker：主要靠每日限额和审批把关。",
-    on: { "daily-cap": true, "payee-guard": false, breaker: false, "approval-2of3": true, "repeat-guard": true }, cap: "100", cool: "24", trial: "2", thr: "10", win: "24" },
-  { id: "allowance", name: "Small allowance", nameZh: "小额额度", why: "For a new or experimental agent: a few USD₮0 a day, saved payees only, one stranger blows it.",
-    whyZh: "适合新的或试验中的智能体：每天几个 USD₮0，只付给已保存的收款方，一次付给陌生地址就熔断。",
-    on: { "daily-cap": true, "payee-guard": true, breaker: true, "approval-2of3": false, "repeat-guard": false }, cap: "10", cool: "24", trial: "1", thr: "20", win: "24" },
-];
+/** Templates (lib/templates): a whole line with real-world limits, and a team wallet on mainnet that runs it. */
+const T0 = TEMPLATES[0];
+const onOf = (x: Template) => Object.fromEntries(FUSES.map((f) => [f.key, (x.fuses as readonly string[]).includes(f.key)])) as Record<Key, boolean>;
+/** A template's setting(s) for one fuse, in the order the form holds them ([a] or [a, b]); none for the breakers. */
+const limitsFor = (l: Limits, k: FuseKey): (number | undefined)[] =>
+  k === "daily-cap" ? [l.cap] : k === "per-payment-cap" ? [l.perPayment] : k === "payee-guard" ? [l.coolingOff, l.trial] : k === "strict-payee-book" ? [l.coolingOff]
+    : k === "approval-2of3" || k === "lead-approver" ? [l.approvalsAbove] : k === "repeat-guard" ? [l.repeatHours] : [];
+/** The simulator's ?f= for a template: fuseId[:a[:b]] per fuse. */
+const simOf = (x: Template) => x.fuses.map((k) => [fuseOf(k).id, ...limitsFor(x.limits, k)].join(":")).join(",");
+/** A cap (Daily Cap or Per-Payment Cap) limits amounts without approvers; a template without one leans on its approval fuse. */
+const capped = (x: Template) => x.fuses.some((k) => fuseOf(k).socket === 1);
 
 function Toggle({ on, flip, name }: { on: boolean; flip: () => void; name: string }) {
   const { t } = useLang();
@@ -125,14 +132,15 @@ export default function NewWalletView() {
   const q = useTxQueue<Ctx>();
   // designers can reprice their fuses, so the wizard reads today's fee and accepts exactly that
   const { data: market } = useMarket();
-  const feeOf = (f: (typeof FUSES)[number]) => { const m = market?.fuses.find((x) => x.fuseId === f.id); return m ? parseUnits(m.fee, 6) : f.fee; };
+  const feeOf = (f: Fuse) => { const m = market?.fuses.find((x) => x.fuseId === f.id); return m ? parseUnits(m.fee, 6) : f.fee; };
   const [agent, setAgent] = useState("");
-  const [on, setOn] = useState<Record<Key, boolean>>({ "daily-cap": true, "payee-guard": true, breaker: true, "approval-2of3": true, "repeat-guard": true });
-  const [cap, setCap] = useState("50"); const [cool, setCool] = useState("24"); const [trial, setTrial] = useState("2"); const [thr, setThr] = useState("20"); const [win, setWin] = useState("24");
+  const [on, setOn] = useState<Record<Key, boolean>>(() => onOf(T0));
+  // one value per kind of setting: Payee Guard and Strict Payee Book share the cooling-off, Two of Three and Lead Approver the threshold
+  const [cap, setCap] = useState(String(T0.limits.cap ?? 50)); const [per, setPer] = useState(String(T0.limits.perPayment ?? 50)); const [cool, setCool] = useState(String(T0.limits.coolingOff ?? 24)); const [trial, setTrial] = useState(String(T0.limits.trial ?? 2)); const [thr, setThr] = useState(String(T0.limits.approvalsAbove ?? 20)); const [win, setWin] = useState(String(T0.limits.repeatHours ?? 24));
   const [approvers, setApprovers] = useState(["", "", ""]);
   // quick setup (the default): what the agent does, who it pays, a daily limit and the money; the rest are defaults
   const [quick, setQuick] = useState(true);
-  const [starterId, setStarterId] = useState("invoice");
+  const [starterId, setStarterId] = useState(T0.id);
   const [payees, setPayees] = useState<string[]>([""]);
   const [deposit, setDeposit] = useState("0.05"); const [float, setFloat] = useState("0");
   // an agent with no OKB can't send its payments: the wizard can hand it some gas
@@ -158,11 +166,17 @@ export default function NewWalletView() {
     setQuick(false); // the fuses were already chosen: show them, not the starter questions
     const ask = new Map(f.split(",").map((t) => { const [id, a, b] = t.split(":"); return [Number(id), { a, b }] as const; }));
     setOn(Object.fromEntries(FUSES.map((x) => [x.key, ask.has(x.id)])) as Record<Key, boolean>);
-    const v = (id: number, k: "a" | "b") => ask.get(id)?.[k];
-    const [dc, pg, , ap, rg] = FUSES;
-    if (v(dc.id, "a")) setCap(v(dc.id, "a")!); if (v(pg.id, "a")) setCool(v(pg.id, "a")!); if (v(pg.id, "b")) setTrial(v(pg.id, "b")!); if (v(ap.id, "a")) setThr(v(ap.id, "a")!); if (v(rg.id, "a")) setWin(v(rg.id, "a")!);
+    for (const x of FUSES) {
+      const { a, b } = ask.get(x.id) ?? {}; if (!a) continue;
+      if (x.key === "daily-cap") setCap(a); else if (x.key === "per-payment-cap") setPer(a); else if (x.socket === 2) setCool(a); else if (x.socket === 4) setThr(a); else if (x.key === "repeat-guard") setWin(a);
+      if (x.key === "payee-guard" && b) setTrial(b);
+    }
   }, []);
-  const simLink = `/app/simulate?f=${FUSES.filter((x) => on[x.key]).map((x) => (x.key === "daily-cap" ? `${x.id}:${clamp(cap)}` : x.key === "payee-guard" ? `${x.id}:${clamp(cool)}:${clamp(trial)}` : x.key === "approval-2of3" ? `${x.id}:${clamp(thr)}` : x.key === "repeat-guard" ? `${x.id}:${hours(win)}` : `${x.id}`)).join(",")}`;
+  /** What each fuse is installed with: the form's values, 8-bit, amounts in 1 USD₮0 steps. */
+  const paramsOf = (f: Fuse) => f.socket === 3 ? { token: ZERO, unit: 0n, a: 0, b: 0 }
+    : f.socket === 5 ? { token: ZERO, unit: 0n, a: hours(win), b: 0 }
+    : { token: DEP.usdt0 as Address, unit: USDT, a: f.key === "daily-cap" ? clamp(cap) : f.key === "per-payment-cap" ? clamp(per) : f.socket === 2 ? clamp(cool) : clamp(thr), b: f.key === "payee-guard" ? clamp(trial) : 0 };
+  const simLink = `/app/simulate?f=${FUSES.filter((x) => on[x.key]).map((x) => { const p = paramsOf(x); return x.socket === 3 ? `${x.id}` : x.key === "payee-guard" ? `${x.id}:${p.a}:${p.b}` : `${x.id}:${p.a}`; }).join(",")}`;
   useEffect(() => {
     if (!account) return;
     Promise.all([pub.getBalance({ address: account }), pub.readContract({ address: DEP.usdt0 as Address, abi: erc20, functionName: "balanceOf", args: [account] })]).then(([okb, usdt]) => setBal({ okb, usdt })).catch(() => {});
@@ -173,17 +187,30 @@ export default function NewWalletView() {
   const floatUnits = (() => { try { return parseUnits(float || "0", 6); } catch { return -1n; } })();
   const goodPayees = payees.filter((p) => p.trim());
   const gasWei = (() => { try { return parseEther(gas || "0"); } catch { return -1n; } })();
-  // only the Daily Cap and Two of Three read how much is paid for every payee: without one, a saved payee can be sent everything
-  const noLimit = Object.values(on).some(Boolean) && !on["daily-cap"] && !on["approval-2of3"];
+  // only the Daily Cap and Two of Three (and their rivals) read how much is paid for every payee: without one, a saved payee can be sent everything
+  const noLimit = Object.values(on).some(Boolean) && !FUSES.some((f) => on[f.key] && limitsAmounts(f));
+  const anyApproval = on["approval-2of3"] || on["lead-approver"];
+  const seatOk = (i: number) => isAddress(approvers[i].trim(), { strict: false });
+  // a fuse the registry doesn't list (yet) would revert the setup
+  const unlisted = market ? FUSES.find((f) => on[f.key] && !market.fuses.some((m) => m.fuseId === f.id && m.listed)) : undefined;
   const NO_LIMIT = tr("Turn on the Daily Cap or Two of Three. Without one, nothing limits how much the agent can send to a saved payee.", "请开启 Daily Cap 或 Two of Three。两者都不开，智能体向已保存的收款方付多少都没有限制。");
   const problems = useMemo(() => {
     const p: string[] = [];
+    const seat = (i: number) => isAddress(approvers[i].trim(), { strict: false });
     if (!account) p.push(tr("Connect a wallet: it becomes the owner.", "请连接钱包：它将成为所有者。"));
     if (!isAddress(agent.trim(), { strict: false })) p.push(tr("Enter your agent's address.", "请输入智能体的地址。"));
     else if (account && agent.trim().toLowerCase() === account.toLowerCase()) p.push(tr("Use a separate key for the agent, not your own.", "请给智能体用单独的密钥，不要用你自己的。"));
     if (!Object.values(on).some(Boolean)) p.push(tr("Pick at least one fuse.", "请至少选择一个保险丝。"));
     else if (noLimit) p.push(NO_LIMIT);
+    if (unlisted) p.push(tr(`${unlisted.name} isn't listed in the registry right now.`, `${unlisted.name} 目前没有在注册表中上架。`));
     if (on["approval-2of3"] && approvers.some((a) => !isAddress(a.trim(), { strict: false }))) p.push(tr("Two of Three needs three approver addresses.", "Two of Three 需要三个审批人地址。"));
+    else if (on["lead-approver"] && !(seat(0) && (seat(1) || seat(2)))) p.push(tr("Lead Approver needs seat 1 and at least one more approver.", "Lead Approver 需要 1 号席位和至少一位其他审批人。"));
+    else if (anyApproval && approvers.some((a) => a.trim() && !isAddress(a.trim(), { strict: false }))) p.push(tr("An approver isn't a valid address.", "有一位审批人不是有效地址。"));
+    else if (anyApproval) {
+      const seats = approvers.map((a) => a.trim().toLowerCase()).filter(Boolean);
+      if (new Set(seats).size !== seats.length) p.push(tr("Name each approver once.", "每位审批人只能出现一次。"));
+      else if (seats.includes(agent.trim().toLowerCase())) p.push(tr("Your agent can't be one of its own approvers.", "智能体不能做自己的审批人。"));
+    }
     if (goodPayees.some((x) => !isAddress(x.trim(), { strict: false }))) p.push(tr("A saved payee isn't a valid address.", "有一个已保存的收款方不是有效地址。"));
     if (depositUnits < 0n || floatUnits < 0n) p.push(tr("Amounts must be numbers, up to 6 decimals.", "金额必须是数字，最多 6 位小数。"));
     if (bal && depositUnits + floatUnits > bal.usdt) p.push(tr(`You have ${Number(bal.usdt) / 1e6} USD₮0; the deposit and float need ${Number(depositUnits + floatUnits) / 1e6}.`, `你持有 ${Number(bal.usdt) / 1e6} USD₮0，预存费用和钱包资金共需 ${Number(depositUnits + floatUnits) / 1e6}。`));
@@ -191,12 +218,10 @@ export default function NewWalletView() {
     else if (bal && gasWei > 0n && bal.okb <= gasWei) p.push(tr(`The agent's gas (${gas} OKB) is more than the OKB you have; lower it or top up.`, `给智能体的 gas（${gas} OKB）超过了你持有的 OKB；请调低或充值。`));
     if (gasWei < 0n) p.push(tr("Agent gas must be a number of OKB.", "智能体 gas 必须是一个 OKB 数值。"));
     return p;
-  }, [account, agent, on, approvers, goodPayees, depositUnits, floatUnits, bal, gas, gasWei, noLimit, NO_LIMIT, tr]);
+  }, [account, agent, on, approvers, goodPayees, depositUnits, floatUnits, bal, gas, gasWei, noLimit, NO_LIMIT, tr, unlisted, anyApproval]);
 
-  const ZERO = "0x0000000000000000000000000000000000000000" as Address;
-  const paramsOf = (f: (typeof FUSES)[number]) => f.key === "breaker" ? { token: ZERO, unit: 0n, a: 0, b: 0 }
-    : f.key === "repeat-guard" ? { token: ZERO, unit: 0n, a: hours(win), b: 0 }
-    : { token: DEP.usdt0 as Address, unit: USDT, a: f.key === "daily-cap" ? clamp(cap) : f.key === "payee-guard" ? clamp(cool) : clamp(thr), b: f.key === "payee-guard" ? clamp(trial) : 0 };
+  // the approver seats as sent: an empty seat stays empty (Lead Approver needs seat 1 and one more)
+  const seatsOf = () => approvers.map((a) => (a.trim() ? getAddress(a.trim().toLowerCase()) : ZERO)) as [Address, Address, Address];
   const remember = (c: Ctx) => { try { const k = "fusebox:mine"; const list = JSON.parse(localStorage.getItem(k) || "[]"); list.unshift({ address: c.wallet, block: c.block, owner: account }); localStorage.setItem(k, JSON.stringify(list.slice(0, 20))); } catch {} };
 
   // three taps through FuseboxSetup: a free USD₮0 permit, one transaction that does every step, then accept ownership
@@ -205,7 +230,7 @@ export default function NewWalletView() {
     const pull = depositUnits + floatUnits;
     const installs = FUSES.filter((f) => on[f.key]);
     const names = installs.map((f) => f.name).join(", ");
-    const seats = on["approval-2of3"] ? approvers.map((a) => getAddress(a.trim().toLowerCase())) as [Address, Address, Address] : [ZERO, ZERO, ZERO] as [Address, Address, Address];
+    const seats = anyApproval ? seatsOf() : [ZERO, ZERO, ZERO] as [Address, Address, Address];
     const salt = toHex(crypto.getRandomValues(new Uint8Array(32)));
     const money = [depositUnits > 0n && tr(`${deposit} USD₮0 fees`, `${deposit} USD₮0 费用`), floatUnits > 0n && tr(`${float} USD₮0 to spend`, `${float} USD₮0 可支出`), gasWei > 0n && tr(`${gas} OKB agent gas`, `${gas} OKB 智能体 gas`)].filter(Boolean).join(" · ");
     return [
@@ -270,11 +295,14 @@ export default function NewWalletView() {
       { id: "token", label: tr("Let it pay in USD₮0", "启用 USD₮0 付款"), run: (c) => write({ ...W(), address: c.wallet!, functionName: "setToken", args: [DEP.usdt0 as Address, true] }) },
     ];
     FUSES.filter((f) => on[f.key]).forEach((f) => {
-      const detail = f.key === "daily-cap" ? tr(`${clamp(cap)} USD₮0 a day`, `每天 ${clamp(cap)} USD₮0`) : f.key === "payee-guard" ? tr(`${clamp(cool)} h cooling-off, ${clamp(trial)} USD₮0 trial`, `${clamp(cool)} 小时冷静期，试付 ${clamp(trial)} USD₮0`) : f.key === "approval-2of3" ? tr(`approvals over ${clamp(thr)} USD₮0`, `超过 ${clamp(thr)} USD₮0 需审批`) : f.key === "repeat-guard" ? tr(`the same payment once per ${hours(win)} h`, `同一笔付款每 ${hours(win)} 小时只付一次`) : tr("trips on strangers", "遇陌生地址即触发");
+      const detail = f.key === "daily-cap" ? tr(`${clamp(cap)} USD₮0 a day`, `每天 ${clamp(cap)} USD₮0`) : f.key === "per-payment-cap" ? tr(`at most ${clamp(per)} USD₮0 a payment`, `单笔最多 ${clamp(per)} USD₮0`)
+        : f.key === "payee-guard" ? tr(`${clamp(cool)} h cooling-off, ${clamp(trial)} USD₮0 trial`, `${clamp(cool)} 小时冷静期，试付 ${clamp(trial)} USD₮0`) : f.key === "strict-payee-book" ? tr(`${clamp(cool)} h cooling-off, no trial`, `${clamp(cool)} 小时冷静期，无试付`)
+        : f.key === "approval-2of3" ? tr(`approvals over ${clamp(thr)} USD₮0`, `超过 ${clamp(thr)} USD₮0 需审批`) : f.key === "lead-approver" ? tr(`approvals over ${clamp(thr)} USD₮0, one from seat 1`, `超过 ${clamp(thr)} USD₮0 需审批，其中一份来自 1 号席位`)
+        : f.key === "repeat-guard" ? tr(`the same payment once per ${hours(win)} h`, `同一笔付款每 ${hours(win)} 小时只付一次`) : f.key === "two-strike-breaker" ? tr("refuses a first stranger, trips on a second", "拒绝第一个陌生地址，第二个即触发") : tr("trips on strangers", "遇陌生地址即触发");
       steps.push({ id: `fuse-${f.key}`, label: tr(`Splice in ${f.name}`, `接入 ${f.name}`), detail: tr(`${detail} · ${Number(feeOf(f)) / 1e6} USD₮0 per check`, `${detail} · 每次检查 ${Number(feeOf(f)) / 1e6} USD₮0`), run: (c) => write({ ...W(), address: c.wallet!, functionName: "addFuse", args: [BigInt(f.id), paramsOf(f), feeOf(f)] }) });
     });
     goodPayees.forEach((p, i) => steps.push({ id: `payee-${i}`, label: tr("Save a payee", "保存收款方"), detail: short(p.trim()), run: (c) => write({ ...W(), address: c.wallet!, functionName: "addPayee", args: [getAddress(p.trim().toLowerCase())] }) }));
-    if (on["approval-2of3"]) steps.push({ id: "approvers", label: tr("Seat the three approvers", "设置三位审批人"), detail: approvers.map((a) => short(a.trim())).join(" · "), run: (c) => write({ ...W(), address: c.wallet!, functionName: "setApprovers", args: [approvers.map((a) => getAddress(a.trim().toLowerCase())) as [Address, Address, Address]] }) });
+    if (anyApproval) steps.push({ id: "approvers", label: on["approval-2of3"] ? tr("Seat the three approvers", "设置三位审批人") : tr("Seat the approvers", "设置审批人"), detail: approvers.filter((a) => a.trim()).map((a) => short(a.trim())).join(" · "), run: (c) => write({ ...W(), address: c.wallet!, functionName: "setApprovers", args: [seatsOf()] }) });
     if (depositUnits > 0n) {
       steps.push({ id: "approve", label: tr("Allow the registry to take the fee deposit", "允许注册表划转预存费用"), detail: `${deposit} USD₮0`, run: async () => {
         const have = await pub.readContract({ address: DEP.usdt0 as Address, abi: erc20, functionName: "allowance", args: [account!, CURRENT.registry] });
@@ -306,16 +334,35 @@ export default function NewWalletView() {
   useEffect(() => { if (made?.wallet) setTimeout(() => document.querySelector(".done-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 150); }, [made?.wallet]);
 
   const toggle = (k: Key) => setOn({ ...on, [k]: !on[k] });
-  const approversReady = [1, 2].every((i) => isAddress(approvers[i].trim(), { strict: false }));
-  // in quick setup a starter never turns on Two of Three by itself: it waits for two named approvers
-  const applyStarter = (x: (typeof STARTERS)[number]) => { setStarterId(x.id); setOn(quick ? { ...x.on, "approval-2of3": x.on["approval-2of3"] && approversReady } : x.on); setWin(x.win); setCap(x.cap); setCool(x.cool); setTrial(x.trial); setThr(x.thr); };
-  const starter = STARTERS.find((x) => x.id === starterId) ?? STARTERS[0];
-  // quick setup never blocks on approvers: Two of Three switches on once two more people are named
+  const approversReady = seatOk(1) && seatOk(2);
+  const leadReady = seatOk(1) || seatOk(2);
+  const tpl = TEMPLATES.find((x) => x.id === starterId) ?? T0;
+  // in quick setup a template's approval fuse waits for named approvers (Two of Three: two more, Lead Approver: one
+  // more besides you), unless the template has no cap, when the approvals are its only limit on amounts
+  const gated = (x: Template, o: Record<Key, boolean>) => ({ ...o, "approval-2of3": o["approval-2of3"] && (approversReady || !capped(x)), "lead-approver": o["lead-approver"] && (leadReady || !capped(x)) });
+  const fill = (l: Limits) => {
+    if (l.cap !== undefined) setCap(String(l.cap)); if (l.perPayment !== undefined) setPer(String(l.perPayment)); if (l.coolingOff !== undefined) setCool(String(l.coolingOff));
+    if (l.trial !== undefined) setTrial(String(l.trial)); if (l.approvalsAbove !== undefined) setThr(String(l.approvalsAbove)); if (l.repeatHours !== undefined) setWin(String(l.repeatHours));
+  };
+  // a template only fills the form: every fuse and value stays editable
+  const applyTemplate = (x: Template) => { setStarterId(x.id); setOn(quick ? gated(x, onOf(x)) : onOf(x)); fill(x.limits); };
+  // quick setup never blocks on approvers: the approval fuse switches on once the people are named
   useEffect(() => {
     if (!quick) return;
-    const want = starter.on["approval-2of3"] && approversReady;
-    setOn((o) => (o["approval-2of3"] === want ? o : { ...o, "approval-2of3": want }));
-  }, [quick, starter, approversReady, on]);
+    const want = gated(tpl, onOf(tpl));
+    setOn((o) => (o["approval-2of3"] === want["approval-2of3"] && o["lead-approver"] === want["lead-approver"] ? o : { ...o, "approval-2of3": want["approval-2of3"], "lead-approver": want["lead-approver"] }));
+  }, [quick, tpl, approversReady, leadReady, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  const formFor = (k: FuseKey): string[] => k === "daily-cap" ? [cap] : k === "per-payment-cap" ? [per] : k === "payee-guard" ? [cool, trial] : k === "strict-payee-book" ? [cool]
+    : k === "approval-2of3" || k === "lead-approver" ? [thr] : k === "repeat-guard" ? [win] : [];
+  /** The form is exactly this template: the same fuses, the same values. */
+  const matches = (x: Template) => FUSES.every((f) => on[f.key] === (x.fuses as readonly string[]).includes(f.key)) && x.fuses.every((k) => limitsFor(x.limits, k).every((v, i) => String(v) === formFor(k)[i]));
+  const tplApproval = tpl.fuses.includes("approval-2of3") ? "2of3" : tpl.fuses.includes("lead-approver") ? "lead" : null;
+  const mustApprove = !!tplApproval && !capped(tpl);
+  const approvalSay = tplApproval === "lead"
+    ? tr(`Name one or two more approvers and anything over ${clamp(thr)} USD₮0 needs two signatures, one of them yours. Leave it empty to skip; you can add them later.`, `再指定一到两位审批人后，超过 ${clamp(thr)} USD₮0 的付款需要两人签名，其中一人必须是你。留空即跳过；以后也可以添加。`)
+    : mustApprove ? tr(`This template has no daily cap, so approvals are its limit: name two more approvers, and anything over ${clamp(thr)} USD₮0 needs two of the three of you to sign.`, `这个模板没有每日上限，审批就是它的限额：请再指定两位审批人，超过 ${clamp(thr)} USD₮0 的付款需要你们三人中的两人签名。`)
+    : tr(`Name two more approvers and anything over ${clamp(thr)} USD₮0 needs two of the three of you to sign. Leave it empty to skip; you can add them later.`, `再指定两位审批人后，超过 ${clamp(thr)} USD₮0 的付款需要你们三人中的两人签名。留空即跳过；以后也可以添加。`);
+  const liveTitle = tr("The same fuses on a Fusebox team wallet on X Layer mainnet, run at test size", "Fusebox 团队在 X Layer 主网上的钱包，保险丝相同，按测试金额运行");
   const modeSwitch = (
     <div className="wz-mode m" role="radiogroup" aria-label={tr("Setup mode", "设置模式")}>
       <button role="radio" aria-checked={quick} className={`dt-btn${quick ? " on" : ""}`} onClick={() => setQuick(true)}>{tr("Quick setup", "快速设置")}</button>
@@ -325,7 +372,7 @@ export default function NewWalletView() {
   );
   const quickApprovers = (
     <div className="addr-list m">
-      {[1, 2].map((i) => <div className="ar field" key={i}><input aria-label={tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)} value={approvers[i]} onChange={(e) => setApprovers(approvers.map((x, k) => (k === i ? e.target.value : x)))} placeholder={tr(`Approver ${i + 1} · 0x… (optional)`, `审批人 ${i + 1} · 0x…（可选）`)} spellCheck={false} /></div>)}
+      {[1, 2].map((i) => <div className="ar field" key={i}><input aria-label={tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)} value={approvers[i]} onChange={(e) => setApprovers(approvers.map((x, k) => (k === i ? e.target.value : x)))} placeholder={mustApprove ? tr(`Approver ${i + 1} · 0x…`, `审批人 ${i + 1} · 0x…`) : tr(`Approver ${i + 1} · 0x… (optional)`, `审批人 ${i + 1} · 0x…（可选）`)} spellCheck={false} /></div>)}
     </div>
   );
 
@@ -333,10 +380,32 @@ export default function NewWalletView() {
   const [step, setStep] = useState(0);
   const [describe, setDescribe] = useState(false);
   const STEPS = zh ? ["开始", "所有者", "智能体", "保险丝", "人员", "充值"] : ["Start", "Owner", "Agent", "Fuses", "People", "Fund"];
-  const GL: Record<Key, GlyphName> = { "daily-cap": "mine", "payee-guard": "approve", breaker: "stop", "approval-2of3": "x402", "repeat-guard": "copy" };
+  const GL: Record<Key, GlyphName> = { "daily-cap": "mine", "payee-guard": "approve", breaker: "stop", "approval-2of3": "x402", "repeat-guard": "copy", "per-payment-cap": "mine", "strict-payee-book": "approve", "two-strike-breaker": "stop", "lead-approver": "x402" };
   const agentErr = !agent.trim() ? tr("Enter the address your agent signs with.", "请输入智能体用来签名的地址。") : !isAddress(agent.trim(), { strict: false }) ? tr("That isn't an address.", "这不是一个有效地址。") : account && agent.trim().toLowerCase() === account.toLowerCase() ? tr("Use a separate key for the agent, not your own.", "请给智能体用单独的密钥，不要用你自己的。") : null;
   const blockNext = step === 2 && !!agentErr;
-  const activeStarter = STARTERS.find((x) => FUSES.every((f) => on[f.key] === x.on[f.key]) && (!x.on["daily-cap"] || cap === x.cap) && (!x.on["payee-guard"] || (cool === x.cool && trial === x.trial)) && (!x.on["approval-2of3"] || thr === x.thr) && (!x.on["repeat-guard"] || win === x.win));
+  const activeTpl = TEMPLATES.find(matches);
+  const leadOnly = on["lead-approver"] && !on["approval-2of3"];
+  const seatHint = (i: number) => leadOnly && i === 0 ? tr("Approver 1 · lead · 0x…", "审批人 1 · 主审批人 · 0x…") : leadOnly && i === 2 ? tr("Approver 3 · 0x… (optional)", "审批人 3 · 0x…（可选）") : tr(`Approver ${i + 1} · 0x…`, `审批人 ${i + 1} · 0x…`);
+  // phones: the team wallet that runs a template, opened in a new tab so the form keeps its answers
+  const liveRow = (x: Template) => (
+    <div className="mrows"><MRow className="tall" href={`/app/w/${x.live}`} ext icon={<Glyph name="find" size={16} />} title={tr(`See it live · ${short(x.live)}`, `查看实况 · ${short(x.live)}`)} sub={liveTitle} /></div>
+  );
+  const fuseCard = (f: Fuse) => (
+    <div key={f.key} className={`mcard mopt${on[f.key] ? " on" : ""}`}>
+      <div className="mopt-t">
+        <Glyph name={GL[f.key]} size={18} color={on[f.key] ? "var(--lime)" : "var(--dim)"} />
+        <span><b>{f.name}</b><small className="m">{Number(feeOf(f)) / 1e6} {tr("USD₮0 / check", "USD₮0 / 次检查")}</small></span>
+        <Toggle on={on[f.key]} flip={() => toggle(f.key)} name={f.name} />
+      </div>
+      {on[f.key] && f.key === "daily-cap" && <label className="mfield"><span className="m">{tr("Cap per day · USD₮0", "每日上限 · USD₮0")}</span><input aria-label={tr("Cap per day (USD₮0)", "每日上限（USD₮0）")} value={cap} onChange={(e) => setCap(e.target.value)} inputMode="decimal" /></label>}
+      {on[f.key] && f.key === "per-payment-cap" && <label className="mfield"><span className="m">{tr("At most per payment · USD₮0", "单笔上限 · USD₮0")}</span><input aria-label={tr("At most per payment (USD₮0)", "单笔上限（USD₮0）")} value={per} onChange={(e) => setPer(e.target.value)} inputMode="decimal" /></label>}
+      {on[f.key] && f.key === "payee-guard" && <div className="mopt-2"><label className="mfield"><span className="m">{tr("Cooling-off · h", "冷静期 · 小时")}</span><input aria-label={tr("Cooling-off (hours)", "冷静期（小时）")} value={cool} onChange={(e) => setCool(e.target.value)} inputMode="decimal" /></label><label className="mfield"><span className="m">{tr("Trial · USD₮0", "试付 · USD₮0")}</span><input aria-label={tr("Trial amount (USD₮0)", "试付额度（USD₮0）")} value={trial} onChange={(e) => setTrial(e.target.value)} inputMode="decimal" /></label></div>}
+      {on[f.key] && f.key === "strict-payee-book" && <label className="mfield"><span className="m">{tr("Cooling-off · h", "冷静期 · 小时")}</span><input aria-label={tr("Cooling-off (hours)", "冷静期（小时）")} value={cool} onChange={(e) => setCool(e.target.value)} inputMode="decimal" /></label>}
+      {on[f.key] && f.key === "repeat-guard" && <label className="mfield"><span className="m">{tr("Window · h", "时间窗口 · 小时")}</span><input aria-label={tr("Repeat window (hours)", "重复检测窗口（小时）")} value={win} onChange={(e) => setWin(e.target.value)} inputMode="numeric" /></label>}
+      {on[f.key] && f.socket === 4 && <label className="mfield"><span className="m">{tr("Approvals above · USD₮0", "审批阈值 · USD₮0")}</span><input aria-label={tr("Approvals above (USD₮0)", "审批阈值（USD₮0）")} value={thr} onChange={(e) => setThr(e.target.value)} inputMode="decimal" /></label>}
+      {!on[f.key] && <p className="mnote">{zh ? f.sayZh : f.say}</p>}
+    </div>
+  );
   const stepBox = useRef<HTMLDivElement>(null);
   const stepDir = useRef<1 | -1>(1);
   const go = (n: number) => { stepDir.current = n >= step ? 1 : -1; setStep(n); window.scrollTo({ top: 0 }); };
@@ -387,48 +456,39 @@ export default function NewWalletView() {
         </>}
         {step === 3 && quick && <>
           {modeSwitch}
-          <div><div className="mtitle">{tr("What does your agent do?", "你的智能体做什么？")}</div><p className="mcap" style={{ marginTop: 8 }}>{tr("Pick the closest; each comes with fuses and limits that fit.", "选最接近的一项；每项都配好了合适的保险丝和限额。")}</p></div>
-          <MChips label={tr("What your agent does", "智能体的用途")} items={STARTERS.map((x) => [x.id, zh ? x.nameZh : x.name] as const)} value={starterId} onChange={(id) => applyStarter(STARTERS.find((s) => s.id === id)!)} />
-          <p className="mnote">{zh ? starter.whyZh : starter.why}</p>
+          <div><div className="mtitle">{tr("What does your agent do?", "你的智能体做什么？")}</div><p className="mcap" style={{ marginTop: 8 }}>{tr("Pick a template: it fills in fuses and limits that fit. You can change any of it under Every setting.", "选一个模板：它会填好合适的保险丝和限额。你可以在“全部设置”里修改其中任何一项。")}</p></div>
+          <MChips label={tr("Templates", "模板")} items={TEMPLATES.map((x) => [x.id, zh ? x.nameZh : x.name] as const)} value={starterId} onChange={(id) => applyTemplate(TEMPLATES.find((x) => x.id === id)!)} />
+          <p className="mnote">{zh ? `${tpl.whoZh}${tpl.stopsZh}` : `${tpl.who} ${tpl.stops}`}</p>
+          {liveRow(tpl)}
           <div className="mcard" style={{ padding: 14 }}><div className="mkv"><span>{tr("Fuses", "保险丝")}</span><span>{FUSES.filter((f) => on[f.key]).map((f) => f.name).join(" · ")}</span></div></div>
           {on["daily-cap"] && <label className="mfield"><span className="m">{tr("At most a day · USD₮0", "每天最多 · USD₮0")}</span><input aria-label={tr("Cap per day (USD₮0)", "每日上限（USD₮0）")} value={cap} onChange={(e) => setCap(e.target.value)} inputMode="decimal" /></label>}
+          {on["per-payment-cap"] && <label className="mfield"><span className="m">{tr("At most per payment · USD₮0", "单笔最多 · USD₮0")}</span><input aria-label={tr("At most per payment (USD₮0)", "单笔上限（USD₮0）")} value={per} onChange={(e) => setPer(e.target.value)} inputMode="decimal" /></label>}
         </>}
         {step === 3 && !quick && <>
           {modeSwitch}
           <div><div className="mtitle">{tr("Pick the fuses", "选择保险丝")}</div><p className="mcap" style={{ marginTop: 8 }}>{tr("Every payment must pass all of them.", "每笔付款都必须通过所有保险丝。")}</p></div>
-          <MChips label={tr("Start from a line", "从一条线路开始")} items={STARTERS.map((x) => [x.id, zh ? x.nameZh : x.name] as const)} value={activeStarter?.id ?? null} onChange={(id) => { const x = STARTERS.find((s) => s.id === id)!; setOn(x.on); setWin(x.win); setCap(x.cap); setCool(x.cool); setTrial(x.trial); setThr(x.thr); }} />
-          {activeStarter && <p className="mnote">{zh ? activeStarter.whyZh : activeStarter.why}</p>}
+          <MChips label={tr("Start from a template", "从模板开始")} items={TEMPLATES.map((x) => [x.id, zh ? x.nameZh : x.name] as const)} value={activeTpl?.id ?? null} onChange={(id) => applyTemplate(TEMPLATES.find((x) => x.id === id)!)} />
+          {activeTpl && <><p className="mnote">{zh ? activeTpl.whoZh : activeTpl.who}</p>{liveRow(activeTpl)}</>}
           <MRow icon={<Glyph name="rob" size={16} />} title={tr("Describe your agent instead", "改为描述你的智能体")} sub={tr("Get a line of fuses, with reasons", "得到一条保险丝线路，并附上理由")} onClick={() => setDescribe(true)} />
-          {FUSES.map((f) => (
-            <div key={f.key} className={`mcard mopt${on[f.key] ? " on" : ""}`}>
-              <div className="mopt-t">
-                <Glyph name={GL[f.key]} size={18} color={on[f.key] ? "var(--lime)" : "var(--dim)"} />
-                <span><b>{f.name}</b><small className="m">{Number(feeOf(f)) / 1e6} {tr("USD₮0 / check", "USD₮0 / 次检查")}</small></span>
-                <Toggle on={on[f.key]} flip={() => toggle(f.key)} name={f.name} />
-              </div>
-              {on[f.key] && f.key === "daily-cap" && <label className="mfield"><span className="m">{tr("Cap per day · USD₮0", "每日上限 · USD₮0")}</span><input aria-label={tr("Cap per day (USD₮0)", "每日上限（USD₮0）")} value={cap} onChange={(e) => setCap(e.target.value)} inputMode="decimal" /></label>}
-              {on[f.key] && f.key === "payee-guard" && <div className="mopt-2"><label className="mfield"><span className="m">{tr("Cooling-off · h", "冷静期 · 小时")}</span><input aria-label={tr("Cooling-off (hours)", "冷静期（小时）")} value={cool} onChange={(e) => setCool(e.target.value)} inputMode="decimal" /></label><label className="mfield"><span className="m">{tr("Trial · USD₮0", "试付 · USD₮0")}</span><input aria-label={tr("Trial amount (USD₮0)", "试付额度（USD₮0）")} value={trial} onChange={(e) => setTrial(e.target.value)} inputMode="decimal" /></label></div>}
-              {on[f.key] && f.key === "repeat-guard" && <label className="mfield"><span className="m">{tr("Window · h", "时间窗口 · 小时")}</span><input aria-label={tr("Repeat window (hours)", "重复检测窗口（小时）")} value={win} onChange={(e) => setWin(e.target.value)} inputMode="numeric" /></label>}
-              {on[f.key] && f.key === "approval-2of3" && <label className="mfield"><span className="m">{tr("Approvals above · USD₮0", "审批阈值 · USD₮0")}</span><input aria-label={tr("Approvals above (USD₮0)", "审批阈值（USD₮0）")} value={thr} onChange={(e) => setThr(e.target.value)} inputMode="decimal" /></label>}
-              {!on[f.key] && <p className="mnote">{zh ? f.sayZh : f.say}</p>}
-            </div>
-          ))}
+          {FUSES.filter((f) => !f.rival).map(fuseCard)}
+          <div className="mlabel m"><span>{tr("Rival designs", "竞争设计")}</span><span>{tr("same sockets, other designers", "相同插槽，其他设计者")}</span></div>
+          {FUSES.filter((f) => f.rival).map(fuseCard)}
           {noLimit && <p className="mnote" role="alert" style={{ color: "var(--red)" }}>{NO_LIMIT}</p>}
           <Link className="m lime" href={simLink}>{tr("Test this line on sample payments →", "用示例付款测试这条线路 →")}</Link>
         </>}
         {step === 4 && <>
-          <div><div className="mtitle">{tr("Payees and approvers", "收款方和审批人")}</div><p className="mcap" style={{ marginTop: 8 }}>{on["payee-guard"] || on.breaker ? tr("Saved payees go straight through Payee Guard and the Breaker.", "已保存的收款方可以直接通过 Payee Guard 和 Breaker。") : tr("Payees you save now; you can add more later.", "现在保存的收款方；以后还可以添加更多。")}</p></div>
+          <div><div className="mtitle">{tr("Payees and approvers", "收款方和审批人")}</div><p className="mcap" style={{ marginTop: 8 }}>{FUSES.some((f) => on[f.key] && (f.socket === 2 || f.socket === 3)) ? tr("Saved payees go straight through Payee Guard and the Breaker.", "已保存的收款方可以直接通过 Payee Guard 和 Breaker。") : tr("Payees you save now; you can add more later.", "现在保存的收款方；以后还可以添加更多。")}</p></div>
           <div className="mlabel m"><span>{tr("Saved payees", "已保存的收款方")}</span><span>{goodPayees.length}</span></div>
           {payees.map((p, i) => <div className="mfield-row" key={i}><label className="mfield"><span className="sr">{tr(`Saved payee ${i + 1} address`, `已保存收款方 ${i + 1} 的地址`)}</span><input aria-label={tr(`Saved payee ${i + 1} address`, `已保存收款方 ${i + 1} 的地址`)} value={p} onChange={(e) => setPayees(payees.map((x, k) => (k === i ? e.target.value : x)))} placeholder="0x…" spellCheck={false} /></label><button className="mfield-x" onClick={() => setPayees(payees.filter((_, k) => k !== i))} aria-label={tr(`Remove saved payee ${i + 1}`, `移除已保存收款方 ${i + 1}`)}>✕</button></div>)}
           <button className="btn" style={{ justifyContent: "center" }} onClick={() => setPayees([...payees, ""])}>{tr("+ Add a payee", "+ 添加收款方")}</button>
-          {quick && starter.on["approval-2of3"] && <>
-            <div className="mlabel m"><span>{tr("Two people for big payments · optional", "大额付款需两人同意 · 可选")}</span></div>
-            <p className="mnote">{tr(`Name two more approvers and anything over ${clamp(thr)} USD₮0 needs two of the three of you. Leave empty to skip.`, `再指定两位审批人后，超过 ${clamp(thr)} USD₮0 的付款需要你们三人中的两人同意。留空即跳过。`)}</p>
-            {[1, 2].map((i) => <label className="mfield" key={i}><span className="sr">{tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)}</span><input aria-label={tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)} value={approvers[i]} onChange={(e) => setApprovers(approvers.map((x, k) => (k === i ? e.target.value : x)))} placeholder={tr(`Approver ${i + 1} · 0x… (optional)`, `审批人 ${i + 1} · 0x…（可选）`)} spellCheck={false} /></label>)}
+          {quick && tplApproval && <>
+            <div className="mlabel m"><span>{mustApprove ? tr("Two people for big payments", "大额付款需两人同意") : tr("Two people for big payments · optional", "大额付款需两人同意 · 可选")}</span></div>
+            <p className="mnote">{approvalSay}</p>
+            {[1, 2].map((i) => <label className="mfield" key={i}><span className="sr">{tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)}</span><input aria-label={tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)} value={approvers[i]} onChange={(e) => setApprovers(approvers.map((x, k) => (k === i ? e.target.value : x)))} placeholder={mustApprove ? tr(`Approver ${i + 1} · 0x…`, `审批人 ${i + 1} · 0x…`) : tr(`Approver ${i + 1} · 0x… (optional)`, `审批人 ${i + 1} · 0x…（可选）`)} spellCheck={false} /></label>)}
           </>}
-          {!quick && on["approval-2of3"] && <>
-            <div className="mlabel m"><span>{tr(`Approvers · two of three sign over ${clamp(thr)} USD₮0`, `审批人 · 超过 ${clamp(thr)} USD₮0 需三人中两人签名`)}</span></div>
-            {approvers.map((a, i) => <label className="mfield" key={i}><span className="sr">{tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)}</span><input aria-label={tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)} value={a} onChange={(e) => setApprovers(approvers.map((x, k) => (k === i ? e.target.value : x)))} placeholder={tr(`Approver ${i + 1} · 0x…`, `审批人 ${i + 1} · 0x…`)} spellCheck={false} /></label>)}
+          {!quick && anyApproval && <>
+            <div className="mlabel m"><span>{on["approval-2of3"] ? tr(`Approvers · two of three sign over ${clamp(thr)} USD₮0`, `审批人 · 超过 ${clamp(thr)} USD₮0 需三人中两人签名`) : tr(`Approvers · seat 1 and one more sign over ${clamp(thr)} USD₮0`, `审批人 · 超过 ${clamp(thr)} USD₮0 需 1 号席位和另一人签名`)}</span></div>
+            {approvers.map((a, i) => <label className="mfield" key={i}><span className="sr">{tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)}</span><input aria-label={tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)} value={a} onChange={(e) => setApprovers(approvers.map((x, k) => (k === i ? e.target.value : x)))} placeholder={seatHint(i)} spellCheck={false} /></label>)}
           </>}
         </>}
         {step === 5 && <>
@@ -448,7 +508,8 @@ export default function NewWalletView() {
             <span>{tr("Fuses", "保险丝")}</span><span>{tr(`${Object.values(on).filter(Boolean).length} · ${(Number(perDecision) / 1e6).toFixed(4)} USD₮0 a payment`, `${Object.values(on).filter(Boolean).length} · 每笔付款 ${(Number(perDecision) / 1e6).toFixed(4)} USD₮0`)}</span>
             <span>{tr("Fees cover", "费用可支付")}</span><span>{perDecision && depositUnits > 0n ? tr(`${Number(depositUnits / perDecision)} decisions`, `${Number(depositUnits / perDecision)} 次决策`) : "—"}</span>
             <span>{tr("Daily cap", "每日限额")}</span><span>{on["daily-cap"] ? `${clamp(cap)} USD₮0` : tr("off", "关闭")}</span>
-            <span>{tr("Approvals over", "审批阈值")}</span><span>{on["approval-2of3"] ? `${clamp(thr)} USD₮0` : tr("off", "关闭")}</span>
+            {on["per-payment-cap"] && <><span>{tr("One payment", "单笔上限")}</span><span>{`${clamp(per)} USD₮0`}</span></>}
+            <span>{tr("Approvals over", "审批阈值")}</span><span>{anyApproval ? `${clamp(thr)} USD₮0` : tr("off", "关闭")}</span>
             <span>{tr("Repeats", "重复付款")}</span><span>{on["repeat-guard"] ? tr(`once per ${hours(win)} h`, `每 ${hours(win)} 小时一次`) : tr("off", "关闭")}</span>
             <span>{tr("Saved payees", "已保存的收款方")}</span><span>{goodPayees.length}</span>
           </div></div>
@@ -477,6 +538,53 @@ export default function NewWalletView() {
           setDescribe(false);
         }} />
       </MSheet>
+    </div>
+  );
+
+  // desktop: the template cards (both modes) and one fuse with its settings (Every setting)
+  const tplCards = (full: boolean) => (
+    <>
+      <p className="m mute tpl-note">{tr("Each template links to a Fusebox team wallet on X Layer mainnet with the same fuses, run at test size.", "每个模板都链接到 Fusebox 团队在 X Layer 主网上的一个钱包：保险丝相同，按测试金额运行。")}</p>
+      <div className="starters" role="group" aria-label={full ? tr("Start from a template", "从模板开始") : tr("What your agent does", "智能体的用途")}>
+        {TEMPLATES.map((x) => {
+          const sel = full ? activeTpl?.id === x.id : starterId === x.id;
+          return (
+            <div key={x.id} className={`starter${sel ? " on" : ""}`}>
+              <button onClick={() => applyTemplate(x)} aria-pressed={sel}>
+                <b>{zh ? x.nameZh : x.name}</b>
+                <span className="m mute">{x.fuses.map((k) => fuseOf(k).name).join(" · ")}</span>
+                <span className="starter-why">{zh ? x.whoZh : x.who}</span>
+                <span className="starter-stops">{zh ? x.stopsZh : x.stops}</span>
+              </button>
+              <span className="starter-acts m">
+                {full && <Link className="lime" href={`/app/simulate?f=${simOf(x)}`}>{tr("Test it →", "测试 →")}</Link>}
+                <a className="lime" href={`/app/w/${x.live}`} target="_blank" rel="noreferrer" title={liveTitle}>{tr("See it live", "查看实况")} · <span className="addr">{short(x.live)}</span> ↗</a>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+  const fuseOpt = (f: Fuse) => (
+    <div className="fopt" key={f.key}>
+      <Toggle on={on[f.key]} flip={() => toggle(f.key)} name={f.name} />
+      <div>
+        <h4>{f.name}<small>{Number(feeOf(f)) / 1e6} {tr("USD₮0 / check", "USD₮0 / 次检查")}</small></h4>
+        <p>{zh ? f.sayZh : f.say}</p>
+        {on[f.key] && f.key === "daily-cap" && <div className="prow"><Field label={tr("Cap per day", "每日上限")} suffix="USD₮0" v={cap} set={setCap} /></div>}
+        {on[f.key] && f.key === "per-payment-cap" && <div className="prow"><Field label={tr("At most per payment", "单笔上限")} suffix="USD₮0" v={per} set={setPer} /></div>}
+        {on[f.key] && f.key === "payee-guard" && <div className="prow"><Field label={tr("Cooling-off", "冷静期")} suffix={tr("hours", "小时")} v={cool} set={setCool} /><Field label={tr("Trial amount", "试付额度")} suffix="USD₮0" v={trial} set={setTrial} /></div>}
+        {on[f.key] && f.key === "strict-payee-book" && <div className="prow"><Field label={tr("Cooling-off", "冷静期")} suffix={tr("hours", "小时")} v={cool} set={setCool} /></div>}
+        {on[f.key] && f.key === "repeat-guard" && <div className="prow"><Field label={tr("Window", "时间窗口")} suffix={tr("hours", "小时")} v={win} set={setWin} /></div>}
+        {on[f.key] && f.socket === 4 && <div className="prow"><Field label={tr("Approvals above", "审批阈值")} suffix="USD₮0" v={thr} set={setThr} /></div>}
+        {/* one set of approver seats, under the first approval fuse on the line */}
+        {on[f.key] && (f.key === "approval-2of3" || (f.key === "lead-approver" && leadOnly)) && (
+          <div className="addr-list m" style={{ marginTop: 12 }}>
+            {approvers.map((a, i) => <div className="ar field" key={i}><input aria-label={tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)} value={a} onChange={(e) => setApprovers(approvers.map((x, k) => (k === i ? e.target.value : x)))} placeholder={seatHint(i)} spellCheck={false} /></div>)}
+          </div>
+        )}
+      </div>
     </div>
   );
 
@@ -524,18 +632,8 @@ export default function NewWalletView() {
             <div>
               {quick ? <>
               <h3>{tr("What does your agent do?", "你的智能体做什么？")}</h3>
-              <p className="lead">{tr("Pick the closest. Each one is a set of fuses with limits that fit; you can change any of it under Every setting.", "选最接近的一项。每项都是一组配好合适限额的保险丝；你可以在“全部设置”里修改其中任何一项。")}</p>
-              <div className="starters" role="group" aria-label={tr("What your agent does", "智能体的用途")}>
-                {STARTERS.map((x) => (
-                  <div key={x.id} className={`starter${starterId === x.id ? " on" : ""}`}>
-                    <button onClick={() => applyStarter(x)} aria-pressed={starterId === x.id}>
-                      <b>{zh ? x.nameZh : x.name}</b>
-                      <span className="m mute">{FUSES.filter((y) => x.on[y.key]).map((y) => y.name).join(" · ")}</span>
-                      <span className="starter-why">{zh ? x.whyZh : x.why}</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <p className="lead">{tr("Pick a template. It fills in fuses and limits that fit, and you can change any of it under Every setting.", "选一个模板。它会填好合适的保险丝和限额，你可以在“全部设置”里修改其中任何一项。")}</p>
+              {tplCards(false)}
               <div className="fopt"><span /><div>
                 <h4>{tr("Who does it pay?", "它付款给谁？")}</h4>
                 <p>{tr("Addresses your agent pays without a second look. You can add more later.", "智能体可以直接付款、无需再次确认的地址。以后还可以添加更多。")}</p>
@@ -545,7 +643,8 @@ export default function NewWalletView() {
                 </div>
               </div></div>
               {on["daily-cap"] && <div className="fopt"><span /><div><h4>{tr("How much a day, at most?", "每天最多付多少？")}</h4><p>{tr("The Daily Cap stops anything past this in one UTC day, however the agent is asked.", "无论智能体被怎么要求，Daily Cap 都会拦截一个 UTC 日内超出这个数的付款。")}</p><div className="prow"><Field label={tr("Cap per day", "每日上限")} suffix="USD₮0" v={cap} set={setCap} /></div></div></div>}
-              {starter.on["approval-2of3"] && <div className="fopt"><span /><div><h4>{tr("Two people for big payments", "大额付款需两人同意")} <small>{tr("optional", "可选")}</small></h4><p>{tr(`Name two more approvers and anything over ${clamp(thr)} USD₮0 needs two of the three of you to sign. Leave it empty to skip; you can add them later.`, `再指定两位审批人后，超过 ${clamp(thr)} USD₮0 的付款需要你们三人中的两人签名。留空即跳过；以后也可以添加。`)}</p>{quickApprovers}</div></div>}
+              {on["per-payment-cap"] && <div className="fopt"><span /><div><h4>{tr("How much in one payment, at most?", "单笔最多付多少？")}</h4><p>{tr("The Per-Payment Cap stops any single payment over this, whatever was spent today.", "无论当天已付多少，Per-Payment Cap 都会拦截超过这个数的单笔付款。")}</p><div className="prow"><Field label={tr("At most per payment", "单笔上限")} suffix="USD₮0" v={per} set={setPer} /></div></div></div>}
+              {tplApproval && <div className="fopt"><span /><div><h4>{tr("Two people for big payments", "大额付款需两人同意")} {!mustApprove && <small>{tr("optional", "可选")}</small>}</h4><p>{approvalSay}</p>{quickApprovers}</div></div>}
               </> : <>
               <h3>{tr("Pick the fuses", "选择保险丝")}</h3>
               <p className="lead">{tr(<>Each fuse is a TapeOut circuit on X Layer. A payment needs a yes from every fuse you splice in, and each check pays the fuse&apos;s designer.</>, <>每个保险丝都是 X Layer 上的一个 TapeOut 电路。一笔付款需要你接入的每个保险丝都说“是”，每次检查都会向保险丝的设计者付费。</>)}</p>
@@ -555,43 +654,11 @@ export default function NewWalletView() {
                 if (g.payees.length) setPayees(g.payees);
                 if (g.approvers.length) setApprovers((cur) => [0, 1, 2].map((i) => g.approvers[i] ?? cur[i]));
               }} />
-              <div className="starters" role="group" aria-label={tr("Start from a line", "从一条线路开始")}>
-                {STARTERS.map((x) => {
-                  const active = FUSES.every((f) => on[f.key] === x.on[f.key]) && (!x.on["daily-cap"] || cap === x.cap) && (!x.on["payee-guard"] || (cool === x.cool && trial === x.trial)) && (!x.on["approval-2of3"] || thr === x.thr) && (!x.on["repeat-guard"] || win === x.win);
-                  const f = FUSES.filter((y) => x.on[y.key]).map((y) => (y.key === "daily-cap" ? `${y.id}:${x.cap}` : y.key === "payee-guard" ? `${y.id}:${x.cool}:${x.trial}` : y.key === "approval-2of3" ? `${y.id}:${x.thr}` : y.key === "repeat-guard" ? `${y.id}:${x.win}` : `${y.id}`)).join(",");
-                  return (
-                    <div key={x.id} className={`starter${active ? " on" : ""}`}>
-                      <button onClick={() => { setOn(x.on); setWin(x.win); setCap(x.cap); setCool(x.cool); setTrial(x.trial); setThr(x.thr); }} aria-pressed={active}>
-                        <b>{zh ? x.nameZh : x.name}</b>
-                        <span className="m mute">{FUSES.filter((y) => x.on[y.key]).map((y) => y.name).join(" · ")}</span>
-                        <span className="starter-why">{zh ? x.whyZh : x.why}</span>
-                      </button>
-                      <Link className="m lime" href={`/app/simulate?f=${f}`}>{tr("Test it →", "测试 →")}</Link>
-                    </div>
-                  );
-                })}
-              </div>
+              {tplCards(true)}
               {noLimit && <div className="wz-nolimit" role="alert">{NO_LIMIT}</div>}
-              {FUSES.map((f) => (
-                <div className="fopt" key={f.key}>
-                  <Toggle on={on[f.key]} flip={() => toggle(f.key)} name={f.name} />
-                  <div>
-                    <h4>{f.name}<small>{Number(feeOf(f)) / 1e6} {tr("USD₮0 / check", "USD₮0 / 次检查")}</small></h4>
-                    <p>{zh ? f.sayZh : f.say}</p>
-                    {on[f.key] && f.key === "daily-cap" && <div className="prow"><Field label={tr("Cap per day", "每日上限")} suffix="USD₮0" v={cap} set={setCap} /></div>}
-                    {on[f.key] && f.key === "payee-guard" && <div className="prow"><Field label={tr("Cooling-off", "冷静期")} suffix={tr("hours", "小时")} v={cool} set={setCool} /><Field label={tr("Trial amount", "试付额度")} suffix="USD₮0" v={trial} set={setTrial} /></div>}
-                    {on[f.key] && f.key === "repeat-guard" && <div className="prow"><Field label={tr("Window", "时间窗口")} suffix={tr("hours", "小时")} v={win} set={setWin} /></div>}
-                    {on[f.key] && f.key === "approval-2of3" && (
-                      <>
-                        <div className="prow"><Field label={tr("Approvals above", "审批阈值")} suffix="USD₮0" v={thr} set={setThr} /></div>
-                        <div className="addr-list m" style={{ marginTop: 12 }}>
-                          {approvers.map((a, i) => <div className="ar field" key={i}><input aria-label={tr(`Approver ${i + 1} address`, `审批人 ${i + 1} 地址`)} value={a} onChange={(e) => setApprovers(approvers.map((x, k) => (k === i ? e.target.value : x)))} placeholder={tr(`Approver ${i + 1} · 0x…`, `审批人 ${i + 1} · 0x…`)} spellCheck={false} /></div>)}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
+              {FUSES.filter((f) => !f.rival).map(fuseOpt)}
+              <div className="need-h m wz-rivals"><span className="lime">{tr("Rival designs", "竞争设计")}</span><span className="mute">{tr("the same sockets, by other designers", "相同的插槽，来自其他设计者")}</span></div>
+              {FUSES.filter((f) => f.rival).map(fuseOpt)}
               <div className="fopt">
                 <span />
                 <div>
@@ -633,7 +700,8 @@ export default function NewWalletView() {
               <div><span>{tr("Per payment", "每笔付款")}</span><span>{(Number(perDecision) / 1e6).toFixed(4)} USD₮0</span></div>
               <div><span>{tr("Fee balance covers", "费用余额可支付")}</span><span>{perDecision && depositUnits > 0n ? tr(`${Number(depositUnits / perDecision)} decisions`, `${Number(depositUnits / perDecision)} 次决策`) : "—"}</span></div>
               <div><span>{tr("Daily cap", "每日限额")}</span><span>{on["daily-cap"] ? `${clamp(cap)} USD₮0` : tr("off", "关闭")}</span></div>
-              <div><span>{tr("Approvals over", "审批阈值")}</span><span>{on["approval-2of3"] ? `${clamp(thr)} USD₮0` : tr("off", "关闭")}</span></div>
+              {on["per-payment-cap"] && <div><span>{tr("One payment, at most", "单笔上限")}</span><span>{clamp(per)} USD₮0</span></div>}
+              <div><span>{tr("Approvals over", "审批阈值")}</span><span>{anyApproval ? `${clamp(thr)} USD₮0` : tr("off", "关闭")}</span></div>
               <div><span>{tr("Repeats", "重复付款")}</span><span>{on["repeat-guard"] ? tr(`once per ${hours(win)} h`, `每 ${hours(win)} 小时一次`) : tr("off", "关闭")}</span></div>
               <div><span>{tr("Saved payees", "已保存的收款方")}</span><span>{goodPayees.length}</span></div>
             </div>
