@@ -145,6 +145,10 @@ export default function NewWalletView() {
   const [deposit, setDeposit] = useState("0.05"); const [float, setFloat] = useState("0");
   // an agent with no OKB can't send its payments: the wizard can hand it some gas
   const [gas, setGas] = useState("0.0005");
+  // gasless: FuseboxRelay joins as a second agent, so the agent key only signs and never needs OKB
+  const [gasless, setGasless] = useState(false);
+  const relayAgent = gasless && DEP.relay?.address ? [DEP.relay.address as Address] : [];
+  const pickGasless = (v: boolean) => { setGasless(v); setGas(v ? "0" : "0.0005"); };
   const [genKey, setGenKey] = useState<AgentKey | null>(null); const [keepKey, setKeepKey] = useState(true);
   useEffect(() => { const k = loadPendingKey(); if (k) { setGenKey(k); setAgent((a) => a || k.address); } }, []);
   const makeKey = () => { const k = newAgentKey(); setGenKey(k); savePendingKey(k); setAgent(k.address); };
@@ -265,7 +269,7 @@ export default function NewWalletView() {
         run: (c) => write({
           address: SETUP, abi: fuseboxSetupAbi, functionName: "setUpWallet", ...({ value: gasWei > 0n ? gasWei : 0n } as object),
           args: [{
-            agents: [getAddress(agent.trim().toLowerCase())], salt, token: USD,
+            agents: [getAddress(agent.trim().toLowerCase()), ...relayAgent], salt, token: USD,
             fuses: installs.map((f) => ({ fuseId: BigInt(f.id), params: paramsOf(f), maxFee: feeOf(f) })),
             payees: goodPayees.map((x) => getAddress(x.trim().toLowerCase())), approvers: seats,
             feeDeposit: depositUnits > 0n ? depositUnits : 0n, walletFloat: floatUnits > 0n ? floatUnits : 0n,
@@ -286,7 +290,7 @@ export default function NewWalletView() {
     const steps: TxStep<Ctx>[] = [
       {
         id: "create", label: tr("Create your Fusebox wallet", "创建你的 Fusebox 钱包"), detail: tr(`owner ${short(account!)} · agent ${short(agent.trim())}`, `所有者 ${short(account!)} · 智能体 ${short(agent.trim())}`),
-        run: () => write({ address: CURRENT.factory, abi: fuseboxFactoryAbi, functionName: "createWallet", args: [account!, [getAddress(agent.trim().toLowerCase())], toHex(crypto.getRandomValues(new Uint8Array(32)))] }),
+        run: () => write({ address: CURRENT.factory, abi: fuseboxFactoryAbi, functionName: "createWallet", args: [account!, [getAddress(agent.trim().toLowerCase()), ...relayAgent], toHex(crypto.getRandomValues(new Uint8Array(32)))] }),
         after: (r, c) => {
           for (const l of r.logs) { try { const ev = decodeEventLog({ abi: fuseboxFactoryAbi, data: l.data, topics: l.topics }); if (ev.eventName === "WalletCreated") { c.wallet = ev.args.wallet; c.tx = r.transactionHash; } } catch {} }
           c.block = Number(r.blockNumber); remember(c);
@@ -345,7 +349,7 @@ export default function NewWalletView() {
     if (l.trial !== undefined) setTrial(String(l.trial)); if (l.approvalsAbove !== undefined) setThr(String(l.approvalsAbove)); if (l.repeatHours !== undefined) setWin(String(l.repeatHours));
   };
   // a template only fills the form: every fuse and value stays editable
-  const applyTemplate = (x: Template) => { setStarterId(x.id); setOn(quick ? gated(x, onOf(x)) : onOf(x)); fill(x.limits); };
+  const applyTemplate = (x: Template) => { setStarterId(x.id); setOn(quick ? gated(x, onOf(x)) : onOf(x)); fill(x.limits); pickGasless(!!x.gasless); };
   // quick setup never blocks on approvers: the approval fuse switches on once the people are named
   useEffect(() => {
     if (!quick) return;
@@ -503,6 +507,7 @@ export default function NewWalletView() {
             <label className="mfield"><span className="m">{tr("Wallet float · USD₮0", "钱包资金 · USD₮0")}</span><input aria-label={tr("Wallet float (USD₮0)", "钱包资金（USD₮0）")} value={float} onChange={(e) => setFloat(e.target.value)} inputMode="decimal" /></label>
           </div>
           <label className="mfield"><span className="m">{tr(`Agent gas · OKB · ≈ ${Math.max(0, Math.floor(Number(gas || 0) / GAS_PER_PAY))} payments`, `智能体 gas · OKB · ≈ ${Math.max(0, Math.floor(Number(gas || 0) / GAS_PER_PAY))} 笔付款`)}</span><input aria-label={tr("Agent gas (OKB)", "智能体 gas（OKB）")} value={gas} onChange={(e) => setGas(e.target.value)} inputMode="decimal" /></label>
+          <label className="kc-keep"><input type="checkbox" checked={gasless} onChange={(e) => pickGasless(e.target.checked)} /> {tr("Gasless agent: it only signs, Fusebox's relayer pays its gas (adds FuseboxRelay as an agent)", "免 Gas 智能体：它只签名，gas 由 Fusebox 中继器支付（把 FuseboxRelay 设为智能体）")}</label>
           </>}
           <div className="mcard" style={{ padding: 14 }}><div className="mkv">
             <span>{tr("Fuses", "保险丝")}</span><span>{tr(`${Object.values(on).filter(Boolean).length} · ${(Number(perDecision) / 1e6).toFixed(4)} USD₮0 a payment`, `${Object.values(on).filter(Boolean).length} · 每笔付款 ${(Number(perDecision) / 1e6).toFixed(4)} USD₮0`)}</span>
@@ -689,6 +694,7 @@ export default function NewWalletView() {
                 <Field label={tr("Agent gas", "智能体 gas")} suffix="OKB" v={gas} set={setGas} />
               </div>
               <p className="m mute" style={{ marginTop: 8 }}>{tr(`Agent gas ≈ ${Math.max(0, Math.floor(Number(gas || 0) / GAS_PER_PAY))} payments. Your agent needs a little OKB to send its payments; set 0 if you fund it yourself.`, `智能体 gas ≈ ${Math.max(0, Math.floor(Number(gas || 0) / GAS_PER_PAY))} 笔付款。智能体需要一点 OKB 才能发出付款；如果你自己给它充值，填 0 即可。`)}</p>
+              <label className="kc-keep" style={{ marginTop: 10 }}><input type="checkbox" checked={gasless} onChange={(e) => pickGasless(e.target.checked)} /> {tr(<><b>Gasless agent.</b> Your agent only signs each payment and Fusebox&apos;s relayer sends it and pays the gas, so the agent key never needs OKB. Your fuses judge it exactly the same. This adds FuseboxRelay as a second agent; you can switch it off any time under People.</>, <><b>免 Gas 智能体。</b>智能体只签名每笔付款，由 Fusebox 的中继器发送并支付 gas，所以智能体密钥永远不需要 OKB。保险丝的判断完全一样。这会把 FuseboxRelay 添加为第二个智能体；你随时可以在「成员」里关闭。</>)}</label>
               </>}
             </div>
           </div>

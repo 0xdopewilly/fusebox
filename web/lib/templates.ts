@@ -42,6 +42,8 @@ export interface Template {
   agents: number;
   /** the team wallet on X Layer mainnet with exactly these fuses, run at test size */
   live: Address;
+  /** the live wallet's agent only signs; FuseboxRelay sends its payments and pays the gas */
+  gasless?: boolean;
 }
 
 export const TEMPLATES: Template[] = [
@@ -135,5 +137,15 @@ export const TEMPLATES: Template[] = [
     fuses: ["payee-guard", "approval-2of3", "two-strike-breaker"],
     limits: { coolingOff: 24, trial: 10, approvalsAbove: 50 },
     agents: 1, live: "0x6A33a0d8DFBd466C741736Ca4b90a9bB2575e35d",
+  },
+  {
+    id: "circle", name: "Savings circle", nameZh: "储蓄互助会（标会）",
+    who: "For an agent that runs a rotating savings circle (ajo, esusu, tontine): members pay in each round and the pot goes to one member in turn.",
+    whoZh: "适合管理轮转储蓄互助会（标会、ajo、esusu）的智能体：成员每轮存入，奖金池按顺序轮流付给一位成员。",
+    stops: "One pot a day (up to 200 USD₮0), members only, and nobody takes the pot in their first day as a member. A stranger posing as a new member blows the Breaker, and the same pot to the same member twice in a week is stopped. Gasless: the agent key never needs OKB.",
+    stopsZh: "每天最多付出一个奖金池（最多 200 USD₮0），只付给成员，入会第一天的成员拿不到奖金池。冒充新成员的陌生地址会让 Breaker 熔断，一周内同一奖金池付给同一成员两次会被拦截。免 Gas：智能体密钥永远不需要 OKB。",
+    fuses: ["daily-cap", "strict-payee-book", "breaker", "repeat-guard"],
+    limits: { cap: 200, coolingOff: 24, repeatHours: 168 },
+    agents: 1, live: "0xbCFDfa68eCe971Dc6760A1397c3E399B00E49Fc8", gasless: true,
   },
 ];
