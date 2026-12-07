@@ -4,6 +4,7 @@ import { cronAuthorized, cronDenied } from "@/lib/cron";
 import { announceNewWallet, decisionOf, DECISION_EVENT, type Decision } from "@/lib/telegram";
 import { ownedBy, postStops, tsState, TS_READY, type QueuedChange } from "@/lib/tapesend";
 import { timelockRoles } from "@/lib/timelockRead";
+import { fuseboxTimelockAbi } from "@/lib/abi";
 import { getWallet } from "@/lib/atlas";
 import index from "@/lib/deployments/mainnet-index.json";
 import { readUntil, sweepEnd } from "@/lib/sweepRange";
@@ -23,6 +24,9 @@ async function queuedChange(l: Log, roles: Map<string, Awaited<ReturnType<typeof
   const r = roles.get(tl);
   if (!r) return null; // the same event from anyone else's contract
   const { args } = decodeEventLog({ abi: [QUEUED], data: l.data, topics: l.topics });
+  // a change already run or cancelled by the time the sweep reads it (a late sweep) isn't news any more
+  const now = await client.readContract({ address: tl, abi: fuseboxTimelockAbi, functionName: "op", args: [args.id] }).catch(() => null);
+  if (now && now.state !== 1) return null;
   const wallet = (await ownedBy(args.target, tl)) ? args.target : null;
   const fuses = wallet
     ? await Promise.race([getWallet(wallet).then((a) => a.fuses), new Promise<undefined>((ok) => setTimeout(() => ok(undefined), 8_000))]).catch(() => undefined)
@@ -45,7 +49,10 @@ export async function GET(req: Request) {
     const head = Number(await client.getBlockNumber());
     const st = await tsState.get();
     const known = new Set<string>((st?.wallets ?? [DEPLOYMENT.atlas, ...(IS_FORK ? [] : (index as { wallets?: string[] }).wallets ?? [])]).map((w) => w.toLowerCase()));
-    const from = (st?.block ?? head - 600) + 1;
+    // ?from=<block> (cron-authorized only): read again from an earlier block, e.g. after the index learned a new
+    // event. Every alert is claimed once in the store, so nothing already posted is posted twice.
+    const again = Number(new URL(req.url).searchParams.get("from") ?? NaN);
+    const from = Number.isSafeInteger(again) && again > 0 && again <= head ? again : (st?.block ?? head - 600) + 1;
     if (from > head) return Response.json({ from, head, posted: 0 });
     const end = sweepEnd(from, head, MAX_SPAN);
     const factories = VERSIONS.map((v) => v.factory.toLowerCase());
