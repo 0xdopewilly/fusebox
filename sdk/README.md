@@ -54,6 +54,23 @@ After each payment, `pay` tells Fusebox its transaction hash, so anyone followin
 ([@FuseboxAlertsBot](https://t.me/FuseboxAlertsBot)) gets a message: paid, or stopped and why. Fusebox reads the decision
 back from X Layer itself; nothing else is sent.
 
+## Gasless agents
+
+The agent key doesn't need OKB. The wallet's owner turns gasless on once (owner console → People → *Turn gasless
+on*, which makes [FuseboxRelay](https://www.oklink.com/xlayer/address/0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d) one
+of the wallet's agents). Then:
+
+```ts
+const r = await agent.pay(payee, "0.5", "Invoice INV-7791", { gasless: true });
+// r.summary: "Paid 0.5 USDT0 to 0x69dB… (decision #17). Gasless: the agent only signed; the relayer paid the gas."
+```
+
+The agent signs the payment (EIP-712: wallet, token, payee, amount, memo, its next nonce, a deadline) and Fusebox's
+relayer submits it. The wallet's fuses decide it in the same transaction, exactly as if the agent had sent it. A
+signature works once, only for that payment, only before its deadline, and only while its signer is still one of the
+wallet's agents: switching an agent off voids everything it signed. The relay is permissionless, so
+`signPayment()` gives you the signed payment to submit from any key you like instead.
+
 ## Five sockets, nine fuses
 
 Wallets made since Nov 20 (v2, `ADDRESSES.factory`) can install any of the nine listed fuses: the five originals (Daily
@@ -178,7 +195,8 @@ await agent.freeze();                  // agent, approver or owner: stop everyth
 |---|---|
 | `new Fusebox({ wallet?, rpc?, account?, api?, publicClient?, walletClient? })` | `account` is a private key or any viem `Account`; without it the client is read-only |
 | `check(to, amount)` | `{ allowed, fuses: [{ name, verdict, why }], summary, block }` |
-| `pay(to, amount, memo, { checkFirst?, notify? })` | `{ paid, sent, decisionId, txUrl, feePaid, fuses, summary, needsApproval? }` |
+| `pay(to, amount, memo, { checkFirst?, notify?, gasless? })` | `{ paid, sent, decisionId, txUrl, feePaid, fuses, summary, needsApproval? }` |
+| `signPayment(to, amount, memo, { validFor? })` / `payGasless(to, amount, memo)` | a signed payment for FuseboxRelay / sign it and let Fusebox's relayer send it |
 | `fetch(url, init?, { maxPrice?, dryRun?, memo? })` | `{ response, payment?: { paid, price, payTo, summary, fuses, tx, settlement } }` (x402) |
 | `requestApproval(to, amount, memo?)` | alert the wallet's approvers about a payment an approval fuse holds |
 | `preflight({ line, payment, context })` | any wallet: a payment through a line of TapeOut circuits, with the next latch state |

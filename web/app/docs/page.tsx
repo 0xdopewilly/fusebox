@@ -37,6 +37,7 @@ const SECTIONS = [
   { id: "wallet", title: "The wallet API", titleZh: "钱包 API", ...BUILD },
   { id: "mcp", title: "MCP tools", titleZh: "MCP 工具", ...BUILD },
   { id: "sdk", title: "TypeScript SDK", titleZh: "TypeScript SDK", ...BUILD },
+  { id: "gasless", title: "Gasless agents", titleZh: "免 Gas 智能体", ...BUILD },
   { id: "x402", title: "Pay per call (x402)", titleZh: "按次付费（x402）", ...BUILD },
   { id: "frameworks", title: "Agent frameworks", titleZh: "智能体框架", ...BUILD },
   { id: "alerts", title: "Approver alerts", titleZh: "审批人提醒", ...BUILD },
@@ -586,6 +587,45 @@ const stop = fb.watch((d) => { if (!d.paid) notify(d); });  // decisions as they
               <p className="small"><T en={<>Also <code>status()</code>, <code>history()</code>, <code>fetch(url)</code> for paid APIs (below), <code>preflight(...)</code> for any wallet (below), <code>requestApproval(to, amount, memo)</code>, <code>pending(approver)</code> and <code>approve(to, amount)</code> for approvers, and <code>freeze()</code>. Source and tests in <a href="https://github.com/0xdopewilly/fusebox/tree/main/sdk" target="_blank" rel="noreferrer">sdk/</a>.</>} zh={<>另外还有 <code>status()</code>、<code>history()</code>、用于付费 API 的 <code>fetch(url)</code>（见下文）、适用于任意钱包的 <code>preflight(...)</code>（见下文）、供审批人使用的 <code>requestApproval(to, amount, memo)</code>、<code>pending(approver)</code> 和 <code>approve(to, amount)</code>，以及 <code>freeze()</code>。源码和测试见 <a href="https://github.com/0xdopewilly/fusebox/tree/main/sdk" target="_blank" rel="noreferrer">sdk/</a>。</>} /></p>
             </section>
 
+            <section id="gasless">
+              <H2 id="gasless" />
+              <p><T en={<>An agent key doesn&apos;t need OKB. It <b>signs</b> a payment instead of sending it, and <b>FuseboxRelay</b> (<A a="0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d" />) submits it: Fusebox&apos;s relayer pays the gas, or any key you like does. The relay calls the wallet&apos;s own <code>pay</code>, so every fuse judges a relayed payment exactly as it judges one the agent sends itself.</>}
+                zh={<>智能体密钥不需要持有 OKB。它只<b>签名</b>一笔付款而不发送，由 <b>FuseboxRelay</b>（<A a="0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d" />）提交：gas 由 Fusebox 的中继器支付，也可以由你自己的任意密钥支付。中继合约调用钱包自己的 <code>pay</code>，所以每个保险丝对中继付款的判断，与智能体亲自发送时完全一样。</>} /></p>
+              <T
+                en={
+                  <ul className="dots">
+                    <li><b>The owner turns it on once:</b> owner console → People → <i>Turn gasless on</i>, which makes the relay one of the wallet&apos;s agents. Turning it off is one click and instant, even under a timelock.</li>
+                    <li><b>Bound to one payment:</b> the signature (EIP-712) names the wallet, token, payee, amount and memo, the signer&apos;s next nonce and a deadline. Change any of them and it&apos;s void; it works once.</li>
+                    <li><b>Only a current agent can sign:</b> switching an agent key off voids everything it signed and hasn&apos;t been sent.</li>
+                    <li><b>The brake needs no gas either:</b> an agent, the owner or an approver can sign a freeze, and the relay blows every breaker at once.</li>
+                    <li><b>Fair use:</b> Fusebox relays 25 payments per wallet per day for free (freezes are never rationed). Past that, the agent pays its own gas, or anyone can submit the same signature.</li>
+                  </ul>
+                }
+                zh={
+                  <ul className="dots">
+                    <li><b>所有者开启一次即可：</b>所有者控制台 → 成员 → <i>开启免 Gas</i>，即把中继合约设为钱包的智能体之一。关闭只需一次点击且立即生效，即使在时间锁下也是如此。</li>
+                    <li><b>只对一笔付款有效：</b>签名（EIP-712）写明钱包、代币、收款方、金额和备注，以及签名者的下一个 nonce 和截止时间。改动任何一项签名即失效；且只能使用一次。</li>
+                    <li><b>只有在任的智能体才能签名：</b>停用一个智能体密钥，它签过但尚未发送的所有付款都随之作废。</li>
+                    <li><b>紧急制动同样免 Gas：</b>智能体、所有者或审批人都可以签名冻结，中继合约会一次熔断所有熔断器。</li>
+                    <li><b>合理使用：</b>Fusebox 每个钱包每天免费中继 25 笔付款（冻结不限次数）。超出后，智能体自付 gas，或由任何人提交同一份签名。</li>
+                  </ul>
+                }
+              />
+              <Code label="fusebox-sdk" labelZh="fusebox-sdk">{`const agent = new Fusebox({ wallet: "0xYourFuseboxWallet", account: process.env.FUSEBOX_AGENT_KEY });
+const r = await agent.pay(payee, "0.5", "Invoice INV-7791", { gasless: true });
+// "Paid 0.5 USDT0 to 0x69dB… (decision #17). Gasless: the agent only signed; the relayer paid the gas."`}</Code>
+              <Code label="Any language: the HTTP relay" labelZh="任意语言：HTTP 中继">{`# 1. the domain, types and the signer's next nonce
+curl "https://fusebox-xlayer.vercel.app/api/relay?signer=0xYourAgent"
+# 2. sign Pay{wallet,token,to,amount,memo,nonce,deadline} with the agent key (EIP-712), then:
+curl -X POST https://fusebox-xlayer.vercel.app/api/relay -H 'content-type: application/json' -d '{
+  "kind": "pay", "wallet": "0x…", "token": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+  "to": "0x…", "amount": "500000", "memo": "Invoice INV-7791",
+  "signer": "0xYourAgent", "deadline": "1765100000", "signature": "0x…" }'
+# → { "tx": "0x…", "allowed": true, "decisionId": 17, "explorer": "…" }`}</Code>
+              <p className="small"><T en={<>MCP: <code>fusebox-mcp</code> pays gasless on its own when the owner turned it on and the agent key holds no OKB (<code>FUSEBOX_GASLESS=1</code> forces it, <code>0</code> turns it off). Proven on mainnet: <a href={`${OKLINK}/tx/0xcf3457f902a60100d230dd99fdd91e7bd82c7b6a0906f0e6d4267681730b73e4`} target="_blank" rel="noreferrer">Atlas paid its supplier</a> and <a href={`${OKLINK}/tx/0xd8fd878e19bdda825e2df26fd9e34a2a8a6b56506081300dda428426b7b725fb`} target="_blank" rel="noreferrer">a prompt-injected payment was stopped</a>, both signed by an agent key holding 0 OKB.</>}
+                zh={<>MCP：当所有者已开启免 Gas 且智能体密钥没有 OKB 时，<code>fusebox-mcp</code> 会自动以免 Gas 方式付款（<code>FUSEBOX_GASLESS=1</code> 强制开启，<code>0</code> 关闭）。已在主网验证：<a href={`${OKLINK}/tx/0xcf3457f902a60100d230dd99fdd91e7bd82c7b6a0906f0e6d4267681730b73e4`} target="_blank" rel="noreferrer">Atlas 向供应商付款</a>，以及<a href={`${OKLINK}/tx/0xd8fd878e19bdda825e2df26fd9e34a2a8a6b56506081300dda428426b7b725fb`} target="_blank" rel="noreferrer">一笔被提示词注入的付款被拦下</a>，两者都由一个 OKB 余额为 0 的智能体密钥签名。</>} /></p>
+            </section>
+
             <section id="x402">
               <H2 id="x402" />
               <p><T en={<>Agents pay for APIs with <a href="https://x402.org" target="_blank" rel="noreferrer">x402</a>: the server answers <code>402</code> with an offer, the agent pays and asks again with proof. With Fusebox the price is a payment like any other, so it goes through the wallet&apos;s fuses first: a scam price list is stopped like a scam invoice, and nothing moves. <Link href="/app/x402">Two live demo sellers</Link> show both sides.</>} zh={<>智能体通过 <a href="https://x402.org" target="_blank" rel="noreferrer">x402</a> 为 API 付费：服务器返回 <code>402</code> 和报价，智能体付款后携带证明再次请求。在 Fusebox 中，这个价格和其他任何付款一样，要先经过钱包的保险丝：诈骗价目表会像诈骗发票一样被拦截，资金不会移动。<Link href="/app/x402">两个在线演示卖方</Link>展示了买卖双方的完整流程。</>} /></p>
@@ -786,6 +826,7 @@ await wallet.sendTransaction(…);`}</Code>
                       <tr><td><b>Atlas</b> (demo wallet)</td><td><A a={dep.atlas} label={dep.atlas} /></td></tr>
                       <tr><td><b>OrderGuard</b> (TapeOut processor)</td><td><A a={dep.processor} label={dep.processor} /></td></tr>
                       <tr><td><b>FuseboxTimelockFactory</b></td><td><A a="0x84218B4C939d795d7B43d88b6Bbc803254777e6F" label="0x84218B4C939d795d7B43d88b6Bbc803254777e6F" /></td></tr>
+                      <tr><td><b>FuseboxRelay</b></td><td><A a="0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d" label="0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d" /></td></tr>
                       <tr><td><b>USD₮0</b></td><td><A a={dep.usdt0} label={dep.usdt0} /></td></tr>
                       <tr><td><b>Circuits</b></td><td>#15 Daily Cap · #16 Payee Guard · #17 Breaker · #18 Two of Three (fuse ids 1–4) · #21 Repeat Guard (fuse 5, v2)</td></tr>
                     </tbody>
@@ -801,6 +842,7 @@ await wallet.sendTransaction(…);`}</Code>
                       <tr><td><b>Atlas</b>（演示钱包）</td><td><A a={dep.atlas} label={dep.atlas} /></td></tr>
                       <tr><td><b>OrderGuard</b>（TapeOut 处理器）</td><td><A a={dep.processor} label={dep.processor} /></td></tr>
                       <tr><td><b>FuseboxTimelockFactory</b></td><td><A a="0x84218B4C939d795d7B43d88b6Bbc803254777e6F" label="0x84218B4C939d795d7B43d88b6Bbc803254777e6F" /></td></tr>
+                      <tr><td><b>FuseboxRelay</b></td><td><A a="0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d" label="0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d" /></td></tr>
                       <tr><td><b>USD₮0</b></td><td><A a={dep.usdt0} label={dep.usdt0} /></td></tr>
                       <tr><td><b>电路</b></td><td>#15 Daily Cap · #16 Payee Guard · #17 Breaker · #18 Two of Three（保险丝 id 1–4）· #21 Repeat Guard（保险丝 5，v2）</td></tr>
                     </tbody>

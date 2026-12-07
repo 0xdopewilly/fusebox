@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // fusebox-mcp: MCP tools for an AI agent that pays through a Fusebox wallet on X Layer.
 //   fusebox_check   dry-run a payment against every fuse (free, read-only)
-//   fusebox_pay     pay through the fuses with the agent key (needs FUSEBOX_AGENT_KEY)
+//   fusebox_pay     pay through the fuses with the agent key (needs FUSEBOX_AGENT_KEY; gasless through FuseboxRelay)
 //   fusebox_status  the wallet's balance, fee balance, fuses and today's spend
 //   fusebox_fetch   fetch a URL; if it asks for payment (x402), pay its price through the fuses, then retry
 //   fusebox_preflight  check a payment against any line of TapeOut circuits, for any wallet (free, read-only)
 // Env: FUSEBOX_WALLET (default: Atlas, the public demo wallet), FUSEBOX_AGENT_KEY (optional; without it the
-// server is read-only), FUSEBOX_RPC (default https://rpc.xlayer.tech).
+// server is read-only), FUSEBOX_RPC (default https://rpc.xlayer.tech), FUSEBOX_GASLESS (unset: pay gasless through
+// FuseboxRelay whenever the agent key holds no gas and the owner turned gasless on; "1" always; "0" never).
 import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -26,6 +27,11 @@ const WALLET = getAddress(process.env.FUSEBOX_WALLET || ATLAS);
 const KEY = process.env.FUSEBOX_AGENT_KEY;
 const EXPLORER = "https://www.oklink.com/xlayer";
 const APP = process.env.FUSEBOX_APP || "https://fusebox-xlayer.vercel.app";
+/** FuseboxRelay: the agent signs a payment, Fusebox's relayer sends it and pays the gas; the fuses judge it as usual. */
+const RELAY = "0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d";
+const GASLESS = process.env.FUSEBOX_GASLESS;
+const RELAY_ABI = [{ type: "function", name: "nonces", stateMutability: "view", inputs: [{ name: "signer", type: "address" }], outputs: [{ type: "uint256" }] }];
+const PAY_TYPES = { Pay: [{ name: "wallet", type: "address" }, { name: "token", type: "address" }, { name: "to", type: "address" }, { name: "amount", type: "uint256" }, { name: "memo", type: "string" }, { name: "nonce", type: "uint256" }, { name: "deadline", type: "uint256" }] };
 /** where the wallet's approvers sign this exact payment (Two of Three) */
 const approvalUrl = (to, amount) => `${APP}/app/approve?wallet=${WALLET}&to=${to}&amount=${amount}`;
 const chain = defineChain({ id: 196, name: "X Layer", nativeCurrency: { name: "OKB", symbol: "OKB", decimals: 18 }, rpcUrls: { default: { http: [RPC] } }, contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } } });
@@ -102,13 +108,14 @@ async function payThrough(to, amount, memo) {
   const [fee, slots] = await Promise.all([pub.readContract({ address: registry, abi: ABI.registry, functionName: "feeBalance", args: [WALLET] }), fuses()]);
   const per = slots.reduce((t, f) => t + Number(f.feeCap ?? 0), 0);
   if (per > 0 && Number(usd(fee)) + 1e-9 < per) throw new Error(`The wallet's prepaid fee balance (${usd(fee)} USDT0) can't cover one decision (${per.toFixed(6)} USDT0): ask the owner to top it up.`);
-  const hash = await signer.writeContract({ ...W, functionName: "pay", args: [USDT0, payee, amt, memo], gas: 3_000_000n });
+  const gasless = await useGasless();
+  const hash = gasless ? await relayed(payee, amt, memo) : await signer.writeContract({ ...W, functionName: "pay", args: [USDT0, payee, amt, memo], gas: 3_000_000n });
   const r = await pub.waitForTransactionReceipt({ hash, timeout: 120_000 });
   if (r.status !== "success") throw new Error(`The transaction reverted: ${EXPLORER}/tx/${hash}`);
-  // Telegram alerts (@FuseboxAlertsBot) for anyone following this wallet
-  fetch(`${APP}/api/telegram/notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tx: hash }), signal: AbortSignal.timeout(8_000) }).catch(() => {});
+  // Telegram alerts (@FuseboxAlertsBot) for anyone following this wallet (the relay route already sends them)
+  if (!gasless) fetch(`${APP}/api/telegram/notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tx: hash }), signal: AbortSignal.timeout(8_000) }).catch(() => {});
   let d;
-  for (const l of r.logs) { try { const ev = decodeEventLog({ abi: ABI.wallet, data: l.data, topics: l.topics }); if (ev.eventName === "Decision") d = ev.args; } catch {} }
+  for (const l of r.logs) { if (l.address.toLowerCase() !== WALLET.toLowerCase()) continue; try { const ev = decodeEventLog({ abi: ABI.wallet, data: l.data, topics: l.topics }); if (ev.eventName === "Decision") d = ev.args; } catch {} }
   const fs = await fuses();
   const verdicts = fs.map((f, i) => ({ fuse: f.name, verdict: STATUS[d.status[i]] === "pass" ? "holds" : "blew" }));
   const blew = verdicts.filter((v) => v.verdict === "blew").map((v) => v.fuse);
@@ -118,7 +125,30 @@ async function payThrough(to, amount, memo) {
   const out = { paid: d.allowed, decision: Number(d.decisionId), to: payee, amount, memo, fuses: verdicts, feePaid: usd(d.feePaid), tx: `${EXPLORER}/tx/${hash}`, hash, ...(needs ? { approval_url: approvalUrl(payee, amount), approvers_alerted: notified ?? null } : {}) };
   const summary = d.allowed ? `Paid ${amount} USDT0 to ${payee} (decision #${out.decision}). Fees ${out.feePaid} USDT0. ${out.tx}`
     : `Stopped by ${blew.join(", ")}: nothing moved (decision #${out.decision}). ${needs && blew.length === 1 ? `It needs two of the wallet's approvers: they can sign at ${out.approval_url}, then retry.` : "Ask the wallet's owner before trying again."} ${out.tx}`;
+  if (gasless) { out.gasless = true; return { paid: d.allowed, hash, decision: Number(d.decisionId), out, summary: `${summary} (Gasless: the agent signed, Fusebox's relayer paid the gas.)` }; }
   return { paid: d.allowed, hash, decision: Number(d.decisionId), out, summary };
+}
+
+/** Pay gasless? Always with FUSEBOX_GASLESS=1, never with 0; otherwise when the owner turned it on and the agent has no gas. */
+async function useGasless() {
+  if (GASLESS === "0") return false;
+  const on = await pub.readContract({ ...W, functionName: "isAgent", args: [RELAY] }).catch(() => false);
+  if (!on) {
+    if (GASLESS === "1") throw new Error("Gasless is off for this wallet: its owner turns it on in the owner console (People → Gasless agents).");
+    return false;
+  }
+  return GASLESS === "1" || (await pub.getBalance({ address: agent.address })) < 100_000_000_000_000n; // under 0.0001 OKB
+}
+
+/** Sign the payment with the agent key (EIP-712) and let Fusebox's relayer submit it to FuseboxRelay. */
+async function relayed(payee, amt, memo) {
+  const nonce = await pub.readContract({ address: RELAY, abi: RELAY_ABI, functionName: "nonces", args: [agent.address] });
+  const deadline = BigInt(Math.floor(Date.now() / 1000) + 600);
+  const signature = await agent.signTypedData({ domain: { name: "FuseboxRelay", version: "1", chainId: 196, verifyingContract: RELAY }, types: PAY_TYPES, primaryType: "Pay", message: { wallet: WALLET, token: USDT0, to: payee, amount: amt, memo, nonce, deadline } });
+  const res = await fetch(`${APP}/api/relay`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "pay", wallet: WALLET, token: USDT0, to: payee, amount: amt.toString(), memo, signer: agent.address, deadline: deadline.toString(), signature }), signal: AbortSignal.timeout(60_000) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j.tx) throw new Error(j.error ?? `Fusebox's relay answered ${res.status}.`);
+  return j.tx;
 }
 
 /** Ask the wallet's approvers to sign off a held payment: Fusebox verifies the agent's signature and pushes alerts. */
@@ -144,7 +174,7 @@ async function offerOf(res) {
 }
 const excerpt = async (res) => { const t = await res.text().catch(() => ""); return t.length > 4000 ? t.slice(0, 4000) + "…" : t; };
 
-const server = new McpServer({ name: "fusebox", version: "0.6.2" });
+const server = new McpServer({ name: "fusebox", version: "0.7.0" });
 
 server.registerTool("fusebox_check", {
   title: "Check a payment against the fuses",
@@ -159,7 +189,7 @@ server.registerTool("fusebox_check", {
 
 server.registerTool("fusebox_pay", {
   title: "Pay through the fuses",
-  description: `Ask the Fusebox wallet ${WALLET} to pay in USDT0 on X Layer. Every fuse decides in the same transaction; the money moves only if all of them say yes. The memo is recorded on-chain but no fuse reads it. Requires FUSEBOX_AGENT_KEY.`,
+  description: `Ask the Fusebox wallet ${WALLET} to pay in USDT0 on X Layer. Every fuse decides in the same transaction; the money moves only if all of them say yes. The memo is recorded on-chain but no fuse reads it. Requires FUSEBOX_AGENT_KEY. If the owner turned gasless on and the agent key holds no OKB, the agent only signs and Fusebox's relayer pays the gas (FUSEBOX_GASLESS=1 forces it, 0 turns it off).`,
   inputSchema: { to: z.string().describe("Payee address (0x…)"), amount: z.string().describe("Amount in USDT0, e.g. \"0.05\""), memo: z.string().max(200).describe("One line: what this payment is for") },
 }, async ({ to, amount, memo }) => {
   try {

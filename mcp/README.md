@@ -61,6 +61,11 @@ claude mcp add fusebox -- npx -y fusebox-mcp
 | `FUSEBOX_AGENT_KEY` | none (read-only) | The agent key you named when you wired up the wallet. It can only ask the wallet to pay; it can't change a fuse, a limit or a payee. |
 | `FUSEBOX_RPC` | `https://rpc.xlayer.tech` | An X Layer RPC. |
 | `FUSEBOX_APP` | `https://fusebox-xlayer.vercel.app` | Where approval links point and approver alerts are sent from. |
+| `FUSEBOX_GASLESS` | automatic | Gasless agents: when the wallet's owner has turned gasless on and the agent key holds no OKB, the agent only *signs* each payment and Fusebox's relayer sends it through [FuseboxRelay](https://www.oklink.com/xlayer/address/0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d) and pays the gas. The wallet's fuses judge it exactly as before. `1` always pays gasless, `0` never does. |
+
+## Gasless agents
+
+An agent key doesn't need OKB. The wallet's owner turns gasless on once (owner console → People → *Turn gasless on*, which makes FuseboxRelay one of the wallet's agents). From then on `fusebox_pay` signs the payment (EIP-712: wallet, token, payee, amount, memo, nonce, a 10-minute deadline) and posts it to `FUSEBOX_APP/api/relay`. The relayer submits it and the wallet's own fuses decide it in the same transaction. The signature works once, only for that exact payment, and stops working the moment the owner switches the agent off. Proven on mainnet: [this payment](https://www.oklink.com/xlayer/tx/0x6fff3436af514194d04c108e5c865fbaeb64564d7766e192885f2148d3335f30) was made by `fusebox-mcp` with an agent key that holds 0 OKB.
 
 ## Try it
 
