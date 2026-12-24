@@ -16,6 +16,8 @@ Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能�
 [![浏览器](https://img.shields.io/badge/浏览器-每次决策都可重跑-bbfe2f?labelColor=0b0b0a)](https://usefusebox.com/app/explorer?lang=zh)
 [![fusebox-sdk](https://img.shields.io/npm/v/fusebox-sdk?label=fusebox-sdk&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-sdk)
 [![fusebox-mcp](https://img.shields.io/npm/v/fusebox-mcp?label=fusebox-mcp&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-mcp)
+[![fusebox-sdk downloads](https://img.shields.io/npm/dm/fusebox-sdk?label=sdk%20downloads&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-sdk)
+[![fusebox-mcp downloads](https://img.shields.io/npm/dm/fusebox-mcp?label=mcp%20downloads&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-mcp)
 
 ![Fusebox：你的智能体付款，电路说了算](docs/img/hero.jpg)
 
@@ -311,5 +313,7 @@ Fusebox 的首次提交是 2026 年 11 月 13 日。下面的一切都在 TapeOu
 - Intuition 15,000 美元资助（IntuRank）；MoonPay × PayBox 黑客松决赛入围，获 1,000 美元（Oddshot，600 多名开发者中前 13）。
 - 2022 年起从事区块链开发，11 个产品已上线，多数围绕钱包、稳定币支付和 AI 智能体安全。
 - 奥巴费米·阿沃洛沃大学（Obafemi Awolowo University）计算机科学学士。
+
+许可：[MIT](LICENSE)。欢迎贡献：见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [SECURITY.md](SECURITY.md)。
 
 关注 [@fuseboxhq](https://x.com/fuseboxhq)。更多技术细节请见英文版 [README](README.md)。

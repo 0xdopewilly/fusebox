@@ -1,0 +1,14 @@
+name: Idea or new fuse
+description: Suggest a feature, a new fuse (payment rule) or an integration
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What should an agent wallet be able to do, or refuse to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How you'd like it to work

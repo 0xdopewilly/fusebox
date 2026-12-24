@@ -16,6 +16,8 @@ Fusebox is a wallet for AI agents on X Layer. The agent's key can only ask the w
 [![Explorer](https://img.shields.io/badge/explorer-every%20decision%20re--runnable-bbfe2f?labelColor=0b0b0a)](https://usefusebox.com/app/explorer)
 [![fusebox-sdk](https://img.shields.io/npm/v/fusebox-sdk?label=fusebox-sdk&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-sdk)
 [![fusebox-mcp](https://img.shields.io/npm/v/fusebox-mcp?label=fusebox-mcp&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-mcp)
+[![fusebox-sdk downloads](https://img.shields.io/npm/dm/fusebox-sdk?label=sdk%20downloads&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-sdk)
+[![fusebox-mcp downloads](https://img.shields.io/npm/dm/fusebox-mcp?label=mcp%20downloads&color=bbfe2f&labelColor=0b0b0a)](https://www.npmjs.com/package/fusebox-mcp)
 [![Tests](https://github.com/0xdopewilly/fusebox/actions/workflows/ci.yml/badge.svg)](https://github.com/0xdopewilly/fusebox/actions/workflows/ci.yml)
 [![DeWEB on-chain check](https://github.com/0xdopewilly/fusebox/actions/workflows/deweb.yml/badge.svg)](https://github.com/0xdopewilly/fusebox/actions/workflows/deweb.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f2f2ee?labelColor=0b0b0a)](#license)
@@ -518,4 +520,4 @@ Follow [@fuseboxhq](https://x.com/fuseboxhq).
 
 ## License
 
-MIT
+[MIT](LICENSE). Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).

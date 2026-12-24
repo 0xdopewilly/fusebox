@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/0xdopewilly/fusebox/security/advisories/new
+    about: Please report vulnerabilities privately, not as an issue.
+  - name: Docs
+    url: https://usefusebox.com/docs
+    about: How Fusebox works, the API, the SDK and the MCP server.
