@@ -23,6 +23,8 @@ After each payment, `fusebox_pay` tells Fusebox the transaction hash, so anyone 
 - **Payee web check:** `fusebox_payee_check` asks what the open web says about a payee before your agent pays it
   (Exa search, read with plain string matching). Sources only, never page text, so nothing from a web page reaches
   the model as instructions. Treat `flagged` as a stop, and `unknown` or `seen` as no news, never as safe.
+- **`fusebox_pay` checks the payee first:** a payee the web check flags is refused before anything is signed.
+  Stricter only: `unknown`, `seen` or an unavailable check change nothing. `FUSEBOX_WEB_CHECK=0` turns it off.
 
 **New in 0.6.1**
 - Listed in the official [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.0xdopewilly/fusebox-mcp`.

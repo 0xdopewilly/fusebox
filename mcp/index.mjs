@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // fusebox-mcp: MCP tools for an AI agent that pays through a Fusebox wallet on X Layer.
 //   fusebox_check   dry-run a payment against every fuse (free, read-only)
-//   fusebox_pay     pay through the fuses with the agent key (needs FUSEBOX_AGENT_KEY; gasless through FuseboxRelay)
+//   fusebox_pay     pay through the fuses with the agent key (needs FUSEBOX_AGENT_KEY; gasless through FuseboxRelay);
+//                   a payee the web check flags is refused before signing (FUSEBOX_WEB_CHECK=0 turns that off)
 //   fusebox_status  the wallet's balance, fee balance, fuses and today's spend
 //   fusebox_fetch   fetch a URL; if it asks for payment (x402), pay its price through the fuses, then retry
 //   fusebox_preflight  check a payment against any line of TapeOut circuits, for any wallet (free, read-only)
@@ -103,6 +104,12 @@ async function checkPayment(to, amount) {
 async function payThrough(to, amount, memo) {
   if (!signer) throw new Error("This server is read-only: set FUSEBOX_AGENT_KEY to the agent's private key to pay.");
   const payee = parseTo(to), amt = parseAmount(amount);
+  // Ask the web about the payee first (Exa, through Fusebox): a flagged payee is refused before anything is signed.
+  // Stricter only: unknown, seen or an unavailable check change nothing. FUSEBOX_WEB_CHECK=0 turns it off.
+  if (process.env.FUSEBOX_WEB_CHECK !== "0") {
+    const web = await fetch(`${APP}/api/payee-check?address=${payee}&brief=1`, { signal: AbortSignal.timeout(20_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (web?.status === "flagged") throw new Error(`Not paid, and nothing was signed: the payee web check flagged ${payee}. ${web.reason ?? web.headline} Ask your owner before paying this address.`);
+  }
   if (!(await pub.readContract({ ...W, functionName: "isAgent", args: [agent.address] }))) throw new Error(`${agent.address} isn't an agent of ${WALLET}.`);
   // decisions are charged from the prepaid fee balance: explain an empty one instead of sending a doomed tx
   const registry = await pub.readContract({ ...W, functionName: "registry" });
@@ -190,7 +197,7 @@ server.registerTool("fusebox_check", {
 
 server.registerTool("fusebox_pay", {
   title: "Pay through the fuses",
-  description: `Ask the Fusebox wallet ${WALLET} to pay in USDT0 on X Layer. Every fuse decides in the same transaction; the money moves only if all of them say yes. The memo is recorded on-chain but no fuse reads it. Requires FUSEBOX_AGENT_KEY. If the owner turned gasless on and the agent key holds no OKB, the agent only signs and Fusebox's relayer pays the gas (FUSEBOX_GASLESS=1 forces it, 0 turns it off).`,
+  description: `Ask the Fusebox wallet ${WALLET} to pay in USDT0 on X Layer. Every fuse decides in the same transaction; the money moves only if all of them say yes. The memo is recorded on-chain but no fuse reads it. Requires FUSEBOX_AGENT_KEY. If the owner turned gasless on and the agent key holds no OKB, the agent only signs and Fusebox's relayer pays the gas (FUSEBOX_GASLESS=1 forces it, 0 turns it off). Before signing, the payee goes through the payee web check (Exa): a flagged address is refused and nothing is signed.`,
   inputSchema: { to: z.string().describe("Payee address (0x…)"), amount: z.string().describe("Amount in USDT0, e.g. \"0.05\""), memo: z.string().max(200).describe("One line: what this payment is for") },
 }, async ({ to, amount, memo }) => {
   try {

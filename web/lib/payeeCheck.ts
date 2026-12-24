@@ -19,7 +19,7 @@ export type PayeeCheck =
 const TTL = 12 * 3600_000;
 /** checks a day (each is two Exa searches, about $0.008); cached ones are free */
 const DAILY = Math.max(0, Number(process.env.EXA_DAILY_CAP ?? 300) || 0);
-const VERSION = 2; // bump when payeeSignals reads differently, so old cached readings are read again
+const VERSION = 3; // bump when payeeSignals reads differently, so old cached readings are read again
 
 const mem = new Map<string, { at: number; v: PayeeCheck }>();
 const inflight = new Map<string, Promise<PayeeCheck>>();

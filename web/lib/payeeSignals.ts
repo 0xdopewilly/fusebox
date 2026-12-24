@@ -36,6 +36,8 @@ export interface WebReading {
   /** of those, pages that report it */
   reports: number;
   headline: string;
+  /** for flagged: the one-sentence reason, e.g. 'Etherscan labels this address "Inferno Drainer".' */
+  reason?: string;
 }
 
 /** Words that report an address. Letters can't touch either side, so "Fake_Phishing" counts and "hackathon" doesn't. */
@@ -165,14 +167,14 @@ export function readWeb(addressIn: string, results: RawResult[]): WebReading {
   const reports = findings.filter((f) => f.report).length;
   const status: WebStatus = strong.length ? "flagged" : label ? "named" : reports ? "caution" : findings.length ? "seen" : "unknown";
 
-  let headline: string;
+  let headline: string, reason: string | undefined;
   if (status === "flagged") {
     const s = strong[0];
-    headline = label?.bad ? `Flagged: ${label.source} labels this address "${label.name}".`
-      : s.kind === "sanctions" ? `Flagged: this address is on a sanctions list (${s.source}).`
-      : s.warning ? `Flagged: ${s.source} warns this address was reported for a scam.`
-      : `Flagged: ${s.source} names this address next to "${s.words[0] ?? "scam"}".`;
-    headline += ` ${n(reports, "page")} report it. Don't approve a payment to it unless you know exactly why.`;
+    reason = label?.bad ? `${label.source} labels this address "${label.name}".`
+      : s.kind === "sanctions" ? `This address is on a sanctions list (${s.source}).`
+      : s.warning ? `${s.source} warns this address was reported for a scam.`
+      : `${s.source} names this address next to "${s.words[0] ?? "scam"}".`;
+    headline = `Flagged: ${reason} ${n(reports, "page")} report it. Don't approve a payment to it unless you know exactly why.`;
   } else if (status === "named") {
     headline = `${label!.source} calls this address "${label!.name}".${reports ? ` It also appears on ${n(reports, "page")} about scams; open them to see in what role.` : ""} A name isn't a guarantee: check it's who you meant to pay.`;
   } else if (status === "caution") {
@@ -183,5 +185,5 @@ export function readWeb(addressIn: string, results: RawResult[]): WebReading {
   } else {
     headline = "No web page mentions this address. That's normal for a new address, and for a new scam too.";
   }
-  return { status, ...(label ? { label } : {}), findings: findings.slice(0, 8), pages: findings.length, reports, headline };
+  return { status, ...(label ? { label } : {}), findings: findings.slice(0, 8), pages: findings.length, reports, headline, ...(reason ? { reason } : {}) };
 }

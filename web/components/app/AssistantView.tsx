@@ -19,6 +19,7 @@ import { Responsive } from "./m/useMobile";
 import AsstDemo from "./AsstDemo";
 import { StMotion } from "./StatePreviews";
 import "@/app/app/states.css";
+import PayeeCheck from "./PayeeCheck";
 
 interface Proposal { to: Address; amount: string; memo: string; check?: CheckView; result?: PayResult; error?: string; state: "checking" | "ready" | "paying" | "done" | "cancelled" }
 
@@ -43,7 +44,7 @@ function stopWhy(f: FuseSlot, st: CheckView["status"][number], amount: string, s
   if (f.key === "repeat-guard") return `The same ${amount} USD₮0 to this payee already went out in the last ${f.a} h, so this looks like the same invoice twice. If it really is a second payment, only the owner can let it through once, in the Owner tab.`;
   return "Says no.";
 }
-interface Msg { role: "user" | "assistant"; text: string; pay?: Proposal }
+interface Msg { role: "user" | "assistant"; text: string; pay?: Proposal; refused?: Address }
 
 /** lib/agentPay's error lines in Chinese; anything else goes through errZh. */
 const PAY_ERR_ZH: Record<string, string> = {
@@ -126,7 +127,7 @@ export default function AssistantView() {
       const j = await r.json();
       if (!r.ok) { setErr(j.error != null ? (zh ? ASK_ERR_ZH[j.error] ?? j.error : j.error) : t("The assistant couldn't answer.", "助手无法回答。")); return; }
       const idx = msgs.length + 1; // the assistant's message lands after the user's
-      setMsgs((m) => [...m, { role: "assistant", text: j.reply, pay: j.pay ? { ...j.pay, state: "checking" } : undefined }]);
+      setMsgs((m) => [...m, { role: "assistant", text: j.reply, pay: j.pay ? { ...j.pay, state: "checking" } : undefined, refused: j.refused?.to }]);
       if (j.pay) {
         try { patch(idx, { check: await checkFor(wallet, j.pay.to, j.pay.amount), state: "ready" }); }
         catch { patch(idx, { state: "ready", error: t("Couldn't ask the fuses just now.", "暂时无法询问保险丝。") }); }
@@ -227,10 +228,12 @@ export default function AssistantView() {
         {msgs.map((m, i) => (
           <div key={i} className={`asst-msg ${m.role}`}>
             <p>{m.text}</p>
+            {m.refused && <PayeeCheck address={m.refused} />}
             {m.pay && (
               <div className={`asst-pay${m.pay.state === "done" ? (m.pay.result?.allowed ? " ok" : " no") : ""}`}>
                 <div className="asst-pay-h"><b>{m.pay.amount} USD₮0</b><span className="m">{t("to", "付给")} {nameOf(m.pay.to)}</span></div>
                 {m.pay.state === "checking" && <p className="m mute">{t("Asking your fuses…", "正在询问你的保险丝…")}</p>}
+                {m.pay.state !== "done" && m.pay.state !== "cancelled" && !a.payees.some((p) => p.address.toLowerCase() === m.pay!.to.toLowerCase()) && <PayeeCheck compact address={m.pay.to} />}
                 {m.pay.check && m.pay.state !== "done" && (
                   <div className="asst-fz">{a.fuses.map((f, k) => <span key={f.slot} className={`mtag ${m.pay!.check!.status[k] === "pass" ? "ok" : "no"}`}>{f.name} · {m.pay!.check!.status[k] === "pass" ? t("passes", "通过") : t("says no", "拒绝")}</span>)}</div>
                 )}

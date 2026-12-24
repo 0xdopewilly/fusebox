@@ -1,6 +1,7 @@
 import { ipKey } from "@/lib/clientIp";
 import { getAddress, isAddress } from "viem";
 import { assistantMode, runAssistant, type AssistantContext, type Turn } from "@/lib/assistant";
+import { checkPayee } from "@/lib/payeeCheck";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
@@ -38,5 +39,15 @@ export async function POST(req: Request) {
   };
   const history: Turn[] = (Array.isArray(body.history) ? body.history : []).slice(-6).flatMap((t: { role?: string; text?: string }) => (t && (t.role === "user" || t.role === "assistant") ? [{ role: t.role, text: String(t.text ?? "").slice(0, 1000) }] : []));
   const out = await runAssistant(message, history, ctx);
+  // Before a payment is lined up, ask the web about the payee (Exa). It can only make the assistant stricter: a
+  // flagged payee gets no proposal, whatever the model said. Anything else goes ahead, and the card shows what it found.
+  if (out.pay) {
+    const web = await checkPayee(out.pay.to).catch(() => null);
+    if (web?.available && web.status === "flagged") {
+      const to = out.pay.to;
+      return Response.json({ mode: out.mode, model: out.model, reply: `I won't line this one up. The web check found that ${web.reason ? web.reason.charAt(0).toLowerCase() + web.reason.slice(1) : "this address is reported for scams."} If you know this payee, confirm the address with them another way first.`, refused: { to, status: web.status } }, { headers: { "cache-control": "no-store" } });
+    }
+    return Response.json({ ...out, web: web?.available ? web.status : "unavailable" }, { headers: { "cache-control": "no-store" } });
+  }
   return Response.json(out, { headers: { "cache-control": "no-store" } });
 }
