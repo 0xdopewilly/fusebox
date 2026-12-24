@@ -173,7 +173,7 @@ export interface PreflightResult {
  * wallet would keep on-chain (today's spend, the payee, approvals, latch state).
  */
 export async function preflight(req: PreflightRequest, opts: { api?: string } = {}): Promise<PreflightResult> {
-  const api = (opts.api ?? "https://fusebox-xlayer.vercel.app").replace(/\/$/, "");
+  const api = (opts.api ?? "https://usefusebox.com").replace(/\/$/, "");
   const line = req.line.map((f) => ("rule" in f ? { fuseId: liveFuse(f.rule), a: f.a, b: f.b } : f));
   const body = { ...req, line, payment: { ...req.payment, amount: String(req.payment.amount) }, context: req.context ? { ...req.context, spentToday: req.context.spentToday === undefined ? undefined : String(req.context.spentToday) } : undefined };
   const r = await fetch(`${api}/api/preflight`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
@@ -209,7 +209,7 @@ export interface PayeeWebCheck {
  */
 export async function checkPayee(address: Address | string, opts: { api?: string } = {}): Promise<PayeeWebCheck> {
   if (!isAddress(String(address), { strict: false })) throw new FuseboxError("checkPayee needs an EVM address (0x…).");
-  const api = (opts.api ?? "https://fusebox-xlayer.vercel.app").replace(/\/$/, "");
+  const api = (opts.api ?? "https://usefusebox.com").replace(/\/$/, "");
   const r = await fetch(`${api}/api/payee-check?address=${getAddress(String(address).toLowerCase())}&brief=1`, { signal: AbortSignal.timeout(20_000) });
   const j = (await r.json().catch(() => ({}))) as PayeeWebCheck & { error?: string };
   if (!r.ok) throw new FuseboxError(j.error ?? `Payee check unavailable (${r.status}).`);
@@ -285,7 +285,7 @@ export interface RuleSettings {
  *   setupLink(["daily-budget", "payee-book-trial", "no-double-pay"], { cap: 20 }).url
  */
 export function setupLink(names: string[], settings: RuleSettings = {}, opts: { app?: string } = {}): { url: string | null; rules: RuleTemplate[]; toBuild: RuleTemplate[] } {
-  const app = (opts.app ?? "https://fusebox-xlayer.vercel.app").replace(/\/$/, "");
+  const app = (opts.app ?? "https://usefusebox.com").replace(/\/$/, "");
   const picked = names.map(ruleOrThrow);
   const live = picked.filter((r) => r.fuseId), toBuild = picked.filter((r) => !r.fuseId);
   const int = (v: number | undefined, d: number, lo: number, hi: number, what: string) => {
@@ -319,7 +319,7 @@ export class Fusebox {
     this.public = opts.publicClient ?? (createPublicClient({ chain, transport: http(rpc), batch: { multicall: true } }) as PublicClient);
     this.account = typeof opts.account === "string" ? privateKeyToAccount(opts.account) : opts.account ?? null;
     this.walletClient = opts.walletClient ?? (this.account ? createWalletClient({ chain, transport: http(rpc), account: this.account }) : null);
-    this.api = (opts.api ?? "https://fusebox-xlayer.vercel.app").replace(/\/$/, "");
+    this.api = (opts.api ?? "https://usefusebox.com").replace(/\/$/, "");
   }
 
   private get W() { return { address: this.wallet, abi: fuseboxWalletAbi } as const; }

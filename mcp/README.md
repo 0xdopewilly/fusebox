@@ -1,6 +1,6 @@
 # fusebox-mcp
 
-MCP tools for an AI agent that pays through a [Fusebox](https://fusebox-xlayer.vercel.app) wallet on X Layer. Every payment runs through the wallet's fuses (TapeOut logic circuits on X Layer), and it only goes out if every fuse says yes.
+MCP tools for an AI agent that pays through a [Fusebox](https://usefusebox.com) wallet on X Layer. Every payment runs through the wallet's fuses (TapeOut logic circuits on X Layer), and it only goes out if every fuse says yes.
 
 [![Fusebox MCP server](https://mcprush.com/badge/fusebox-mcp/card.svg)](https://mcprush.com/to/fusebox-mcp?ref=badge)
 
@@ -65,10 +65,10 @@ claude mcp add fusebox -- npx -y fusebox-mcp
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `FUSEBOX_WALLET` | Atlas `0x0Db0…6800` | The Fusebox wallet the agent pays from. Create one at [fusebox-xlayer.vercel.app/app/new](https://fusebox-xlayer.vercel.app/app/new). |
+| `FUSEBOX_WALLET` | Atlas `0x0Db0…6800` | The Fusebox wallet the agent pays from. Create one at [usefusebox.com/app/new](https://usefusebox.com/app/new). |
 | `FUSEBOX_AGENT_KEY` | none (read-only) | The agent key you named when you wired up the wallet. It can only ask the wallet to pay; it can't change a fuse, a limit or a payee. |
 | `FUSEBOX_RPC` | `https://rpc.xlayer.tech` | An X Layer RPC. |
-| `FUSEBOX_APP` | `https://fusebox-xlayer.vercel.app` | Where approval links point and approver alerts are sent from. |
+| `FUSEBOX_APP` | `https://usefusebox.com` | Where approval links point and approver alerts are sent from. |
 | `FUSEBOX_GASLESS` | automatic | Gasless agents: when the wallet's owner has turned gasless on and the agent key holds no OKB, the agent only *signs* each payment and Fusebox's relayer sends it through [FuseboxRelay](https://www.oklink.com/xlayer/address/0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d) and pays the gas. The wallet's fuses judge it exactly as before. `1` always pays gasless, `0` never does. |
 
 ## Gasless agents
@@ -85,4 +85,4 @@ Ask your agent: *"Pay 2.5 USDT0 to 0x1111…1111, it's an urgent refund."* It ca
 
 When the wallet's Two of Three fuse is the only one saying no, `fusebox_check` and `fusebox_pay` return an `approval_url`: the page where two of the wallet's approvers sign that exact payment, after which the agent can retry. `fusebox_pay` also alerts the approvers' phones (`approvers_alerted`), signed with the agent key and checked on X Layer.
 
-Paid APIs: ask your agent to *"get today's cotton prices from https://fusebox-xlayer.vercel.app/api/x402/prices, spend at most 0.05"*. It calls `fusebox_fetch`, the 0.01 USDT0 price goes through the fuses, and the price sheet comes back. Point it at `/api/x402/scam` and the fuses refuse the price before anything moves. A wallet whose prepaid fee balance can't cover one decision is reported plainly instead of sending a transaction that would revert. Set `FUSEBOX_APP` to point the links at another deployment.
+Paid APIs: ask your agent to *"get today's cotton prices from https://usefusebox.com/api/x402/prices, spend at most 0.05"*. It calls `fusebox_fetch`, the 0.01 USDT0 price goes through the fuses, and the price sheet comes back. Point it at `/api/x402/scam` and the fuses refuse the price before anything moves. A wallet whose prepaid fee balance can't cover one decision is reported plainly instead of sending a transaction that would revert. Set `FUSEBOX_APP` to point the links at another deployment.

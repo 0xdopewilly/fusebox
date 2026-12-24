@@ -1,6 +1,6 @@
 # fusebox-sdk
 
-TypeScript client for [Fusebox](https://fusebox-xlayer.vercel.app) wallets on X Layer. An AI agent holds a key
+TypeScript client for [Fusebox](https://usefusebox.com) wallets on X Layer. An AI agent holds a key
 that can only ask the wallet to pay, and every payment has to pass the wallet's **fuses**: small logic circuits
 taped out on [TapeOut](https://tapeout.net) and evaluated on X Layer in the same transaction. One no, and nothing moves.
 
@@ -108,7 +108,7 @@ the price goes through the wallet's fuses like any payment, and only a payment t
 is retried with the proof.
 
 ```ts
-const { response, payment } = await agent.fetch("https://fusebox-xlayer.vercel.app/api/x402/prices", {}, { maxPrice: "0.05" });
+const { response, payment } = await agent.fetch("https://usefusebox.com/api/x402/prices", {}, { maxPrice: "0.05" });
 console.log(payment?.summary);   // "Paid 0.01 USDT0 to 0x69dB… for …/prices (decision #7)."
 const prices = await response.json();
 
@@ -232,6 +232,6 @@ await agent.freeze();                  // agent, approver or owner: stop everyth
 Amounts are USDT0 with up to 6 decimals. Fuses from any designer work; ones that aren't Fusebox's own are named
 from their on-chain metadata. For MCP clients (Claude Code, Cursor and others) there's
 [`fusebox-mcp`](https://www.npmjs.com/package/fusebox-mcp); for the Vercel AI SDK, LangChain and ElizaOS,
-[`fusebox-tools`](https://www.npmjs.com/package/fusebox-tools). Docs: https://fusebox-xlayer.vercel.app/docs
+[`fusebox-tools`](https://www.npmjs.com/package/fusebox-tools). Docs: https://usefusebox.com/docs
 
 MIT

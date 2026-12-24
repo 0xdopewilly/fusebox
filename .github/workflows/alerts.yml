@@ -20,13 +20,13 @@ jobs:
     steps:
       - name: Announce new decisions
         run: |
-          curl -s --max-time 90 -w "\n%{http_code}\n" -H "Authorization: Bearer $CRON_SECRET" "https://fusebox-xlayer.vercel.app/api/telegram/sweep" || true
+          curl -s --max-time 90 -w "\n%{http_code}\n" -H "Authorization: Bearer $CRON_SECRET" "https://usefusebox.com/api/telegram/sweep" || true
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
       - name: Post new stops to TapeSend
         run: |
           Q=""; if [[ "$FROM" =~ ^[0-9]+$ ]]; then Q="?from=$FROM"; fi
-          curl -s --max-time 90 -w "\n%{http_code}\n" -H "Authorization: Bearer $CRON_SECRET" "https://fusebox-xlayer.vercel.app/api/tapesend/sweep$Q" || true
+          curl -s --max-time 90 -w "\n%{http_code}\n" -H "Authorization: Bearer $CRON_SECRET" "https://usefusebox.com/api/tapesend/sweep$Q" || true
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           FROM: ${{ inputs.from }}

@@ -44,7 +44,7 @@ test("core: the supplier passes, a stranger is stopped, pay refuses without a ke
 
 test("core: fetch on a free URL, and an x402 price read-only (dry run: nothing paid)", async () => {
   const fetchTool = createFuseboxToolset().tools[3];
-  const free = await fetchTool.run({ url: "https://fusebox-xlayer.vercel.app/api/block" });
+  const free = await fetchTool.run({ url: "https://usefusebox.com/api/block" });
   assert.equal(free.data.status, 200, free.summary); assert.match(free.summary, /no payment/);
   const paid = await fetchTool.run({ url: seller.url });
   assert.equal(paid.data.status, 402);

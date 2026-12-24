@@ -16,7 +16,7 @@ export interface Alert { title: string; body: string; url: string; tag: string }
 const PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 const PRIVATE = process.env.VAPID_PRIVATE_KEY ?? "";
 export const PUSH_READY = !!(PUBLIC && PRIVATE);
-if (PUSH_READY) setVapidDetails(process.env.VAPID_SUBJECT || "https://fusebox-xlayer.vercel.app", PUBLIC, PRIVATE);
+if (PUSH_READY) setVapidDetails(process.env.VAPID_SUBJECT || "https://usefusebox.com", PUBLIC, PRIVATE);
 
 /** The browsers' own push services: a subscription can point only at one of them, never at an arbitrary URL. */
 const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/, /(^|\.)push\.apple\.com$/];

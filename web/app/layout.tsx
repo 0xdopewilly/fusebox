@@ -16,7 +16,7 @@ const cjk = Noto_Sans_SC({ weight: ["400", "500", "700", "900"], subsets: ["lati
 
 const DESC = "Built on TapeOut and X Layer: Fusebox wires an AI agent's wallet through small logic circuits taped out on TapeOut. A payment reaches the payee only if every fuse holds, and each fuse that checks it pays its designer.";
 export const metadata: Metadata = {
-  metadataBase: new URL("https://fusebox-xlayer.vercel.app"),
+  metadataBase: new URL("https://usefusebox.com"),
   title: "Fusebox · circuit fuses for AI agent wallets, built on TapeOut",
   description: DESC,
   openGraph: { title: "Fusebox · Your agent pays. TapeOut circuits decide.", description: DESC, url: "/", siteName: "Fusebox", images: [{ url: "/og.png", width: 1200, height: 630, alt: "Fusebox: Your agent pays. Circuits decide." }], type: "website" },

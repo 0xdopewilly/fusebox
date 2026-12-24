@@ -37,6 +37,15 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/app/w/[address]/*": ["./assets/og/**"] },
   // The DeWEB edition (deweb/dist/index.html), previewed here until it is published to X Layer.
   async rewrites() { return [{ source: "/onchain", destination: "/onchain.html" }]; },
+  // Fusebox moved to usefusebox.com. Pages on the old address go there for good; /api stays on both addresses
+  // (published SDK/MCP versions, the Telegram webhook and agents call it), and /move-out stays so a browser can
+  // bring its agent keys across (see components/app/MoveKeys.tsx).
+  async redirects() {
+    const old = [{ type: "host" as const, value: "fusebox-xlayer.vercel.app" }];
+    return ["/", "/docs", "/docs/:path*", "/app", "/app/:path*", "/onchain"].map((source) => ({
+      source, has: old, destination: `https://usefusebox.com${source}`, permanent: true,
+    }));
+  },
   // the service worker must never be served stale: a new deploy's push handling takes over on the next visit
   async headers() {
     return [

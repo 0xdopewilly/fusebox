@@ -130,7 +130,7 @@ const fetchAction: Action = {
     const r = await toolOf(rt, "fusebox_fetch").run({ url: f.url, maxPrice: f.maxPrice });
     return reply("FUSEBOX_FETCH", r, cb, r.data.ok === true);
   },
-  examples: [ex("Get Kano Cotton's price sheet from https://fusebox-xlayer.vercel.app/api/x402/prices", "Fetching it; if it costs anything, the fuses decide.", "FUSEBOX_FETCH")],
+  examples: [ex("Get Kano Cotton's price sheet from https://usefusebox.com/api/x402/prices", "Fetching it; if it costs anything, the fuses decide.", "FUSEBOX_FETCH")],
 };
 
 const cache = new WeakMap<object, { at: number; r: ProviderResult }>();

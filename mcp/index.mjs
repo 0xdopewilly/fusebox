@@ -28,7 +28,7 @@ const RPC = process.env.FUSEBOX_RPC || "https://rpc.xlayer.tech";
 const WALLET = getAddress(process.env.FUSEBOX_WALLET || ATLAS);
 const KEY = process.env.FUSEBOX_AGENT_KEY;
 const EXPLORER = "https://www.oklink.com/xlayer";
-const APP = process.env.FUSEBOX_APP || "https://fusebox-xlayer.vercel.app";
+const APP = process.env.FUSEBOX_APP || "https://usefusebox.com";
 /** FuseboxRelay: the agent signs a payment, Fusebox's relayer sends it and pays the gas; the fuses judge it as usual. */
 const RELAY = "0x30c5267870bA23e6C748a7F6a4Dd353982B66D9d";
 const GASLESS = process.env.FUSEBOX_GASLESS;

@@ -36,12 +36,12 @@ p { margin-top: 28px; font-size: 25px; line-height: 1.42; color: var(--soft); wi
 </div>
 <div class="body" id="body"></div>
 <img class="art" id="art" alt="">
-<div class="foot m mute"><span>AI agents pay. <span class="lime">TapeOut circuits decide.</span></span><span style="color:var(--ink)" id="url">fusebox-xlayer.vercel.app</span></div>
+<div class="foot m mute"><span>AI agents pay. <span class="lime">TapeOut circuits decide.</span></span><span style="color:var(--ink)" id="url">usefusebox.com</span></div>
 <script>
 const V = {
-  home: { wide: true, eyebrow: '<span class="lime">[Fusebox]</span> <span class="mute">Circuit fuses for AI agent wallets</span>', h1: 'Your agent pays.<br><span class="lime">[Circuits]</span> decide.', p: "Every payment runs logic circuits taped out on TapeOut, on X Layer, in the same transaction.", chips: ["Built on TapeOut", "X Layer mainnet", "Circuits #15–18"], art: "intact", url: "fusebox-xlayer.vercel.app" },
-  docs: { eyebrow: '<span class="lime">[Docs]</span> <span class="mute">Build with Fusebox</span>', h1: 'Build with<br><span class="lime">[Fusebox]</span>.', p: "Wallets for AI agents whose payments must pass logic circuits taped out on TapeOut.", chips: ["Built on TapeOut", "Wallet API", "MCP · SDK · x402", "Sell a fuse"], art: "intact", url: "fusebox-xlayer.vercel.app/docs" },
-  app: { eyebrow: '<span class="lime">[Atlas]</span> <span class="mute">A live agent wallet on X Layer</span>', h1: 'Try to<br><span class="red">[scam]</span> it.', p: "Pick a trick an invoice scammer would use. Atlas's TapeOut circuits decide on mainnet: free, read-only, nothing moves.", chips: ["Daily Cap", "Payee Guard", "Breaker", "Two of Three"], art: "blown", url: "fusebox-xlayer.vercel.app/app" },
+  home: { wide: true, eyebrow: '<span class="lime">[Fusebox]</span> <span class="mute">Circuit fuses for AI agent wallets</span>', h1: 'Your agent pays.<br><span class="lime">[Circuits]</span> decide.', p: "Every payment runs logic circuits taped out on TapeOut, on X Layer, in the same transaction.", chips: ["Built on TapeOut", "X Layer mainnet", "Circuits #15–18"], art: "intact", url: "usefusebox.com" },
+  docs: { eyebrow: '<span class="lime">[Docs]</span> <span class="mute">Build with Fusebox</span>', h1: 'Build with<br><span class="lime">[Fusebox]</span>.', p: "Wallets for AI agents whose payments must pass logic circuits taped out on TapeOut.", chips: ["Built on TapeOut", "Wallet API", "MCP · SDK · x402", "Sell a fuse"], art: "intact", url: "usefusebox.com/docs" },
+  app: { eyebrow: '<span class="lime">[Atlas]</span> <span class="mute">A live agent wallet on X Layer</span>', h1: 'Try to<br><span class="red">[scam]</span> it.', p: "Pick a trick an invoice scammer would use. Atlas's TapeOut circuits decide on mainnet: free, read-only, nothing moves.", chips: ["Daily Cap", "Payee Guard", "Breaker", "Two of Three"], art: "blown", url: "usefusebox.com/app" },
 };
 const v = V[new URLSearchParams(location.search).get("v") || "docs"];
 if (v.wide) document.getElementById("body").classList.add("wide");

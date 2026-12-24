@@ -21,7 +21,7 @@ export interface FuseboxToolsOptions {
   agentKey?: string;
   /** X Layer RPC (default: FUSEBOX_RPC, else https://rpc.xlayer.tech) */
   rpc?: string;
-  /** the Fusebox app that serves history and approval links (default https://fusebox-xlayer.vercel.app) */
+  /** the Fusebox app that serves history and approval links (default https://usefusebox.com) */
   api?: string;
   /** the most fusebox_fetch pays for one call, in USDT0 (default: FUSEBOX_MAX_PRICE, else no cap beyond the fuses) */
   maxPrice?: string | number;

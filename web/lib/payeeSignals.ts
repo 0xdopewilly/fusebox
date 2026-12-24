@@ -76,7 +76,7 @@ const SOURCES: { match: (host: string, path: string) => boolean; name: string; k
   { match: (h) => h === "forta.org", name: "Forta", kind: "research" },
 ];
 /** Fusebox's own pages name demo payees next to the word "scam" (that's the product): they never raise a flag. */
-const OWN = (h: string, p: string) => h === "fusebox-xlayer.vercel.app" || (h === "github.com" && /^\/0xdopewilly\/fusebox/i.test(p)) || h === "npmjs.com" && /fusebox/i.test(p);
+const OWN = (h: string, p: string) => h === "usefusebox.com" || h === "www.usefusebox.com" || h === "fusebox-xlayer.vercel.app" || (h === "github.com" && /^\/0xdopewilly\/fusebox/i.test(p)) || h === "npmjs.com" && /fusebox/i.test(p);
 
 /** Explorer page titles that carry no label: "Address: 0x… | Etherscan", "ERC-20 Token | Address: …". */
 const NO_LABEL = /^(?:address|contract|token|tokens|transactions?|internal transactions?|erc-?\d+ tokens?|token tracker|x layer|ethereum|0x[0-9a-f])/i;

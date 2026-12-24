@@ -29,7 +29,7 @@
     "url": "git+https://github.com/0xdopewilly/fusebox.git",
     "directory": "sdk"
   },
-  "homepage": "https://fusebox-xlayer.vercel.app/docs",
+  "homepage": "https://usefusebox.com/docs",
   "keywords": [
     "x-layer",
     "tapeout",

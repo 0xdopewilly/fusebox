@@ -11,12 +11,12 @@ the site and app, the docs and an MCP server for agents. Addresses are in the [R
 
 | What | Where |
 |---|---|
-| Site | https://fusebox-xlayer.vercel.app |
-| App | https://fusebox-xlayer.vercel.app/app: Atlas, the demo wallet, with its fuses, decisions and owner tools |
-| Try to scam it | https://fusebox-xlayer.vercel.app/app/try: the real `check()` of Atlas's v2 wallet (`0x6292…577c`, five fuses with the Repeat Guard) on mainnet, free, no wallet needed |
-| Wire up a wallet | https://fusebox-xlayer.vercel.app/app/new: factory call, fuses, payees, approvers and fees, in one guided run |
-| Fuse market and designers | https://fusebox-xlayer.vercel.app/app/market and /app/designers: netlists read from TapeOut, earnings, claims, listing |
-| Docs | https://fusebox-xlayer.vercel.app/docs |
+| Site | https://usefusebox.com |
+| App | https://usefusebox.com/app: Atlas, the demo wallet, with its fuses, decisions and owner tools |
+| Try to scam it | https://usefusebox.com/app/try: the real `check()` of Atlas's v2 wallet (`0x6292…577c`, five fuses with the Repeat Guard) on mainnet, free, no wallet needed |
+| Wire up a wallet | https://usefusebox.com/app/new: factory call, fuses, payees, approvers and fees, in one guided run |
+| Fuse market and designers | https://usefusebox.com/app/market and /app/designers: netlists read from TapeOut, earnings, claims, listing |
+| Docs | https://usefusebox.com/docs |
 | MCP server | [`fusebox-mcp`](https://www.npmjs.com/package/fusebox-mcp) 0.6.1 on npm and in the official MCP Registry (`io.github.0xdopewilly/fusebox-mcp`), 7 tools: `fusebox_check`, `fusebox_pay`, `fusebox_status`, `fusebox_preflight`, `fusebox_rules`, `fusebox_setup_link`, `fusebox_fetch` |
 | DeWEB edition | Live on X Layer in circuit #15's container (`15.2.272.tape`), served by TapeKit at https://15-2-272.tapekit.org/ (published 2026-11-21) |
 | TapeSend alerts | Live 2026-11-22: every stopped payment is posted to the wallet's TapeSend inbox on X Layer from circuit #15's container; circuit #15 is held by FuseboxHerald `0xBf385a2A9368cC08EA234FF1965B6a486a6b0b81` (Sourcify-verified), whose crier key can only post. Wallet page shows the inbox, checked against the hub. |

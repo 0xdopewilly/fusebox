@@ -46,7 +46,7 @@ const CODE: Record<string, [string, string]> = {
 const fb = new Fusebox({ wallet: "0xYourFuseboxWallet", account: process.env.AGENT_KEY });
 
 // pays only if the price clears maxPrice and every fuse on the wallet
-const { response, payment } = await fb.fetch("https://fusebox-xlayer.vercel.app/api/x402/prices", {}, { maxPrice: "0.05" });
+const { response, payment } = await fb.fetch("https://usefusebox.com/api/x402/prices", {}, { maxPrice: "0.05" });
 console.log(payment?.summary);   // Paid 0.01 USD₮0 to 0x69dB… for …/prices (decision #7).
 const prices = await response.json();`],
   mcp: ["Agent · fusebox-mcp", `// Claude Desktop, Cursor, any MCP client
@@ -56,7 +56,7 @@ const prices = await response.json();`],
 } } }
 
 // then the agent calls
-fusebox_fetch({ url: "https://fusebox-xlayer.vercel.app/api/x402/prices", max_price: "0.05" })`],
+fusebox_fetch({ url: "https://usefusebox.com/api/x402/prices", max_price: "0.05" })`],
   seller: ["Seller · any fetch-style route", `import { createPublicClient, http } from "viem";
 import { xLayer, x402 } from "fusebox-sdk";
 
@@ -71,9 +71,9 @@ export async function GET(req: Request) {
   return Response.json(await getData(), { headers: g.headers });
 }`],
   facilitator: ["Seller · your own x402 stack", `# Fusebox's hosted facilitator for the "fusebox" scheme (x402's verify / settle shape)
-curl https://fusebox-xlayer.vercel.app/api/x402/facilitator/supported
+curl https://usefusebox.com/api/x402/facilitator/supported
 
-curl -X POST https://fusebox-xlayer.vercel.app/api/x402/facilitator/settle \\
+curl -X POST https://usefusebox.com/api/x402/facilitator/settle \\
   -H 'content-type: application/json' \\
   -d '{ "paymentPayload": { … }, "paymentRequirements": { … } }'
 # → { "success": true, "transaction": "0x…", "payer": "0x…" }   (once per payment)`],
@@ -158,7 +158,7 @@ export default function X402View({ offers, origin }: { offers: Offer[]; origin: 
         <h2 className="x4-h m">{tr("Use it", "接入")}</h2>
         <div className="code x4-tabs">
           <div className="tabs m" role="tablist" aria-label={tr("Code samples", "代码示例")}>{(Object.keys(CODE) as (keyof typeof CODE)[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{tabLabel(k)}</button>)}</div>
-          <pre className="x4-pre" tabIndex={0} role="tabpanel" aria-label={tabLabel(tab)}><code>{CODE[tab][1].replaceAll("https://fusebox-xlayer.vercel.app", origin.includes("localhost") ? origin : "https://fusebox-xlayer.vercel.app")}</code></pre>
+          <pre className="x4-pre" tabIndex={0} role="tabpanel" aria-label={tabLabel(tab)}><code>{CODE[tab][1].replaceAll("https://usefusebox.com", origin.includes("localhost") ? origin : "https://usefusebox.com")}</code></pre>
         </div>
       </section>
 

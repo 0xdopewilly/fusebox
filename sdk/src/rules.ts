@@ -22,7 +22,7 @@ export const RULES: RuleTemplate[] = [
   "socket": 1,
   "socketName": "Daily Cap",
   "fuseId": 1,
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjoxLCJnIjpbW1sidG90YWwiLDBdXV0sIm4iOjEsIm5hbWUiOiJEYWlseSBidWRnZXQifQ"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjoxLCJnIjpbW1sidG90YWwiLDBdXV0sIm4iOjEsIm5hbWUiOiJEYWlseSBidWRnZXQifQ"
  },
  {
   "id": "budget-ceiling",
@@ -30,7 +30,7 @@ export const RULES: RuleTemplate[] = [
   "when": "A daily budget, and no single payment above 100 USD₮0 even if someone raises the cap.",
   "socket": 1,
   "socketName": "Daily Cap",
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjoxLCJnIjpbW1sidG90YWwiLDBdLFsiZml4ZWQiLDEwMF1dXSwibiI6MSwibmFtZSI6IkJ1ZGdldCB3aXRoIGEgY2VpbGluZyJ9"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjoxLCJnIjpbW1sidG90YWwiLDBdLFsiZml4ZWQiLDEwMF1dXSwibiI6MSwibmFtZSI6IkJ1ZGdldCB3aXRoIGEgY2VpbGluZyJ9"
  },
  {
   "id": "no-big-tickets",
@@ -38,7 +38,7 @@ export const RULES: RuleTemplate[] = [
   "when": "One payment can't eat more than half of the day's budget, so a single bad call can't empty it.",
   "socket": 1,
   "socketName": "Daily Cap",
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjoxLCJnIjpbW1sidG90YWwiLDBdLFsiaGFsZiIsMF1dXSwibiI6MSwibmFtZSI6IlNwcmVhZCBpdCBvdXQifQ"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjoxLCJnIjpbW1sidG90YWwiLDBdLFsiaGFsZiIsMF1dXSwibiI6MSwibmFtZSI6IlNwcmVhZCBpdCBvdXQifQ"
  },
  {
   "id": "payee-book-trial",
@@ -47,7 +47,7 @@ export const RULES: RuleTemplate[] = [
   "socket": 2,
   "socketName": "Payee Guard",
   "fuseId": 2,
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjoyLCJnIjpbW1sibGlzdGVkIiwwXV0sW1siY29vbGVkIiwwXSxbInRyaWFsIiwwXV1dLCJuIjoxLCJuYW1lIjoiUGF5ZWUgYm9vayB3aXRoIGEgdHJpYWwiLCJvIjpbWyJhbGwiLDBdLFsiYW55IiwwXV0sImoiOiJhbGwifQ"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjoyLCJnIjpbW1sibGlzdGVkIiwwXV0sW1siY29vbGVkIiwwXSxbInRyaWFsIiwwXV1dLCJuIjoxLCJuYW1lIjoiUGF5ZWUgYm9vayB3aXRoIGEgdHJpYWwiLCJvIjpbWyJhbGwiLDBdLFsiYW55IiwwXV0sImoiOiJhbGwifQ"
  },
  {
   "id": "strict-payees",
@@ -55,7 +55,7 @@ export const RULES: RuleTemplate[] = [
   "when": "Nothing goes to a payee until its cooling-off is over. No test payments.",
   "socket": 2,
   "socketName": "Payee Guard",
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjoyLCJnIjpbW1sibGlzdGVkIiwwXSxbImNvb2xlZCIsMF1dXSwibiI6MSwibmFtZSI6IlN0cmljdCBwYXllZSBib29rIn0"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjoyLCJnIjpbW1sibGlzdGVkIiwwXSxbImNvb2xlZCIsMF1dXSwibiI6MSwibmFtZSI6IlN0cmljdCBwYXllZSBib29rIn0"
  },
  {
   "id": "small-new-big-old",
@@ -63,7 +63,7 @@ export const RULES: RuleTemplate[] = [
   "when": "Small payments to any saved payee; anything over 10 USD₮0 only to payees saved at least a week ago.",
   "socket": 2,
   "socketName": "Payee Guard",
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjoyLCJnIjpbW1sibGlzdGVkIiwwXV0sW1siZml4ZWQiLDEwXSxbImFnZSIsMTY4XV1dLCJuIjoxLCJuYW1lIjoiVHJ1c3QgZ3Jvd3Mgd2l0aCB0aW1lIiwibyI6W1siYWxsIiwwXSxbImFueSIsMF1dLCJqIjoiYWxsIn0"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjoyLCJnIjpbW1sibGlzdGVkIiwwXV0sW1siZml4ZWQiLDEwXSxbImFnZSIsMTY4XV1dLCJuIjoxLCJuYW1lIjoiVHJ1c3QgZ3Jvd3Mgd2l0aCB0aW1lIiwibyI6W1siYWxsIiwwXSxbImFueSIsMF1dLCJqIjoiYWxsIn0"
  },
  {
   "id": "zero-tolerance",
@@ -72,7 +72,7 @@ export const RULES: RuleTemplate[] = [
   "socket": 3,
   "socketName": "Breaker",
   "fuseId": 3,
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjozLCJnIjpbXSwibiI6MSwibmFtZSI6Ilplcm8gdG9sZXJhbmNlIn0"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjozLCJnIjpbXSwibiI6MSwibmFtZSI6Ilplcm8gdG9sZXJhbmNlIn0"
  },
  {
   "id": "one-typo",
@@ -80,7 +80,7 @@ export const RULES: RuleTemplate[] = [
   "when": "A first payment to a stranger is refused and counted. A second one blows the breaker.",
   "socket": 3,
   "socketName": "Breaker",
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjozLCJnIjpbXSwibiI6MiwibmFtZSI6Ik9uZSBtaXN0YWtlIGFsbG93ZWQifQ"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjozLCJnIjpbXSwibiI6MiwibmFtZSI6Ik9uZSBtaXN0YWtlIGFsbG93ZWQifQ"
  },
  {
   "id": "two-of-three",
@@ -89,7 +89,7 @@ export const RULES: RuleTemplate[] = [
   "socket": 4,
   "socketName": "Two of Three",
   "fuseId": 4,
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjo0LCJnIjpbW1sic21hbGwiLDBdXSxbWyJrb2YzIiwyXV1dLCJuIjoxLCJuYW1lIjoiVHdvIG9mIHRocmVlIHNpZ24gYmlnIG9uZXMifQ"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjo0LCJnIjpbW1sic21hbGwiLDBdXSxbWyJrb2YzIiwyXV1dLCJuIjoxLCJuYW1lIjoiVHdvIG9mIHRocmVlIHNpZ24gYmlnIG9uZXMifQ"
  },
  {
   "id": "lead-approver",
@@ -97,7 +97,7 @@ export const RULES: RuleTemplate[] = [
   "when": "Above the threshold, the lead approver (seat 1) and one other must sign.",
   "socket": 4,
   "socketName": "Two of Three",
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjo0LCJnIjpbW1sic21hbGwiLDBdXSxbWyJzZWF0IiwxXSxbImtvZjMiLDJdXV0sIm4iOjEsIm5hbWUiOiJMZWFkIGFwcHJvdmVyIn0"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjo0LCJnIjpbW1sic21hbGwiLDBdXSxbWyJzZWF0IiwxXSxbImtvZjMiLDJdXV0sIm4iOjEsIm5hbWUiOiJMZWFkIGFwcHJvdmVyIn0"
  },
  {
   "id": "approvals-ceiling",
@@ -105,7 +105,7 @@ export const RULES: RuleTemplate[] = [
   "when": "Two of three sign above the threshold, and nothing over 200 USD₮0 goes out, signed or not.",
   "socket": 4,
   "socketName": "Two of Three",
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjo0LCJnIjpbW1sic21hbGwiLDBdLFsia29mMyIsMl1dLFtbImZpeGVkIiwyMDBdXV0sIm4iOjEsIm5hbWUiOiJBcHByb3ZhbHMgd2l0aCBhIGNlaWxpbmciLCJvIjpbWyJhbnkiLDBdLFsiYWxsIiwwXV0sImoiOiJhbGwifQ"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjo0LCJnIjpbW1sic21hbGwiLDBdLFsia29mMyIsMl1dLFtbImZpeGVkIiwyMDBdXV0sIm4iOjEsIm5hbWUiOiJBcHByb3ZhbHMgd2l0aCBhIGNlaWxpbmciLCJvIjpbWyJhbnkiLDBdLFsiYWxsIiwwXV0sImoiOiJhbGwifQ"
  },
  {
   "id": "no-double-pay",
@@ -114,7 +114,7 @@ export const RULES: RuleTemplate[] = [
   "socket": 5,
   "socketName": "Repeat Guard",
   "fuseId": 5,
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjo1LCJnIjpbW1siZnJlc2giLDBdLFsiY2xlYXJlZCIsMF1dXSwibiI6MSwibmFtZSI6Ik5vIGRvdWJsZSBwYXltZW50cyIsIm8iOltbImFueSIsMF1dLCJqIjoiYW55In0"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjo1LCJnIjpbW1siZnJlc2giLDBdLFsiY2xlYXJlZCIsMF1dXSwibiI6MSwibmFtZSI6Ik5vIGRvdWJsZSBwYXltZW50cyIsIm8iOltbImFueSIsMF1dLCJqIjoiYW55In0"
  },
  {
   "id": "never-repeat",
@@ -122,6 +122,6 @@ export const RULES: RuleTemplate[] = [
   "when": "A repeat inside the window is always stopped. No override, not even by you.",
   "socket": 5,
   "socketName": "Repeat Guard",
-  "studio": "https://fusebox-xlayer.vercel.app/app/studio?draft=eyJzIjo1LCJnIjpbW1siZnJlc2giLDBdXV0sIm4iOjEsIm5hbWUiOiJOZXZlciB0d2ljZSJ9"
+  "studio": "https://usefusebox.com/app/studio?draft=eyJzIjo1LCJnIjpbW1siZnJlc2giLDBdXV0sIm4iOjEsIm5hbWUiOiJOZXZlciB0d2ljZSJ9"
  }
 ];

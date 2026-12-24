@@ -89,7 +89,7 @@ contract DeployV2 is Script {
             'is used up by that one payment. Two NAND gates; stateless: the wallet supplies the two bits.",',
             '"rule":"allow iff not repeat or cleared","designer":"Fusebox",',
             '"source":"https://github.com/0xdopewilly/fusebox/blob/main/circuits/src/fuses.ts",',
-            '"external_url":"https://fusebox-xlayer.vercel.app/app/fuse/5"}'
+            '"external_url":"https://usefusebox.com/app/fuse/5"}'
         );
         return string.concat("data:application/json;base64,", Base64.encode(json));
     }

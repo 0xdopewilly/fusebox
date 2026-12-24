@@ -556,7 +556,7 @@ if (allowed) await agent.writeContract({ address: WALLET, abi: fuseboxWalletAbi,
                       <tr><td><code>FUSEBOX_WALLET</code></td><td>Atlas</td><td>The wallet the agent pays from</td></tr>
                       <tr><td><code>FUSEBOX_AGENT_KEY</code></td><td>none (read-only)</td><td>The agent key you named in the wizard. It can only ask the wallet to pay.</td></tr>
                       <tr><td><code>FUSEBOX_RPC</code></td><td>rpc.xlayer.tech</td><td>An X Layer RPC</td></tr>
-                      <tr><td><code>FUSEBOX_APP</code></td><td>fusebox-xlayer.vercel.app</td><td>Where approval links point and approver alerts are sent from</td></tr>
+                      <tr><td><code>FUSEBOX_APP</code></td><td>usefusebox.com</td><td>Where approval links point and approver alerts are sent from</td></tr>
                     </tbody>
                   </table></div>
                 }
@@ -567,7 +567,7 @@ if (allowed) await agent.writeContract({ address: WALLET, abi: fuseboxWalletAbi,
                       <tr><td><code>FUSEBOX_WALLET</code></td><td>Atlas</td><td>智能体付款所用的钱包</td></tr>
                       <tr><td><code>FUSEBOX_AGENT_KEY</code></td><td>无（只读）</td><td>你在向导中指定的智能体密钥。它只能请求钱包付款。</td></tr>
                       <tr><td><code>FUSEBOX_RPC</code></td><td>rpc.xlayer.tech</td><td>X Layer 的 RPC 节点</td></tr>
-                      <tr><td><code>FUSEBOX_APP</code></td><td>fusebox-xlayer.vercel.app</td><td>审批链接指向的地址，也是审批人提醒的发送方</td></tr>
+                      <tr><td><code>FUSEBOX_APP</code></td><td>usefusebox.com</td><td>审批链接指向的地址，也是审批人提醒的发送方</td></tr>
                     </tbody>
                   </table></div>
                 }
@@ -618,9 +618,9 @@ const stop = fb.watch((d) => { if (!d.paid) notify(d); });  // decisions as they
 const r = await agent.pay(payee, "0.5", "Invoice INV-7791", { gasless: true });
 // "Paid 0.5 USDT0 to 0x69dB… (decision #17). Gasless: the agent only signed; the relayer paid the gas."`}</Code>
               <Code label="Any language: the HTTP relay" labelZh="任意语言：HTTP 中继">{`# 1. the domain, types and the signer's next nonce
-curl "https://fusebox-xlayer.vercel.app/api/relay?signer=0xYourAgent"
+curl "https://usefusebox.com/api/relay?signer=0xYourAgent"
 # 2. sign Pay{wallet,token,to,amount,memo,nonce,deadline} with the agent key (EIP-712), then:
-curl -X POST https://fusebox-xlayer.vercel.app/api/relay -H 'content-type: application/json' -d '{
+curl -X POST https://usefusebox.com/api/relay -H 'content-type: application/json' -d '{
   "kind": "pay", "wallet": "0x…", "token": "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
   "to": "0x…", "amount": "500000", "memo": "Invoice INV-7791",
   "signer": "0xYourAgent", "deadline": "1765100000", "signature": "0x…" }'
@@ -648,7 +648,7 @@ curl -X POST https://fusebox-xlayer.vercel.app/api/relay -H 'content-type: appli
                   </ol>
                 }
               />
-              <Code label="Agent · fusebox-sdk" labelZh="智能体 · fusebox-sdk">{`const { response, payment } = await fb.fetch("https://fusebox-xlayer.vercel.app/api/x402/prices", {}, { maxPrice: "0.05" });
+              <Code label="Agent · fusebox-sdk" labelZh="智能体 · fusebox-sdk">{`const { response, payment } = await fb.fetch("https://usefusebox.com/api/x402/prices", {}, { maxPrice: "0.05" });
 console.log(payment?.summary);   // "Paid 0.01 USD₮0 to 0x69dB… for …/prices (decision #7)."`}</Code>
               <Code label="Seller · any fetch-style route" labelZh="卖方 · 任意 fetch 风格的路由">{`import { createPublicClient, http } from "viem";
 import { xLayer, x402 } from "fusebox-sdk";

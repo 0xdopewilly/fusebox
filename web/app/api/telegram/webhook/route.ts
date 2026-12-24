@@ -10,7 +10,7 @@ const HELP = [
   "<b>Fusebox Alerts</b>",
   "Get a message for every payment an AI agent tries from a Fusebox wallet on X Layer: paid or stopped, which fuse said no, and why.",
   "",
-  "<b>Follow a wallet:</b> open it on fusebox-xlayer.vercel.app and tap <i>Alerts on Telegram</i>, or send its address here.",
+  "<b>Follow a wallet:</b> open it on usefusebox.com and tap <i>Alerts on Telegram</i>, or send its address here.",
   "/list: the wallets you follow",
   "/stop: stop all alerts (or <code>/stop 0x…</code> for one wallet)",
   "/newwallets: a message whenever anyone creates a Fusebox wallet (send it again to stop)",

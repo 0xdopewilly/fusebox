@@ -4,7 +4,7 @@ import { getHistory, isFuseboxWallet } from "@/lib/atlas";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const SITE = "https://fusebox-xlayer.vercel.app";
+const SITE = "https://usefusebox.com";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 

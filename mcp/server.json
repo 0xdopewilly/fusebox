@@ -3,7 +3,7 @@
   "name": "io.github.0xdopewilly/fusebox-mcp",
   "title": "Fusebox",
   "description": "Agent payments on X Layer checked by TapeOut circuit fuses: check, pay, x402 fetch, ready rules.",
-  "websiteUrl": "https://fusebox-xlayer.vercel.app",
+  "websiteUrl": "https://usefusebox.com",
   "repository": {
     "url": "https://github.com/0xdopewilly/fusebox",
     "source": "github",
@@ -43,7 +43,7 @@
         },
         {
           "name": "FUSEBOX_APP",
-          "description": "Where approval links point (default https://fusebox-xlayer.vercel.app)",
+          "description": "Where approval links point (default https://usefusebox.com)",
           "isRequired": false,
           "isSecret": false,
           "format": "string"

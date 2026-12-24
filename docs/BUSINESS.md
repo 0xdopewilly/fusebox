@@ -28,13 +28,13 @@ These channels exist today. We haven't announced any partnerships, and none are 
   - The MCP server is listed in the official [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.0xdopewilly/fusebox-mcp`.
   - Claude Code users get it with one line: `claude mcp add fusebox -- npx -y fusebox-mcp`.
 - **Try it before you sign up.** Several pages need no wallet:
-  - [Try to scam it](https://fusebox-xlayer.vercel.app/app/try) runs the real on-chain `check()` of a live wallet;
-  - [Rob the agent](https://fusebox-xlayer.vercel.app/app/rob) lets you write the scam for an AI payables agent and watch what Atlas's real fuses do with whatever it tries to pay;
+  - [Try to scam it](https://usefusebox.com/app/try) runs the real on-chain `check()` of a live wallet;
+  - [Rob the agent](https://usefusebox.com/app/rob) lets you write the scam for an AI payables agent and watch what Atlas's real fuses do with whatever it tries to pay;
   - the MCP server starts read-only against the public demo wallet, Atlas.
   - Every one of these pages is a link someone can share.
 - **Through x402 sellers.** Every seller that accepts the `fusebox` scheme is a place where a Fusebox wallet can shop, and every Fusebox wallet is a customer that seller can trust. The SDK covers both sides, and the docs show a seller route in a few lines.
 - **Through the TapeOut designer community.**
-  - [Fuse Studio](https://fusebox-xlayer.vercel.app/app/studio), the [fuse market](https://fusebox-xlayer.vercel.app/app/market) and the [designers page](https://fusebox-xlayer.vercel.app/app/designers) give designers a reason to build here and a way to get paid.
+  - [Fuse Studio](https://usefusebox.com/app/studio), the [fuse market](https://usefusebox.com/app/market) and the [designers page](https://usefusebox.com/app/designers) give designers a reason to build here and a way to get paid.
   - Designers who earn per check have a reason to promote their own fuses.
   - Fusebox is in the TapeOut Builder Camp.
 - **Inside the X Layer and OKX Wallet ecosystem.**

@@ -91,7 +91,7 @@ rather than 0.02.
 ## First v2 wallet on mainnet
 
 On Nov 20, 2026 the first v2 wallet was wired up through the live app's wizard, with all five fuses:
-[`0x6292Ea57a1d50c74A5E918CfDC4Dc1Dbf87a577c`](https://fusebox-xlayer.vercel.app/app/w/0x6292Ea57a1d50c74A5E918CfDC4Dc1Dbf87a577c)
+[`0x6292Ea57a1d50c74A5E918CfDC4Dc1Dbf87a577c`](https://usefusebox.com/app/w/0x6292Ea57a1d50c74A5E918CfDC4Dc1Dbf87a577c)
 (12 owner transactions). Its agent then sent the same invoice twice, 0.002 USDT0 to the same saved payee:
 
 | # | Result | Transaction |

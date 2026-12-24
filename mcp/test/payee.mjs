@@ -3,7 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { fileURLToPath } from "node:url";
 import { checkPayee } from "../../sdk/dist/index.js";
-const APP = process.env.APP || "https://fusebox-xlayer.vercel.app";
+const APP = process.env.APP || "https://usefusebox.com";
 let fails = 0; const check = (n, ok, d = "") => { if (!ok) fails++; console.log((ok ? "PASS" : "FAIL") + "  " + n + (d ? "  · " + d : "")); };
 const DRAINER = "0x00001f78189bE22C3498cFF1B8e02272C3220000", UNI = "0x66a9893cC07D91D95644AEDD05D03f95e1dBA8Af";
 const d = await checkPayee(DRAINER, { api: APP });

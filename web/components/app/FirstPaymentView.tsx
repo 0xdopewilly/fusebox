@@ -19,6 +19,7 @@ import { Responsive } from "./m/useMobile";
 import { FirstPreview, StMotion } from "./StatePreviews";
 import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
+import MoveKeys from "./MoveKeys";
 
 /** lib/agentPay's error lines in Chinese (anything else goes through errZh, which returns unknown text as it was). */
 const payErrZh = (m: string) => {
@@ -163,6 +164,7 @@ export default function FirstPaymentView() {
       <MLabel>{tr("Pay as your agent", "以智能体身份付款")}</MLabel>
       {!key ? (
         <div className="mcard mpay">
+          <MoveKeys inline />
           <p className="mcap">{tr(<>Your agent&apos;s key isn&apos;t in this browser. Either let your agent do it, or paste the key to pay from here.</>, <>你的智能体密钥不在本浏览器中。可以让你的智能体自己付款，或者粘贴密钥在这里付款。</>)}</p>
           <p className="mnote">{tr(<>Ask your agent: <i>&ldquo;Pay {hasPayee ? short(a.payees[0].address) : "my saved payee"} {amount} USD₮0.&rdquo;</i></>, <>对你的智能体说：<i>“向{hasPayee ? ` ${short(a.payees[0].address)} ` : "我保存的收款方"}支付 {amount} USD₮0。”</i></>)} {newOnes > 0 ? <b className="lime">{tr(`It landed: ${newOnes} new payment${newOnes > 1 ? "s" : ""}. Open your wallet to see it.`, `已上链：${newOnes} 笔新付款。打开你的钱包查看。`)}</b> : <>{tr("Watching for it…", "正在等待…")} <span className="live" /></>}</p>
           <div className="mfield-row"><label className="mfield"><span className="m">{tr("Or paste the agent key", "或粘贴智能体密钥")}</span><input aria-label={tr("Agent private key", "智能体私钥")} value={imp} onChange={(e) => setImp(e.target.value)} placeholder={tr("0x… (64 hex characters)", "0x…（64 位十六进制字符）")} spellCheck={false} type="password" /></label>

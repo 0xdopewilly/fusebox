@@ -20,6 +20,7 @@ import AsstDemo from "./AsstDemo";
 import { StMotion } from "./StatePreviews";
 import "@/app/app/states.css";
 import PayeeCheck from "./PayeeCheck";
+import MoveKeys from "./MoveKeys";
 
 interface Proposal { to: Address; amount: string; memo: string; check?: CheckView; result?: PayResult; error?: string; state: "checking" | "ready" | "paying" | "done" | "cancelled" }
 
@@ -186,6 +187,7 @@ export default function AssistantView() {
             <div className="st-opt">
               <span className="m mute">{t("B · Already have a wallet", "B · 已经有钱包")}</span>
               <h3>{t("Add its agent key", "添加它的智能体密钥")}</h3>
+              <MoveKeys inline />
               <div className="field"><label className="m" htmlFor="st-w">{t("Fusebox wallet", "Fusebox 钱包")}</label><input id="st-w" value={impWallet} onChange={(e) => setImpWallet(e.target.value)} placeholder="0x…" spellCheck={false} /></div>
               <div className="field"><label className="m" htmlFor="st-k">{t("Agent private key", "智能体私钥")}</label><input id="st-k" type="password" value={imp} onChange={(e) => setImp(e.target.value)} placeholder={t("0x… (64 hex characters)", "0x…（64 位十六进制字符）")} spellCheck={false} /></div>
               <button className="btn" disabled={!canUse} onClick={useThis}>{t("Use this wallet", "使用这个钱包")} <span className="k">→</span></button>

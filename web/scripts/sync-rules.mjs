@@ -3,7 +3,7 @@
 // Edit studioLibrary.json, then run: node web/scripts/sync-rules.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 
-const APP = "https://fusebox-xlayer.vercel.app";
+const APP = "https://usefusebox.com";
 const lib = JSON.parse(readFileSync(new URL("../lib/studioLibrary.json", import.meta.url), "utf8"));
 const SOCKET = { 1: "Daily Cap", 2: "Payee Guard", 3: "Breaker", 4: "Two of Three", 5: "Repeat Guard" };
 

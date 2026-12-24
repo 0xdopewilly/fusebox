@@ -16,6 +16,7 @@ import { useWallet } from "./WalletProvider";
 import { openPanel } from "./Dock";
 import { NAV_GROUPS } from "./SideNav";
 import { useLang } from "@/lib/i18n";
+import MoveKeys from "./MoveKeys";
 
 /** Atlas, the public demo wallet, has its own page like any other wallet. */
 export const ATLAS_PATH = `/app/w/${DEP.atlas}`;
@@ -98,6 +99,7 @@ export default function HomeView() {
 
   const body = (
     <>
+      <MoveKeys />
       <div className="hx-stats" data-a>
         {stats.map(([k, v, c]) => (
           <div key={k} className="hx-stat"><span className="m">{k}</span><b className={`disp ${c ?? ""}`}>{v === null ? <i className="hx-sk" /> : <Digits value={v} />}</b></div>

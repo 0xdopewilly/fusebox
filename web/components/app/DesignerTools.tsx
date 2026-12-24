@@ -38,7 +38,7 @@ export function ManageFuse({ f, busy, run }: { f: Market["fuses"][number]; busy:
   const feeOk = /^\d+(\.\d{1,6})?$/.test(fee.trim()) && Number(fee) <= 1;
   const up = feeOk && Number(fee) > Number(f.fee);
   // the description is written on X Layer itself, as a fusebox-fuse/1 data URI the market and the fuse page read
-  const doc = encodeMeta({ name: f.meta?.name ?? f.name, summary: sum.trim(), description: desc.trim(), rule: rule.trim(), designer: f.meta?.designer, source: f.meta?.source, external_url: `https://fusebox-xlayer.vercel.app/app/fuse/${f.fuseId}` });
+  const doc = encodeMeta({ name: f.meta?.name ?? f.name, summary: sum.trim(), description: desc.trim(), rule: rule.trim(), designer: f.meta?.designer, source: f.meta?.source, external_url: `https://usefusebox.com/app/fuse/${f.fuseId}` });
   const docErr = !sum.trim() ? t("Add a one-line summary", "请添加一句话简介") : sum.length > 200 ? t("Summary: 200 characters at most", "简介：最多 200 个字符") : desc.length > 1200 ? t("Description: 1,200 characters at most", "描述：最多 1,200 个字符") : rule.length > 160 ? t("Rule: 160 characters at most", "规则：最多 160 个字符") : null;
   const same = doc === f.metadataURI || (sum.trim() === (f.meta?.summary ?? "") && desc.trim() === (f.meta?.description ?? "") && rule.trim() === (f.meta?.rule ?? "") && metaSource(f.metadataURI) === "on-chain");
   return (

@@ -15,7 +15,7 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
 export const TG_READY = !!TOKEN;
 export const TG_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";
 export const BOT_USERNAME = process.env.TELEGRAM_BOT_USERNAME || "FuseboxAlertsBot";
-export const APP = "https://fusebox-xlayer.vercel.app";
+export const APP = "https://usefusebox.com";
 const OKLINK = "https://www.oklink.com/xlayer";
 const MAX_FOLLOWS = 20; // wallets per chat
 

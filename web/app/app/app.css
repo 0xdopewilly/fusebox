@@ -1866,3 +1866,13 @@ html.sp-on, html.sp-on body { overflow: hidden; }
 .pc-compact p.pc-say { font-size: 12.5px; }
 .pc-compact { margin-top: 0; padding: 10px 12px 10px 14px; } .pc-compact .pc-say { font-size: 12.5px; }
 .pc-ask { margin-top: 10px; }
+
+/* Moved to usefusebox.com: bring agent keys from the old address */
+.mv { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 0 22px; padding: 14px 18px; border: 1px solid rgba(187, 254, 47, 0.35); background: rgba(187, 254, 47, 0.05); }
+.mv p { flex: 1 1 320px; margin: 0; font: 400 14px/1.5 var(--sans); color: var(--soft); }
+.mv-tag { font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lime); }
+.mv-acts { display: flex; align-items: center; gap: 14px; }
+.mv-x { background: none; border: 0; padding: 0; cursor: pointer; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+.mv-x:hover { color: var(--ink); }
+.mv-inline { margin: 0 0 14px; padding: 12px 14px; }
+.mv-inline p { flex-basis: 220px; font-size: 13px; }

@@ -1,6 +1,6 @@
 # fusebox-tools
 
-Ready-made [Fusebox](https://fusebox-xlayer.vercel.app) tools for agent frameworks: the **Vercel AI SDK**,
+Ready-made [Fusebox](https://usefusebox.com) tools for agent frameworks: the **Vercel AI SDK**,
 **LangChain** and **ElizaOS**, plus a framework-free core. Your agent spends from a Fusebox wallet on X Layer, and
 every payment has to pass the wallet's **fuses**: small logic circuits taped out on [TapeOut](https://tapeout.net)
 and evaluated on X Layer in the same transaction. One no, and nothing moves. However convincing the prompt.
@@ -63,7 +63,7 @@ Each returns `{ summary, data }`: one sentence for the model to read, and the de
 | `wallet` | `FUSEBOX_WALLET` | Atlas, the public demo wallet |
 | `agentKey` | `FUSEBOX_AGENT_KEY` | none: read-only (check, status, fetch prices) |
 | `rpc` | `FUSEBOX_RPC` | `https://rpc.xlayer.tech` |
-| `api` | `FUSEBOX_API` | `https://fusebox-xlayer.vercel.app` (approval links) |
+| `api` | `FUSEBOX_API` | `https://usefusebox.com` (approval links) |
 | `maxPrice` | `FUSEBOX_MAX_PRICE` | none: only the fuses cap what `fusebox_fetch` pays |
 
 ## Safety
@@ -75,4 +75,4 @@ Each returns `{ summary, data }`: one sentence for the model to read, and the de
 - `fusebox_fetch` lets the model call any http(s) URL. On a server, give it its own network policy or set
   `maxPrice` and keep it away from internal addresses.
 
-MIT · [Docs](https://fusebox-xlayer.vercel.app/docs) · built on [fusebox-sdk](https://www.npmjs.com/package/fusebox-sdk)
+MIT · [Docs](https://usefusebox.com/docs) · built on [fusebox-sdk](https://www.npmjs.com/package/fusebox-sdk)

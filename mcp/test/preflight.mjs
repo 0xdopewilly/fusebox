@@ -3,7 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { fileURLToPath } from "node:url";
 import { preflight } from "../../sdk/dist/index.js";
-const APP = process.env.APP || "https://fusebox-xlayer.vercel.app";
+const APP = process.env.APP || "https://usefusebox.com";
 let fails = 0; const check = (n, ok, d = "") => { if (!ok) fails++; console.log((ok ? "PASS" : "FAIL") + "  " + n + (d ? "  · " + d : "")); };
 const LINE = [{ fuseId: 1, a: 50 }, { fuseId: 2, a: 24, b: 2 }, { fuseId: 3 }, { fuseId: 4, a: 20 }];
 const ok = await preflight({ line: LINE, payment: { amount: 2.5 }, context: { spentToday: 10, payee: { saved: true, hoursSinceSaved: 72 } } }, { api: APP });

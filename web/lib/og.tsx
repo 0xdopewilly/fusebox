@@ -110,7 +110,7 @@ function Card({ addr, w }: { addr: string; w: Atlas | null }) {
 
       <div style={{ position: "absolute", left: 40, right: 40, bottom: 0, height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: `1px solid ${C.hair2}`, ...MONO, color: C.mute }}>
         <div style={{ display: "flex" }}>AI agents pay.&nbsp;<span style={{ color: C.lime }}>TapeOut circuits decide.</span></div>
-        <div style={{ color: C.ink, display: "flex", textTransform: "none" }}>{`fusebox-xlayer.vercel.app/app/w/${isAddress(addr) ? short(addr) : ""}`}</div>
+        <div style={{ color: C.ink, display: "flex", textTransform: "none" }}>{`usefusebox.com/app/w/${isAddress(addr) ? short(addr) : ""}`}</div>
       </div>
     </div>
   );
