@@ -12,6 +12,7 @@ import { errZh } from "@/lib/errZh";
 import { useWallet } from "./WalletProvider";
 import { useMobile } from "./m/useMobile";
 import { ApprovalPreview, StMotion } from "./StatePreviews";
+import PayeeCheck from "./PayeeCheck";
 
 const ago = (t: number, zh = false) => { const s = Math.max(0, Date.now() / 1000 - t); return zh ? (s < 90 ? "刚刚" : s < 5400 ? `${Math.round(s / 60)} 分钟前` : s < 129600 ? `${Math.round(s / 3600)} 小时前` : `${Math.round(s / 86400)} 天前`) : s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`; };
 const signed = (m: number) => [0, 1, 2].filter((i) => (m >> i) & 1).length;
@@ -73,6 +74,7 @@ export default function ApprovalInbox({ account, onPick }: { account: Address; o
                 </span>
                 <span className={n >= 2 ? "lime" : "mute"}>{n >= 2 ? t("Cleared: the agent's retry passes this fuse", "已放行：智能体重试时会通过这个保险丝") : t(`${n} of 2 signed${r.threshold !== null ? ` · over ${r.threshold} USD₮0` : ""}`, `已签 ${n} / 2${r.threshold !== null ? ` · 超过 ${r.threshold} USD₮0` : ""}`)}</span>
               </div>
+              <PayeeCheck compact auto={!r.saved} address={r.to} />
               <div className="ibx-act">
                 <Link className="m mute" href={r.isAtlas ? "/app" : `/app/w/${r.wallet}`}>{r.isAtlas ? "Atlas" : t(`Wallet ${short(r.wallet)}`, `钱包 ${short(r.wallet)}`)} ↗</Link>
                 <button className="dt-btn" onClick={() => onPick(r)}>{t("Details", "详情")}</button>

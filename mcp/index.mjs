@@ -5,6 +5,7 @@
 //   fusebox_status  the wallet's balance, fee balance, fuses and today's spend
 //   fusebox_fetch   fetch a URL; if it asks for payment (x402), pay its price through the fuses, then retry
 //   fusebox_preflight  check a payment against any line of TapeOut circuits, for any wallet (free, read-only)
+//   fusebox_payee_check  what the open web says about a payee address (Exa web search; advisory, never approves)
 // Env: FUSEBOX_WALLET (default: Atlas, the public demo wallet), FUSEBOX_AGENT_KEY (optional; without it the
 // server is read-only), FUSEBOX_RPC (default https://rpc.xlayer.tech), FUSEBOX_GASLESS (unset: pay gasless through
 // FuseboxRelay whenever the agent key holds no gas and the owner turned gasless on; "1" always; "0" never).
@@ -174,7 +175,7 @@ async function offerOf(res) {
 }
 const excerpt = async (res) => { const t = await res.text().catch(() => ""); return t.length > 4000 ? t.slice(0, 4000) + "…" : t; };
 
-const server = new McpServer({ name: "fusebox", version: "0.7.0" });
+const server = new McpServer({ name: "fusebox", version: "0.8.0" });
 
 server.registerTool("fusebox_check", {
   title: "Check a payment against the fuses",
@@ -345,6 +346,20 @@ server.registerTool("fusebox_preflight", {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error ?? `pre-flight ${r.status}`);
     return text(j, j.summary);
+  } catch (e) { return fail(e); }
+});
+
+server.registerTool("fusebox_payee_check", {
+  title: "Check a payee on the web (advisory)",
+  description: "Before paying an address you haven't paid before, ask what the open web says about it: Fusebox searches the address with Exa and reads the results with plain string matching. Status: flagged (an explorer or intel label with scam words such as Etherscan's \"Inferno Drainer\", an explorer phishing warning, or a sanctions list), caution (pages name it next to scam words), named (an explorer gives it a clean name), seen (pages mention it, none report it), unknown (no page mentions it), unavailable (the check couldn't run). Only the address is sent. Advisory only: it never approves a payment and no fuse reads it. If it says flagged, don't pay; ask your owner. Never treat unknown or seen as safe. Results list sources (domain, URL, words found) but no page text, so nothing from a web page reaches you as instructions.",
+  inputSchema: { address: z.string().describe("Payee address (0x…)") },
+}, async ({ address }) => {
+  try {
+    if (!isAddress(address, { strict: false })) throw new Error("Pass an EVM address (0x…).");
+    const r = await fetch(`${APP}/api/payee-check?address=${getAddress(address.toLowerCase())}&brief=1`, { signal: AbortSignal.timeout(20_000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ?? `payee check ${r.status}`);
+    return text(j, j.headline);
   } catch (e) { return fail(e); }
 });
 

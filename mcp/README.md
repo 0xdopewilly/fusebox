@@ -13,10 +13,16 @@ MCP tools for an AI agent that pays through a [Fusebox](https://fusebox-xlayer.v
 | `fusebox_rules` | Lists Fuse Studio's 13 ready-made rules: who each is for, whether it's already a live fuse a wallet can install, and a Studio link to build it. |
 | `fusebox_setup_link` | Turns ready-made rule names and limits into a link that opens Fusebox's wallet setup with those fuses on and filled in. The owner connects and signs; nothing is sent from the server. |
 | `fusebox_fetch` | Fetches a URL. If it asks for payment over x402 (a `fusebox` offer on X Layer), the price is paid through the fuses only if they all allow it, then the response comes back. `max_price` caps what it pays (0.10 USDT0 when not set; `FUSEBOX_MAX_PRICE` changes the default), it only fetches public hosts (`FUSEBOX_ALLOW_PRIVATE_URLS=1` for local tests), and the proof it sends back is signed by the agent key so nobody else can redeem the payment; `dry_run` only reports the price and the fuses' answer. |
+| `fusebox_payee_check` | What the open web says about a payee address, searched with Exa: `flagged` (an explorer or intel label with scam words, an explorer phishing warning, a sanctions list), `caution`, `named`, `seen` or `unknown`, with sources but no page text. Advisory: it never approves a payment and no fuse reads it. Only the address is sent. |
 
 Every tool explains all five kinds of fuse (the five sockets), whichever of the nine listed designs a wallet runs on them, including the **Repeat Guard** on v2 wallets (the same invoice sent twice is paid once).
 
 After each payment, `fusebox_pay` tells Fusebox the transaction hash, so anyone following the wallet on Telegram ([@FuseboxAlertsBot](https://t.me/FuseboxAlertsBot)) gets a message: paid, or stopped and why.
+
+**New in 0.8.0**
+- **Payee web check:** `fusebox_payee_check` asks what the open web says about a payee before your agent pays it
+  (Exa search, read with plain string matching). Sources only, never page text, so nothing from a web page reaches
+  the model as instructions. Treat `flagged` as a stop, and `unknown` or `seen` as no news, never as safe.
 
 **New in 0.6.1**
 - Listed in the official [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.0xdopewilly/fusebox-mcp`.

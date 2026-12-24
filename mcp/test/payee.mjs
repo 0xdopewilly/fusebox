@@ -1,0 +1,24 @@
+// fusebox_payee_check over a real MCP client, and the SDK's checkPayee(), against an app (APP, default the live site).
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { fileURLToPath } from "node:url";
+import { checkPayee } from "../../sdk/dist/index.js";
+const APP = process.env.APP || "https://fusebox-xlayer.vercel.app";
+let fails = 0; const check = (n, ok, d = "") => { if (!ok) fails++; console.log((ok ? "PASS" : "FAIL") + "  " + n + (d ? "  · " + d : "")); };
+const DRAINER = "0x00001f78189bE22C3498cFF1B8e02272C3220000", UNI = "0x66a9893cC07D91D95644AEDD05D03f95e1dBA8Af";
+const d = await checkPayee(DRAINER, { api: APP });
+check("sdk: a known drainer is flagged by its Etherscan label", d.status === "flagged" && d.label?.name === "Inferno Drainer", d.headline);
+check("sdk: no page titles or text reach the agent", d.findings.every((f) => !("title" in f) && !("excerpt" in f)));
+const u = await checkPayee(UNI, { api: APP });
+check("sdk: Uniswap's router is named, not flagged", u.status === "named" && /Universal Router/.test(u.label?.name ?? ""), u.headline);
+const bad = await checkPayee("hello", { api: APP }).catch((e) => e.message);
+check("sdk: a non-address is a clear error", /EVM address/.test(String(bad)), String(bad));
+const c = new Client({ name: "payee-test", version: "0.0.0" });
+await c.connect(new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL("../index.mjs", import.meta.url))], env: { PATH: process.env.PATH, FUSEBOX_APP: APP } }));
+check("mcp: fusebox_payee_check is listed", (await c.listTools()).tools.some((t) => t.name === "fusebox_payee_check"));
+const r = await c.callTool({ name: "fusebox_payee_check", arguments: { address: DRAINER.toLowerCase() } });
+check("mcp: the drainer comes back flagged", r.structuredContent?.status === "flagged", r.content[0].text.split("\n")[0]);
+check("mcp: sources only, no web text", !/Warning! There are reports/.test(r.content[0].text));
+await c.close();
+console.log("\n" + (fails ? fails + " FAILED" : "ALL PASSED"));
+process.exit(fails ? 1 : 0);

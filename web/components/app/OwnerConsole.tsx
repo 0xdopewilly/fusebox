@@ -15,6 +15,7 @@ import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
 import { SAY_ZH } from "@/lib/fuseZh";
 import { useWallet } from "./WalletProvider";
+import PayeeCheck from "./PayeeCheck";
 
 const ZERO = "0x0000000000000000000000000000000000000000" as Address;
 const USDT0 = DEP.usdt0 as Address;
@@ -327,6 +328,7 @@ function Payees({ data, busy, one }: P) {
         {known && <span className="oc-err" style={{ color: "var(--mute)" }}>{t("Already saved.", "已经保存过了。")}</span>}
         <button className="btn" disabled={busy || !okAddr(payee) || known} onClick={() => one(t("Save payee", "保存收款方"), () => write({ ...W, functionName: "addPayee", args: [toAddr(payee)] }))}>{t("Save payee", "保存收款方")}</button>
       </Row>
+      {okAddr(payee) && !known && <PayeeCheck address={payee.trim()} />}
       <ul className="oc-list">
         {data.payees.length === 0 && <li className="mute">{t("No saved payees yet.", "还没有已保存的收款方。")}</li>}
         {data.payees.map((p) => {

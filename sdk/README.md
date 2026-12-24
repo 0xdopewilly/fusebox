@@ -8,6 +8,11 @@ taped out on [TapeOut](https://tapeout.net) and evaluated on X Layer in the same
 npm install fusebox-sdk viem
 ```
 
+**New in 0.8.0**
+- **Payee web check:** `checkPayee(address)` asks what the open web says about a payee before your agent pays it
+  (Exa search, read with plain string matching): `flagged`, `caution`, `named`, `seen` or `unknown`, with sources.
+  Advisory: it never approves a payment and no fuse reads it. Only the address is sent.
+
 **New in 0.6.0**
 - **Ready-made rules by name:** `RULES` lists Fuse Studio's 13 ready-made rules, five of them live fuses.
   `setupLink([...names], limits)` turns names into a wallet setup link, and `preflight()` accepts `{ rule: "daily-budget" }`.
@@ -148,6 +153,21 @@ const r = await preflight({
 if (r.allowed) { lastState = r.state; /* sign it */ }
 ```
 
+## Payee web check
+
+Before paying an address for the first time, ask what the open web says about it. Fusebox searches the address
+with [Exa](https://exa.ai) and reads the results with plain string matching: an explorer label with scam words
+(Etherscan's "Inferno Drainer"), an explorer's phishing warning or a sanctions list is `flagged`. You get sources,
+never page text.
+
+```ts
+import { checkPayee } from "fusebox-sdk";
+const web = await checkPayee("0x00001f78189bE22C3498cFF1B8e02272C3220000");
+if (web.status === "flagged") throw new Error(web.headline); // 'Flagged: Etherscan labels this address "Inferno Drainer". …'
+```
+
+It only warns: `unknown` (no page mentions it) is what a new address looks like, and what a new scam looks like too.
+
 ## Ready-made rules
 
 Fuse Studio's library is in the SDK: 13 common agent policies (a daily budget, a payee book with a trial, a breaker,
@@ -200,6 +220,7 @@ await agent.freeze();                  // agent, approver or owner: stop everyth
 | `fetch(url, init?, { maxPrice?, dryRun?, memo? })` | `{ response, payment?: { paid, price, payTo, summary, fuses, tx, settlement } }` (x402) |
 | `requestApproval(to, amount, memo?)` | alert the wallet's approvers about a payment an approval fuse holds |
 | `preflight({ line, payment, context })` | any wallet: a payment through a line of TapeOut circuits, with the next latch state |
+| `checkPayee(address, { api? })` | what the open web says about a payee: `{ status, headline, label?, findings }` (advisory) |
 | `status()` / `fuses()` | the wallet and its line of fuses |
 | `history()` | decisions from Fusebox's indexed log (X Layer RPCs cap log ranges) |
 | `watch(onDecision, { pollingInterval? })` | returns a function that stops watching |

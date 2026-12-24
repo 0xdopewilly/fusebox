@@ -158,6 +158,26 @@ Fusebox 不要求你相信它的界面。每个钱包的 `Decision` 事件都按
 
 已在主网用一个从未持有过 OKB 的智能体密钥验证：Atlas 向供应商付款、一笔付给陌生地址的提示词注入被 Payee Guard 和 Breaker 拦下、一个独立中继器提交了签好的付款、`fusebox-mcp` 自动完成付款。中继合约有 20 个 Foundry 测试和 3 个针对线上钱包的分叉测试，其中的模糊测试证明：中继器选择的任何 gas 上限都改变不了结论。
 
+## 收款方网络核查：批准之前，先看网上怎么说
+
+保险丝只按数字判定：多少钱、多频繁、付给谁、谁签了名。它们无法知道某个地址上周刚被举报为钓鱼地址。所以在需要人来决定的地方（审批页面、审批收件箱、保存收款方），Fusebox 会用 [Exa](https://exa.ai) 搜索收款方地址，并附上来源，展示网上对它的说法。
+
+| 结果 | 含义 |
+|---|---|
+| **已标记**（红） | 浏览器或情报平台给出带诈骗字眼的标签（Etherscan 的 "Inferno Drainer"、"Bybit Exploiter 1"）、浏览器的钓鱼警告，或在制裁名单上 |
+| **需谨慎**（琥珀） | 有页面在标题里把这个地址和诈骗字眼放在一起 |
+| **有名称** | 浏览器给了它一个正常名称（"Uniswap: Universal Router v2"、"vitalik.eth"） |
+| **有记录** / **无记录** | 有页面提到它但没有举报 / 没有页面提到它 |
+
+它的设计保证不会削弱任何保险丝：
+
+- **只提醒。** 没有保险丝读取它，它从不批准任何付款，任何结果都不会显示为"安全"：新地址是无记录，新的诈骗地址也一样。
+- **不用模型读网页。** 纯字符串匹配，只有包含该地址的页面才算数，网页无法"说服"它得出结论。智能体（`fusebox_payee_check`、`checkPayee`）只拿到来源，拿不到网页文字。
+- **只发送地址**，从不发送金额、备注或付款钱包。连不上 Exa 时会如实说明，付款照常进行。
+- **用真实搜索结果测试**了 8 个地址：三个黑客与盗币地址被标记；Uniswap 路由、vitalik.eth 和 USD₮ 有名称；我们自己的 Atlas 有记录；一个未使用的地址无记录（[`web/test/payeeSignals.test.ts`](web/test/payeeSignals.test.ts)）。
+
+`GET /api/payee-check?address=0x…`（智能体加 `&brief=1`）。文档：[收款方网络核查](https://fusebox-xlayer.vercel.app/docs?lang=zh#payee-check)。
+
 ## 11 个日常场景模板，每个都在主网上运行
 
 搭建钱包从模板开始，每个模板都链接到 X Layer 主网上一个运行完全相同保险丝的团队钱包（按测试金额运行：以 0.001 USD₮0 为单位）。
@@ -210,7 +230,7 @@ Fusebox 不要求你相信它的界面。每个钱包的 `Decision` 事件都按
 ## 给开发者
 
 ```bash
-claude mcp add fusebox -- npx -y fusebox-mcp     # 7 个 MCP 工具
+claude mcp add fusebox -- npx -y fusebox-mcp     # 8 个 MCP 工具
 npm install fusebox-sdk viem                      # TypeScript SDK
 npm install fusebox-tools                         # Vercel AI SDK、LangChain、ElizaOS
 ```
@@ -225,7 +245,7 @@ await agent.pay("0x69dB89385E8a69278a49335C432d0c70ec86A6C4", "12.5", "Invoice I
 
 MCP 服务器已收录于官方 MCP Registry。完整参考见[文档](https://fusebox-xlayer.vercel.app/docs?lang=zh)。
 
-**免 Gas 中继，任意语言：**`GET /api/relay?signer=0x…` 返回 EIP-712 域、类型和签名者的下一个 nonce；`POST /api/relay` 提交签好的付款或冻结，返回交易和结论。SDK（`{ gasless: true }`、`signPayment`）和 `fusebox-mcp`（`FUSEBOX_GASLESS`）中的免 Gas 功能属于本仓库中的 0.7.0 版本；npm 上目前仍是 0.6.x，发布后即可使用。
+**免 Gas 中继，任意语言：**`GET /api/relay?signer=0x…` 返回 EIP-712 域、类型和签名者的下一个 nonce；`POST /api/relay` 提交签好的付款或冻结，返回交易和结论。SDK（`{ gasless: true }`、`signPayment`）和 `fusebox-mcp`（`FUSEBOX_GASLESS`）从 0.7.0 版本起支持免 Gas，已发布到 npm。
 
 **公开数据，无需密钥：**`GET /api/explorer`（每个钱包和每一次决策，含每个保险丝的输入与输出字节）、`/api/market`（保险丝市场与收益）、`/api/status`（运行状态）。
 

@@ -1,0 +1,85 @@
+{
+ "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+ "results": [
+  {
+   "url": "https://etherscan.io/address/0xdAC17F958D2ee523a2206206994597C13D831ec7",
+   "title": "Tether: USDT Stablecoin | Address: 0xdAC17F95...13D831ec7 | Etherscan",
+   "publishedDate": null,
+   "highlights": [
+    "Tether: USDT Stablecoin | Address: 0xdAC17F95...13D831ec7 | Etherscan \n\n# Contract \n\n 0xdAC17F958D2ee523a2206206994597C13D831ec7 \n\nSource Code\n\n Tether\n\n Blocked \n\n Stablecoin\n\nToken Contract\n\n### Overview \n\n#### ETH Balance \n\n42 wei\n\n#### Eth Value \n\n Less Than $0.01 (@ $1,527.25/ETH)\n\n#### Token Holdings \n\n >$852,963.70 (>286 Tokens)\n\n...\n\n- Tether USD (USDT)\n\n25,073.556982 USDT\n\n...\n\n#### Private Name Tags \n\n#### Contract Creator \n\n Bitfinex: Deployer 5 | 9 yrs 26 days ago \n\n#### Token Tracker \n\n Tether USD (USDT) ($0.9992)\n\n...\n\nLatest 25 from a total of 403,000,991 transactions (More than 25 Pending Txns)\n\n...\n\nArg [0] : _initialSupply (uint256): 100 ... 000 ... 0000Arg [1] : _name (string): Tether USDArg [2] : _symbol (string): USDTArg [3] ... _decimals (uint256\n\n...\n\nOVERVIEW\n\nTether gives you the joint benefits of open blockchain technology and traditional currency by converting your cash into a stable digital currency equivalent. \n\n 0xdAC17F958D2ee523a2206206994597C13D831ec7 \n\n###### Net Worth in USD \n\n $1,832,287.61 \n\n###### Net Worth in ETH \n\n 1,199.729981 \n\n###### Token Allocations\n\n BSC-USD 21.16% USDC 19.62% USDC.E 16.40% Others 42.82%"
+   ]
+  },
+  {
+   "url": "https://tether.to/en/supported-protocols/",
+   "title": "Tether – Official Home of Tether",
+   "publishedDate": null,
+   "highlights": [
+    "Tether – Official Home of Tether\n\n# Supported Protocols and Integration Guidelines\n\nSupported Protocols and Integration Guidelines\n\nWe appreciate your interest in integrating TETHER tokens into your platform.\n\nTETHER tokens exist on multiple blockchains and should be treated equally and interchangeably, i.e. 1 TETHER token on Blockchain X = 1 TETHER token on Blockchain Y.\n\nWhere possible, we request that integrators support as many of the protocols listed below as their platform currently supports/operates on and that it is made explicitly clear (both publicly and within their platform) which protocols they support.\n\nCurrently Supported Asset Protocols:\n\nPlease note that Tether is no longer issuing or obligated to redeem Tether Tokens on the Kusama, Bitcoin Cash SLP, Omni Layer, EOS and Algorand blockchains. For more information, please see Tether Provides Update on Transition Plan for Legacy Blockchains. All information provided on this page regarding Tether Tokens on those blockchains is maintained strictly for historical reference purposes only. Please note that Tether has wound down and is no longer obligated to redeem EUR₮. For more information, please see Tether Updates Users on a Strategic Transition to Better Support Community-Driven Product Support .\n\n...\n\n- ERC20 Token via \n\n- Ethereum Blockchain, \n- Avalanche Blockchain\n- BNB Smart Chain\n- Cosmos Blockchain (via Kava), \n- Celo Blockchain, \n- Kaia Blockchain\n- TRC20 Token via Tron Blockchain\n- Liquid Asset via Liquid Blockchain\n- Solana Token via Solana Blockchain\n- Polkadot AssetHub (formerly Statemint)\n- Tezos Token via Tezos Blockchain\n- Near Token via Near Blockchain\n- Ton Jetton via Ton Blockchain\n- Fungible Asset via Aptos Blockchain \n\nERC20 Token via Ethereum, Avalanche, Cosmos, Celo and Kaia Blockchain\n\nEthereum Network\n\nSupport for TETHER tokens in your project can be added with the following contract addresses:\n\nUSD₮ contract address: \n\nhttps://etherscan.io/token/0xdac17f958d2ee523a2206206994597c13d831ec7\n\nXAU₮ contract address: \n\nhttps://etherscan.io/token/0x68749665FF8D2d112Fa859AA293F07A622782F38\n\nMXN₮ contract address:\n\nhttps://etherscan.io/token/0xed03ed872159e199065401b6d0d487d78d9464aa\n\nNote: The integration path is the same as any ERC20 compatible token with the following\n\nexception: Tether’s current USD₮ ERC20 contract is based on a slightly older standard that does not return a Boolean value in the transfer function. Developers and Integrators deploying their own custom contracts should take care and use the SafeERC20 library, which is designed to handle both the old and new standards."
+   ]
+  },
+  {
+   "url": "https://eth.blockscout.com/token/0xdAC17F958D2ee523a2206206994597C13D831ec7",
+   "title": "Ethereum USDT token details | Blockscout",
+   "publishedDate": null,
+   "highlights": [
+    "# Tether (USDT)\n\nERC-20\n\n+4\n\n0xdAC17F958D2ee523a2206206994597C13D831ec7\n\ntether.to Info\n\n6 Explorers 6\n\nPrice\n\n$0.999187\n\nCirculating market cap\n\n$169,789,385,503\n\nCirculating supply\n\n169,927,580,873.819 USDT\n\nTotal supply\n\n80,279,376,348.628 USDT\n\nHolders\n\n17,098,244\n\nTransfers\n\n625,320,283\n\nDecimals\n\n6\n\nWidgets\n\n–\n\nRisk score\n\nDD.xyz by Webacy\n\n1\n\nAudits\n\nTrustblock\n\n–\n\nTotal risks level"
+   ]
+  },
+  {
+   "url": "https://eth.blockscout.com/address/0xdAC17F958D2ee523a2206206994597C13D831ec7",
+   "title": "Ethereum address details for 0xdAC17F958D2ee523a2206206994597C13D831ec7 | Blockscout",
+   "publishedDate": null,
+   "highlights": [
+    "# Contract details\n\n+4\n\n0xdAC17F958D2ee523a2206206994597C13D831ec7\n\n2 Domains 2\n\n5 Explorers 5\n\nToken name\n\nTether\n\n(\n\nUSDT\n\n)\n\nCreator\n\n0x36...7D57\n\n at txn \n\n0x2f...9190\n\nSuccess\n\nBalance\n\n< 0.00000001 ETH\n\n(< $0.01)\n\nTokens\n\n > 63 ( > $544,964.47)\n\nNet worth\n\n> $544,964.47\n\nMultichain net worth\n\n$920,041.97\n\nTransactions\n\n1,368,631\n\nTransfers\n\n59\n\nGas used\n\n55,469,689,888\n\nLast balance update\n\n26696919"
+   ]
+  },
+  {
+   "url": "https://www.quicknode.com/toolkit/smart-contracts/ethereum/mainnet/0xdac17f958d2ee523a2206206994597c13d831ec7",
+   "title": "Smart Contracts Explorer - Tether",
+   "publishedDate": null,
+   "highlights": [
+    "# Tether\n\nTether (USDT) is a cryptocurrency with a value meant to mirror the value of the U.S. dollar. The idea was to create a stable cryptocurrency that can be used like digital dollars. Coins that serve this purpose of being a stable dollar substitute"
+   ]
+  },
+  {
+   "url": "https://usdtcheck.app/erc20-usdt-checker.html",
+   "title": "ERC20 USDT Checker - Verify Ethereum Tether | Free Tool",
+   "publishedDate": null,
+   "highlights": [
+    "This ERC20 USDT checker helps you verify whether a wallet balance or transaction on Ethereum matches the official Tether contract. If you want to confirm whether ERC20 USDT is genuine, compare the result with the official Ethereum USDT contract address.\n\n## Official ERC20 USDT contract\n\nThe official Tether contract address on Ethereum is:\n\n0xdAC17F958D2ee523a2206206994597C13D831ec7\n\nIf the wallet balance or transaction points to a different contract, then it is not the official ERC20 USDT contract.\n\n...\n\n## Why contract matching matters on Ethereum\n\nEthereum has many tokens and many 0x-style contract addresses. A familiar-looking token page can still be misleading if the contract is not the official Tether contract. That is why the contract address is more important than the display name alone.\n\n## Public risk signals on ERC20\n\nERC20 checks may show public warning information depending on the configured source. These warnings can be useful, but they should be treated as additional context rather than the only factor.\n\nImportant: A result showing “No public risk tag found” does not guarantee safety. It only means the configured public source did not show such a warning at the time of checking."
+   ]
+  },
+  {
+   "url": "https://guide.luno.com/hc/en-gb/articles/13236491975837-Beware-of-fake-token-scams",
+   "title": "Beware of fake token scams – Help",
+   "publishedDate": "2026-01-29T10:51:47.000Z",
+   "highlights": [
+    "# Beware of fake token scams \n\n- Updated 29 January 2026 10:51\n\nWe’re aware of a scam involving fake crypto tokens, often mimicking Tether (USDT), being sent to customers. Even though the payment is confirmed on the blockchain, the funds are not received in your Luno wallet.\n\n### How it works\n\nIt’s not difficult for anyone to create a new cryptocurrency. Scammers can create their own ERC-20 tokens, and they can even name them “Tether” or “USDT”, but these tokens are not the real deal. They don’t originate from Tether and they aren’t pegged to the US dollar. In fact, they aren’t worth anything.\n\nUsing their counterfeit supply of “USDT” tokens, scammers can trick you into thinking you’ve received real USDT. The transaction will appear to be legitimate on the surface: if you visit a blockchain explorer and search the provided transaction ID, you’ll see that the send did indeed take place.\n\nThe blockchain explorer will show that X amount of “USDT” has been sent and confirmed to your Luno wallet address. However, the USDT does not reflect in your Luno app, even after it was supposedly confirmed on the blockchain. This is because no real USDT was sent to your Luno wallet, just a worthless token disguised as “USDT.”\n\n## How to spot fake USDT\n\n1. Visit etherscan.io and in the search bar, enter the transaction ID (also known as a TxID or transaction hash) for the transaction you want to query\n2. You’ll see information about the transaction. In the Transaction Action row, select the token’s name to see more information about it.\n3. Examine the token’s information page and use the table below to determine if it’s real or fake:\n\nReal token\n\nFake token\n\nHas the correct icon and there’s a verified checkmark next to its name.\n\nMight not have the correct icon, and no verified checkmark next to its name.\n\nHas millions of holders and total transfers.\n\nHas very few holders and total transfers.\n\nIts price is what you’d expect, and it has high-value market caps.\n\nIts price and market caps are non-existent, zero, or otherwise extremely low.\n\nThe token contract address is correct. For example, USDT’s token contract is at this address: 0xdAC17F958D2ee523a2206206994597C13D831ec7.\n\nThe token contract address is incorrect. It doesn’t match the address stated by official sources, such as the real token issuer’s documentation.\n\nYou’ll find links to the real token issuer’s official website, social media, whitepaper, etc.\n\nThere are no links to official websites, social media, or the whitepaper associated with the token issuer.\n\nUSDT is not the only token that scammers create fake clones of. You can follow a similar approach as described above to take a closer look at the token being sent to you.\n\n## How to avoid fake token scams\n\n- Be wary of unsolicited offers, for example someone reaching out to sell their crypto to you directly\n- Consider buying crypto on a reputable exchange rather than directly from someone you’ve met online\n- Understand that a transaction confirmed on the blockchain does not necessarily mean that real value has been transferred. Always check the transaction’s value (not how much has been transferred, but what value it’s actually worth), as well as the token’s price"
+   ]
+  },
+  {
+   "url": "https://thirdweb.com/ethereum/0xdAC17F958D2ee523a2206206994597C13D831ec7",
+   "title": "Tether USD (USDT) on Ethereum | Buy, Swap, Bridge & Price",
+   "publishedDate": null,
+   "highlights": [
+    "# Tether USD\n\nEthereum\n\n 0xdAC1...1ec7 etherscan\n\nPrice\n: $0.998887\n\nMarket Cap\n: $171.70B\n\nVolume (24h)\n: $63.31B\n\n...\n\nTrack all token transfers with detailed information about senders, recipients,\n\n...\n\n| From | To | Amount | Time | Transaction |"
+   ]
+  },
+  {
+   "url": "https://stableregistry.com/contracts/usdt-on-ethereum/",
+   "title": "USDT Contract on Ethereum | Mixed-Asset Token | Dated...",
+   "publishedDate": null,
+   "highlights": [
+    "# USDT on Ethereum\n\nTether Contract Address\n\nNot independently rated ERC-20 Proxy Contract Last verified: February 13, 2026\n\nContract Address\n\n0xdAC17F958D2ee523a2206206994597C13D831ec7\n\n100%\n\nHistorical source agreement\n\n5\n\nSources Checked\n\nEthereum\n\nNetwork\n\nERC-20\n\nToken Standard\n\nEvidence coverage\n\nIssuer attribution: historical Explorer/RPC confirmation: historical Distinct address-bearing references: 5\n\nTether: Tether (USDT) is a USD-pegged mixed-asset stablecoin issued by Tether. StableRegistry tracks deployments on 8 blockchains.\n\n## Source Consensus\n\n5 of 5 distinct address-bearing references agree (100%).\n\nObservation state: historical. Address observations have passed the ledger review date; retained as historical evidence pending an exact-chain refresh.\n\n- Tether Official - Supported Protocols\n\n0xdAC17F958D2ee523a2206206994597C13D831ec7\n\nofficial_issuer · Observed 2026-02-13T00:00:00Z\n- Etherscan - Tether USD (USDT)\n\n0xdAC17F958D2ee523a2206206994597C13D831ec7\n\nblockchain_explorer · Observed 2026-02-13T00:00:00Z\n- CoinGecko - Tether Ethereum Contract\n\n0xdAC17F958D2ee523a2206206994597C13D831ec7\n\naggregator · Observed 2026-02-13T00:00:00Z\n- CoinMarketCap - Tether Contract\n\n0xdAC17F958D2ee523a2206206994597C13D831ec7\n\naggregator · Observed 2026-02-13T00:00:00Z\n- DeFiLlama - Tether Contract\n\n0xdAC17F958D2ee523a2206206994597C13D831ec7\n\naggregator · Observed 2026-02-13T00:00:00Z\n\n...\n\n## Verification Notice\n\nContract addresses and verification data reflect information available as of the dates indicated. Always verify contract addresses independently on official blockchain explorers before interacting with any smart contract. This is not investment advice."
+   ]
+  },
+  {
+   "url": "https://support.token.im/hc/en-us/articles/17009391596697-Be-wary-of-the-fake-transaction-record-scam",
+   "title": "Be wary of the fake transaction record scam! – imToken Help Center | Bitcoin, Ethereum & TRON Wallet",
+   "publishedDate": "2026-11-16T18:11:23.000Z",
+   "highlights": [
+    "# Be wary of the fake transaction record scam! \n\n \n\n imToken \n\n- November 16, 2026 18:11\n- Updated\n\nSeveral users reported unexpected USDT transfer records in their wallet, raising concerns that their account may have been compromised.\n\nimToken security team reminds you that when you encounter an unauthorized USDT transfer record in your ETH wallet, please check the authenticity of the USDT in that record before taking any action.\n\nTo check whether the USDT in the record is real, you can verify its contract address. \n\nClick the USDT icon, and click “Token Profile” in the top right corner. The address of the real USDT on Ethereum is 0xdAC17F958D2ee523a2206206994597C13D831ec7. \n\nIf the contract address of the token does not match the real USDT contract address, then it is a fake USDT.\n\nFake USDT transfer records will not impact the safety of your tokens. These records are created by scammers using phishing contracts to create fraudulent transactions. These transactions share three common characteristics:\n\n- The transferred tokens are all fake USDT\n- The transfer amount is the same as the recent transfer made by users\n- The first and last characters of the transfer address are similar to the real transfer address used by the user before\n\nTwo distinct characteristics are present in this scam:\n\n1. Scammers generate fake USDT transactions on the chain, causing transfer records of fake USDT to appear in the user’s wallet without their knowledge. The falsified transaction records originate from the scammer’s phishing contract, allowing them to forge the transaction sender and recipient addresses. If the user fails to verify the contract address by accessing the token profile, they may wrongly assume that their wallet has been hacked.\n2. The scammer uses a transfer address that has the same first and last few characters as the user's real transfer address, tricking the user into mistakenly transferring their funds to the scammer's wallet if they do not carefully verify the address.\n\nPlease note that once a transaction is confirmed on the blockchain, it cannot be undone or reversed. Thus, it is important to verify the recipient's address prior to initiating a transfer.\n\nHere’s how to avoid these types of scams:\n\n1. Carefully examine any abnormal transaction records that appear in your wallet, especially the recipient and contract addresses.\n2. To prevent sending funds to the wrong address, double-check the recipient address and use the Address Book feature to save commonly used addresses."
+   ]
+  }
+ ]
+}

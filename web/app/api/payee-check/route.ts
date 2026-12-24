@@ -1,0 +1,34 @@
+import { isAddress } from "viem";
+import { ipKey } from "@/lib/clientIp";
+import { brief, checkPayee } from "@/lib/payeeCheck";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 20;
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, OPTIONS" };
+
+const hits = new Map<string, number[]>();
+function allow(ip: string) {
+  const now = Date.now(), w = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
+  if (w.length >= 20) return false;
+  w.push(now); hits.set(ip, w); if (hits.size > 5000) hits.clear();
+  return true;
+}
+
+/**
+ * GET /api/payee-check?address=0x…  What the open web says about a payee, searched with Exa. Advisory only: it can
+ * warn, it never approves, and no fuse reads it. Add &brief=1 (agents) to leave out page titles and excerpts.
+ */
+export async function GET(req: Request) {
+  const sp = new URL(req.url).searchParams, a = (sp.get("address") ?? "").trim();
+  if (!a) return Response.json({
+    about: "Payee web check: what the open web says about an address before you pay it, searched with Exa. Only the address is sent. It can warn (flagged, caution); it never says safe and never changes what a fuse decides.",
+    get: "/api/payee-check?address=0x…  (add &brief=1 to leave out page titles and excerpts, e.g. for an agent's context)",
+    statuses: { flagged: "an explorer or intel label with scam words, an explorer's phishing warning, or a sanctions list", caution: "pages name the address next to scam words", named: "an explorer or intel source gives it a name, and nothing flags it", seen: "pages mention it, none report it", unknown: "no page mentions it", unavailable: "the check couldn't run; nothing changes" },
+  }, { headers: CORS });
+  if (!isAddress(a, { strict: false })) return Response.json({ error: "Pass ?address=0x… (an EVM address)." }, { status: 400, headers: CORS });
+  if (!allow(ipKey(req))) return Response.json({ error: "Twenty checks a minute is the limit. Try again shortly." }, { status: 429, headers: CORS });
+  const c = await checkPayee(a);
+  return Response.json(sp.get("brief") === "1" ? brief(c) : c, { headers: { ...CORS, "cache-control": "no-store" } });
+}
+
+export const OPTIONS = () => new Response(null, { status: 204, headers: CORS });

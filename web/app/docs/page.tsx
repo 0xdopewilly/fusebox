@@ -44,6 +44,7 @@ const SECTIONS = [
   { id: "telegram", title: "Telegram alerts", titleZh: "Telegram 提醒", ...BUILD },
   { id: "tapesend", title: "On-chain alerts (TapeSend)", titleZh: "链上提醒（TapeSend）", ...BUILD },
   { id: "preflight", title: "Pre-flight for any wallet", titleZh: "任意钱包的预检", ...BUILD },
+  { id: "payee-check", title: "Payee web check (Exa)", titleZh: "收款方网络核查（Exa）", ...BUILD },
   { id: "guardrails", title: "Plain-English guardrails", titleZh: "用自然语言设定护栏", ...BUILD },
   { id: "designers", title: "Sell a fuse", titleZh: "出售保险丝", ...BUILD },
   { id: "contracts", title: "Contracts", titleZh: "合约", ...REFERENCE },
@@ -525,6 +526,7 @@ if (allowed) await agent.writeContract({ address: WALLET, abi: fuseboxWalletAbi,
                       <tr><td><code>fusebox_status</code></td><td>The wallet&apos;s balance, fee balance, fuses (and whether any is blown), today&apos;s spend and decision counts.</td></tr>
                       <tr><td><code>fusebox_preflight</code></td><td>Checks a payment against any line of TapeOut circuits for <i>any</i> wallet, with the context you supply; returns each verdict and the next latch state. Free and read-only.</td></tr>
                       <tr><td><code>fusebox_rules</code></td><td>Lists Fuse Studio&apos;s 13 ready-made rules: who each is for, whether it&apos;s already a live fuse, and a Studio link to build it.</td></tr>
+                      <tr><td><code>fusebox_payee_check</code></td><td>What the open web says about a payee address, searched with Exa: flagged, caution, named, seen or unknown, with sources but no page text. Advisory: it never approves a payment.</td></tr>
                       <tr><td><code>fusebox_setup_link</code></td><td>Turns rule names and limits into a link that opens wallet setup with those fuses on and filled in; the owner connects and signs.</td></tr>
                       <tr><td><code>fusebox_fetch</code></td><td>Fetches a URL; if it asks for payment over x402, pays the price through the fuses (only if they all allow it) and returns the response. <code>max_price</code> caps it, <code>dry_run</code> only reports.</td></tr>
                     </tbody>
@@ -539,6 +541,7 @@ if (allowed) await agent.writeContract({ address: WALLET, abi: fuseboxWalletAbi,
                       <tr><td><code>fusebox_status</code></td><td>钱包余额、费用余额、保险丝（以及是否有熔断）、今日支出和决策次数。</td></tr>
                       <tr><td><code>fusebox_preflight</code></td><td>为<i>任意</i>钱包检查一笔付款：用你提供的上下文，让它过一遍任意一条 TapeOut 电路线路；返回每个结论以及下一个锁存状态。免费、只读。</td></tr>
                       <tr><td><code>fusebox_rules</code></td><td>列出 Fuse Studio 的 13 条现成规则：每条适合谁、是否已有对应的在线保险丝，以及用来搭建它的 Studio 链接。</td></tr>
+                      <tr><td><code>fusebox_payee_check</code></td><td>用 Exa 搜索网上关于某个收款方地址的信息：已标记、需谨慎、有名称、有记录或无记录，附来源但不含网页文字。仅供参考：它从不批准付款。</td></tr>
                       <tr><td><code>fusebox_setup_link</code></td><td>把规则名称和限额转换成一个链接，打开后进入钱包设置，相应保险丝已启用并填好参数；所有者连接钱包并签名即可。</td></tr>
                       <tr><td><code>fusebox_fetch</code></td><td>请求一个 URL；如果对方通过 x402 要求付款，就经保险丝支付该价格（仅当所有保险丝都放行时），并返回响应。<code>max_price</code> 设定价格上限，<code>dry_run</code> 只报告、不付款。</td></tr>
                     </tbody>
@@ -757,6 +760,38 @@ if (!r.allowed) return;        // "Stopped by Payee Guard (the payee isn't in th
 lastState = r.state;           // the Breaker remembers next time
 await wallet.sendTransaction(…);`}</Code>
               <p><T en={<>Over HTTP it&apos;s <code>POST /api/preflight</code> with the same body (<code>GET</code> returns an example), and MCP agents get <code>fusebox_preflight</code>. Any listed fuse works, rivals and Studio designs included. Pre-flight is advisory: the agent can still sign without asking. When you want the circuits to be the only way money moves, that&apos;s what a Fusebox wallet is for.</>} zh={<>通过 HTTP 调用则是 <code>POST /api/preflight</code>，请求体相同（<code>GET</code> 返回一个示例）；MCP 智能体可使用 <code>fusebox_preflight</code>。任何已上架的保险丝都可以用，包括竞争设计和 Studio 设计。预检只是建议性的：智能体仍然可以不经询问直接签名。如果你希望电路成为资金流动的唯一通道，那正是 Fusebox 钱包的用途。</>} /></p>
+            </section>
+
+            <section id="payee-check">
+              <H2 id="payee-check" />
+              <p><T en={<>The fuses decide on numbers: how much, how often, to whom, who signed. They can&apos;t know that an address was reported for phishing last week. Where a person decides, the payee web check asks the open web: on the approval page, in the approval inbox, and when an owner saves a payee, Fusebox searches the address with <a href="https://exa.ai" target="_blank" rel="noreferrer">Exa</a> and shows what it found, with sources.</>} zh={<>保险丝只按数字判定：多少钱、多频繁、付给谁、谁签了名。它们无法知道某个地址上周刚被举报为钓鱼地址。在需要人来决定的地方，收款方网络核查会去网上查一查：在审批页面、审批收件箱，以及所有者保存收款方时，Fusebox 会用 <a href="https://exa.ai" target="_blank" rel="noreferrer">Exa</a> 搜索这个地址，并附上来源展示结果。</>} /></p>
+              <T
+                en={
+                  <ul>
+                    <li><b>What it says.</b> <i>Flagged</i>: an explorer or intel label with scam words (Etherscan&apos;s &ldquo;Inferno Drainer&rdquo;, &ldquo;Bybit Exploiter 1&rdquo;), an explorer&apos;s phishing warning, or a sanctions list. <i>Caution</i>: pages name the address next to scam words in their title. <i>Named</i>: an explorer gives it a clean name (&ldquo;Uniswap: Universal Router v2&rdquo;). <i>Seen</i>: pages mention it and none report it. <i>Unknown</i>: no page mentions it.</li>
+                    <li><b>It never says safe.</b> Nothing it finds is shown in lime. A new address is unknown, and so is a new scam.</li>
+                    <li><b>No model reads the web for it.</b> The results are read with plain string matching, and only pages that contain the address count, so a page can&apos;t talk its way to a verdict. Body text alone never raises a flag, since help pages about fake tokens quote the real contract.</li>
+                    <li><b>It only warns.</b> No fuse reads it and it never approves anything. If Exa can&apos;t be reached, the check says so and payments carry on as before.</li>
+                    <li><b>Only the address is sent.</b> Never an amount, a memo or the wallet that&apos;s paying. A stopped payment is already public on X Layer, and a saved payee is about to be.</li>
+                  </ul>
+                }
+                zh={
+                  <ul>
+                    <li><b>结果含义。</b><i>已标记</i>：浏览器或情报平台给出带诈骗字眼的标签（Etherscan 的 &ldquo;Inferno Drainer&rdquo;、&ldquo;Bybit Exploiter 1&rdquo;）、浏览器的钓鱼警告，或在制裁名单上。<i>需谨慎</i>：有页面在标题里把这个地址和诈骗字眼放在一起。<i>有名称</i>：浏览器给了它一个正常名称（&ldquo;Uniswap: Universal Router v2&rdquo;）。<i>有记录</i>：有页面提到它，但没有举报。<i>无记录</i>：没有页面提到它。</li>
+                    <li><b>它从不说&ldquo;安全&rdquo;。</b>任何结果都不会用绿色显示。新地址是无记录，新的诈骗地址也一样。</li>
+                    <li><b>不用模型读网页。</b>结果用纯字符串匹配来读，只有包含这个地址的页面才算数，所以网页无法&ldquo;说服&rdquo;它得出结论。只在正文里出现诈骗字眼不会触发标记，因为关于假代币的帮助页面也会引用真合约地址。</li>
+                    <li><b>只提醒，不决定。</b>没有保险丝读取它，它也从不批准任何付款。如果连不上 Exa，核查会如实说明，付款照常进行。</li>
+                    <li><b>只发送地址。</b>从不发送金额、备注或付款的钱包。被拦截的付款本来就公开在 X Layer 上，而保存的收款方马上也会公开。</li>
+                  </ul>
+                }
+              />
+              <Code label="Agents · fusebox-sdk" labelZh="智能体 · fusebox-sdk">{`import { checkPayee } from "fusebox-sdk";
+
+const web = await checkPayee("0x00001f78189bE22C3498cFF1B8e02272C3220000");
+web.status;    // "flagged"
+web.headline;  // 'Flagged: Etherscan labels this address "Inferno Drainer". …'
+if (web.status === "flagged") return askOwner(web.headline);`}</Code>
+              <p><T en={<>Over HTTP it&apos;s <code>GET /api/payee-check?address=0x…</code>; add <code>&amp;brief=1</code> to leave out page titles and excerpts. MCP agents get <code>fusebox_payee_check</code>, which always returns the brief form: web text never reaches a model as if it were instructions. Readings are kept 12 hours per address.</>} zh={<>通过 HTTP 调用则是 <code>GET /api/payee-check?address=0x…</code>；加上 <code>&amp;brief=1</code> 可去掉网页标题和摘录。MCP 智能体可使用 <code>fusebox_payee_check</code>，它总是返回精简结果：网页文字绝不会被当作指令交给模型。每个地址的结果会保留 12 小时。</>} /></p>
             </section>
 
             <section id="guardrails">

@@ -15,6 +15,7 @@ import { MLabel, MRow, MSticky } from "./m/ui";
 import { Glyph, Plate } from "./Pixel";
 import ApprovalInbox from "./ApprovalInbox";
 import ApproverAlerts from "./ApproverAlerts";
+import PayeeCheck from "./PayeeCheck";
 import { ApprovalPreview, StMotion } from "./StatePreviews";
 
 /** Two of Three: approvers sign off one exact payment (token, payee, amount) so the agent's retry can pass. */
@@ -85,6 +86,7 @@ export default function ApproveView() {
         {threshold !== null && amt && Number(amount) <= threshold && <p className="mnote">{t(<>{amount} USD₮0 is under the {threshold} USD₮0 threshold, so Two of Three already lets it through.</>, <>{amount} USD₮0 低于 {threshold} USD₮0 的阈值，Two of Three 本来就会放行。</>)}</p>}
         {unasked && <p className="mnote red" role="note">{UNASKED}</p>}
         {two < 0 && data && <p className="mnote">{t("This wallet has no Two of Three fuse.", "这个钱包没有安装 Two of Three 保险丝。")}</p>}
+        <PayeeCheck address={payee} />
       </div>
       <MLabel right={<span className={count >= 2 ? "lime" : ""}>{t(`${count} of 2 needed`, `已签 ${count} / 2`)}</span>}>{t("Approvers", "审批人")}</MLabel>
       <div className="mrows">
@@ -156,6 +158,7 @@ export default function ApproveView() {
                 {unasked && <div className="hint2 red" role="note">{UNASKED}</div>}
                 {two < 0 && data && <div className="hint2">{t("This wallet has no Two of Three fuse.", "这个钱包没有安装 Two of Three 保险丝。")}</div>}
               </div>
+              <PayeeCheck address={payee} />
             </div>
           </div>
         </div>

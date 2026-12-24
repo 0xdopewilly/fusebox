@@ -182,6 +182,40 @@ export async function preflight(req: PreflightRequest, opts: { api?: string } = 
   return j;
 }
 
+/** What the open web says about a payee: see checkPayee. */
+export type PayeeWebStatus = "flagged" | "caution" | "named" | "seen" | "unknown" | "unavailable";
+export interface PayeeWebCheck {
+  address: Address;
+  /** flagged: an explorer or intel label with scam words, an explorer phishing warning, or a sanctions list.
+   *  caution: pages name it next to scam words. named: an explorer gives it a clean name. seen: pages mention it,
+   *  none report it. unknown: no page mentions it. unavailable: the check couldn't run (nothing changes). */
+  status: PayeeWebStatus;
+  available: boolean;
+  headline: string;
+  label?: { name: string; source: string; bad: boolean };
+  /** pages that contain the address, and how many of them report it */
+  pages?: number;
+  reports?: number;
+  /** sources only (no page titles or text), so nothing from a web page reaches an agent as instructions */
+  findings?: { source: string; kind: "explorer" | "intel" | "sanctions" | "community" | "research" | "page"; url: string; strong: boolean; report: boolean; words: string[]; label?: string }[];
+  checkedAt: number;
+  by: "Exa";
+}
+
+/**
+ * Ask what the open web says about a payee before paying it: Fusebox searches the address with Exa and reads the
+ * results with plain string matching. Only the address is sent. Advisory: it never approves a payment and no fuse
+ * reads it. Treat "flagged" as a stop and "unknown" or "seen" as no news, never as safe.
+ */
+export async function checkPayee(address: Address | string, opts: { api?: string } = {}): Promise<PayeeWebCheck> {
+  if (!isAddress(String(address), { strict: false })) throw new FuseboxError("checkPayee needs an EVM address (0x…).");
+  const api = (opts.api ?? "https://fusebox-xlayer.vercel.app").replace(/\/$/, "");
+  const r = await fetch(`${api}/api/payee-check?address=${getAddress(String(address).toLowerCase())}&brief=1`, { signal: AbortSignal.timeout(20_000) });
+  const j = (await r.json().catch(() => ({}))) as PayeeWebCheck & { error?: string };
+  if (!r.ok) throw new FuseboxError(j.error ?? `Payee check unavailable (${r.status}).`);
+  return j;
+}
+
 export interface FuseboxOptions {
   /** the Fusebox wallet (default: Atlas, the public demo wallet) */
   wallet?: Address;

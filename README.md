@@ -166,6 +166,26 @@ An agent shouldn't need a gas budget to ask for a payment, and a key holding no 
 
 Proven on mainnet with an agent key that has never held OKB: Atlas paid its supplier, a prompt injection to a stranger was stopped by Payee Guard and the Breaker, an independent relayer submitted a signed payment, and `fusebox-mcp` paid on its own (rows below). 20 Foundry tests and 3 fork tests against live wallets cover the relay, including a fuzz test that no gas limit a relayer picks can change a verdict.
 
+## Payee web check: what the web says before anyone approves
+
+The fuses decide on numbers: how much, how often, to whom, who signed. They can't know that an address was reported for phishing last week. So where a person decides (the approval page, the approval inbox, saving a payee), Fusebox searches the payee's address with [Exa](https://exa.ai) and shows what the open web says about it, with sources.
+
+| Status | When |
+|---|---|
+| **Flagged** (red) | an explorer or intel label with scam words (Etherscan's "Inferno Drainer", "Bybit Exploiter 1"), an explorer's phishing warning, or a sanctions list |
+| **Caution** (amber) | pages name the address next to scam words in their title |
+| **Named** | an explorer gives it a clean name ("Uniswap: Universal Router v2", "vitalik.eth") |
+| **Seen** / **Unknown** | pages mention it and none report it / no page mentions it |
+
+Built so it can't weaken a fuse:
+
+- **It only warns.** No fuse reads it, it never approves anything, and nothing it finds is shown as safe: a new address is unknown, and so is a new scam.
+- **No model reads the web for it.** Plain string matching, and only pages that contain the address count, so a page can't talk its way to a verdict. Agents (`fusebox_payee_check`, `checkPayee`) get sources only, never page text.
+- **Only the address is sent**, never an amount, a memo or the paying wallet. If Exa can't be reached, the check says so and payments carry on as before.
+- **Tested on real search results** for 8 addresses: three hacks and drainers flagged; Uniswap's router, vitalik.eth and USD₮ named; our own Atlas seen; an unused address unknown ([`web/test/payeeSignals.test.ts`](web/test/payeeSignals.test.ts)).
+
+`GET /api/payee-check?address=0x…` (add `&brief=1` for agents). Docs: [Payee web check](https://fusebox-xlayer.vercel.app/docs#payee-check).
+
 ## Everyday jobs: 11 templates, each running on mainnet
 
 Wallet setup starts from a template, and each template links to a team wallet on X Layer mainnet that runs exactly that line of fuses (at test size: 0.001 USD₮0 steps).
@@ -300,7 +320,7 @@ Every row is a real transaction on X Layer mainnet (chain 196); every payment de
 ## For developers
 
 ```bash
-claude mcp add fusebox -- npx -y fusebox-mcp     # 7 tools for any MCP agent
+claude mcp add fusebox -- npx -y fusebox-mcp     # 8 tools for any MCP agent
 npm install fusebox-sdk viem                      # TypeScript SDK
 npm install fusebox-tools                         # Vercel AI SDK, LangChain, ElizaOS
 ```
@@ -322,8 +342,8 @@ const g = await agent.pay("0x69dB89385E8a69278a49335C432d0c70ec86A6C4", "12.5", 
 
 | Package | What it gives an agent |
 |---|---|
-| [`fusebox-mcp`](https://www.npmjs.com/package/fusebox-mcp) (in the [official MCP Registry](https://registry.modelcontextprotocol.io)) | `fusebox_check`, `fusebox_pay`, `fusebox_status`, `fusebox_preflight`, `fusebox_rules`, `fusebox_setup_link`, `fusebox_fetch` (x402) |
-| [`fusebox-sdk`](sdk) | check, pay (checked first), **gasless pay** (sign, and the relay sends it), pay per call (x402), approve, freeze, watch and history, ready-made rules by name, and **pre-flight**: run any payment through TapeOut circuits before signing it from *any* wallet |
+| [`fusebox-mcp`](https://www.npmjs.com/package/fusebox-mcp) (in the [official MCP Registry](https://registry.modelcontextprotocol.io)) | `fusebox_check`, `fusebox_pay`, `fusebox_status`, `fusebox_preflight`, `fusebox_rules`, `fusebox_setup_link`, `fusebox_fetch` (x402), `fusebox_payee_check` (what the web says about a payee) |
+| [`fusebox-sdk`](sdk) | check, pay (checked first), **gasless pay** (sign, and the relay sends it), pay per call (x402), approve, freeze, watch and history, ready-made rules by name, **pre-flight**: run any payment through TapeOut circuits before signing it from *any* wallet, and **`checkPayee`**: what the web says about a payee |
 | [`fusebox-tools`](tools) | the same tools for the Vercel AI SDK, LangChain and ElizaOS |
 
 **Gasless relay, any language:** `GET /api/relay?signer=0x…` returns the EIP-712 domain, the types and the signer's next nonce; `POST /api/relay` submits a signed payment or freeze and returns the transaction and the verdict. Gasless in the SDK (`{ gasless: true }`, `signPayment`) and in `fusebox-mcp` (`FUSEBOX_GASLESS`) is version 0.7.0, in this repo.
