@@ -6,8 +6,11 @@
 
 > **一句话介绍：**Fusebox 是 X Layer 上给 AI 智能体用的钱包，每一笔付款都必须在它自己的交易里通过 TapeOut 电路，所以任何消息、提示词注入或被盗的智能体密钥，都无法让智能体把钱付给不该付的人。
 
-Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能体的密钥只能请求钱包付款，而每一笔付款都必须先通过钱包的「保险丝」：在 [TapeOut](https://tapeout.net) 上流片的小型逻辑电路，与付款在同一笔交易里、在 X Layer 链上完成检查。只要有一个保险丝说不，资金就不会移动。每个保险丝每检查一次付款，都会向电路的设计者支付费用。而且每一次决策都是公开的：[Fusebox 浏览器](https://usefusebox.com/app/explorer?lang=zh)会展示每个电路收到了什么，并在你的浏览器里用 TapeOut 的处理器重新运行它。
+**已上线：[usefusebox.com](https://usefusebox.com/?lang=zh)** · X Layer TapeOut Accelerate 第三名 · 用 [Exa](https://exa.ai) 在公开网络上核查每一个收款方
 
+Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能体的密钥只能请求钱包付款，而每一笔付款都必须先通过钱包的「保险丝」：在 [TapeOut](https://tapeout.net) 上流片的小型逻辑电路，与付款在同一笔交易里、在 X Layer 链上完成检查。只要有一个保险丝说不，资金就不会移动。每个保险丝每检查一次付款，都会向电路的设计者支付费用。而且每一次决策都是公开的：[Fusebox 浏览器](https://usefusebox.com/app/explorer?lang=zh)会展示每个电路收到了什么，并在你的浏览器里用 TapeOut 的处理器重新运行它。在任何人批准付款之前，Fusebox 还会用 Exa 在公开网络上核查收款方（[收款方网络核查](#收款方网络核查批准之前先看网上怎么说)）。
+
+[![usefusebox.com](https://img.shields.io/badge/已上线-usefusebox.com-bbfe2f?labelColor=0b0b0a)](https://usefusebox.com/?lang=zh)
 [![X Layer 主网](https://img.shields.io/badge/X%20Layer-主网%20·%20链%20196-bbfe2f?labelColor=0b0b0a)](https://www.oklink.com/xlayer/address/0x2583928546a614A2fD993B5C106ED9aD0E781AB6)
 [![TapeOut 电路](https://img.shields.io/badge/TapeOut-9%20个电路在线-bbfe2f?labelColor=0b0b0a)](https://usefusebox.com/app/market?lang=zh)
 [![浏览器](https://img.shields.io/badge/浏览器-每次决策都可重跑-bbfe2f?labelColor=0b0b0a)](https://usefusebox.com/app/explorer?lang=zh)
@@ -20,14 +23,18 @@ Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能�
 
 | | |
 |---|---|
+| **打开 Fusebox** | https://usefusebox.com/?lang=zh |
 | **试着骗它**（无需钱包，资金不会移动） | https://usefusebox.com/app/try?lang=zh |
 | **查看每一次决策，并在 TapeOut 上重跑任意一次**（Fusebox 浏览器） | https://usefusebox.com/app/explorer?lang=zh |
 | **观看演示**（2:54） | https://youtu.be/WxclARpLFO0 |
+| **观看 Exa 收款方网络核查演示**（1:26） | https://x.com/sentinel_dapper/status/2136075171387601047 |
 | **打开链上版本**（DeWEB，由 TapeKit 提供） | https://15-2-272.tapekit.org/ |
 | **给你的智能体一个钱包**（三步） | https://usefusebox.com/app/new?lang=zh |
 | **把工具交给你的智能体** | `claude mcp add fusebox -- npx -y fusebox-mcp` |
 
 ## 评审速览（X Layer TapeOut Accelerate）
+
+**结果：Fusebox 获得第三名（2026 年 12 月 23 日）。** 下表是参赛时对照评审标准的说明。
 
 | 评审标准 | Fusebox 做了什么 | 在哪里看 |
 |---|---|---|

@@ -6,8 +6,11 @@
 
 > **In one sentence:** Fusebox is a wallet for AI agents on X Layer where every payment has to pass TapeOut circuits inside its own transaction, so no message, prompt injection or stolen agent key can make the agent pay someone it shouldn't.
 
-Fusebox is a wallet for AI agents on X Layer. The agent's key can only ask the wallet to pay, and every payment has to pass the wallet's **fuses**: small logic circuits taped out on [TapeOut](https://tapeout.net) and evaluated on X Layer inside the payment's own transaction. One fuse says no, and nothing moves. Every fuse that checks a payment pays its circuit's designer. And every decision is public: the [Fusebox explorer](https://usefusebox.com/app/explorer) shows what each circuit was told and re-runs it on TapeOut's processor, in your browser.
+**Live at [usefusebox.com](https://usefusebox.com)** · 3rd prize at X Layer TapeOut Accelerate · every payee checked against the open web with [Exa](https://exa.ai)
 
+Fusebox is a wallet for AI agents on X Layer. The agent's key can only ask the wallet to pay, and every payment has to pass the wallet's **fuses**: small logic circuits taped out on [TapeOut](https://tapeout.net) and evaluated on X Layer inside the payment's own transaction. One fuse says no, and nothing moves. Every fuse that checks a payment pays its circuit's designer. And every decision is public: the [Fusebox explorer](https://usefusebox.com/app/explorer) shows what each circuit was told and re-runs it on TapeOut's processor, in your browser. And before anyone approves a payment, Fusebox checks the payee against the open web with Exa ([payee web check](#payee-web-check-what-the-web-says-before-anyone-approves)).
+
+[![usefusebox.com](https://img.shields.io/badge/live-usefusebox.com-bbfe2f?labelColor=0b0b0a)](https://usefusebox.com)
 [![Live on X Layer mainnet](https://img.shields.io/badge/X%20Layer-mainnet%20·%20chain%20196-bbfe2f?labelColor=0b0b0a)](https://www.oklink.com/xlayer/address/0x2583928546a614A2fD993B5C106ED9aD0E781AB6)
 [![TapeOut circuits](https://img.shields.io/badge/TapeOut-9%20circuits%20live-bbfe2f?labelColor=0b0b0a)](https://usefusebox.com/app/market)
 [![Explorer](https://img.shields.io/badge/explorer-every%20decision%20re--runnable-bbfe2f?labelColor=0b0b0a)](https://usefusebox.com/app/explorer)
@@ -23,14 +26,18 @@ Fusebox is a wallet for AI agents on X Layer. The agent's key can only ask the w
 
 | | |
 |---|---|
+| **Open Fusebox** | https://usefusebox.com |
 | **Try to scam it** (no wallet, nothing moves) | https://usefusebox.com/app/try |
 | **See every decision, and re-run any of them on TapeOut** (the Fusebox explorer) | https://usefusebox.com/app/explorer |
 | **Watch the demo** (2:54) | https://youtu.be/WxclARpLFO0 |
+| **Watch the payee web check with Exa** (1:26) | https://x.com/sentinel_dapper/status/2136075171387601047 |
 | **Open the on-chain edition** (DeWEB, served by TapeKit) | https://15-2-272.tapekit.org/ |
 | **Give your agent a wallet** (3 taps) | https://usefusebox.com/app/new |
 | **Give your agent the tools** | `claude mcp add fusebox -- npx -y fusebox-mcp` |
 
 ## For judges: X Layer TapeOut Accelerate
+
+**Result: Fusebox won 3rd prize (Dec 23, 2026).** The table below is how it was presented against the judging criteria.
 
 | Criterion | What Fusebox brings | See it |
 |---|---|---|
@@ -346,7 +353,7 @@ const g = await agent.pay("0x69dB89385E8a69278a49335C432d0c70ec86A6C4", "12.5", 
 | [`fusebox-sdk`](sdk) | check, pay (checked first), **gasless pay** (sign, and the relay sends it), pay per call (x402), approve, freeze, watch and history, ready-made rules by name, **pre-flight**: run any payment through TapeOut circuits before signing it from *any* wallet, and **`checkPayee`**: what the web says about a payee |
 | [`fusebox-tools`](tools) | the same tools for the Vercel AI SDK, LangChain and ElizaOS |
 
-**Gasless relay, any language:** `GET /api/relay?signer=0x…` returns the EIP-712 domain, the types and the signer's next nonce; `POST /api/relay` submits a signed payment or freeze and returns the transaction and the verdict. Gasless in the SDK (`{ gasless: true }`, `signPayment`) and in `fusebox-mcp` (`FUSEBOX_GASLESS`) is version 0.7.0, in this repo.
+**Gasless relay, any language:** `GET /api/relay?signer=0x…` returns the EIP-712 domain, the types and the signer's next nonce; `POST /api/relay` submits a signed payment or freeze and returns the transaction and the verdict. Gasless in the SDK (`{ gasless: true }`, `signPayment`) and in `fusebox-mcp` (`FUSEBOX_GASLESS`) since version 0.7.0, on npm.
 
 **Public data, no key:** `GET /api/explorer` (every wallet and decision, with each fuse's input and output bytes), `/api/market` (the fuse market and earnings), `/api/status` (live health).
 
@@ -433,7 +440,6 @@ Atlas and its twin are public demo wallets with small balances.
 - **No third-party audit yet.** The assurance work above stands in for one; balances on the demo wallets are kept small.
 - **Outside users are just starting.** All 17 wallets so far are the team's own demo and test wallets (the explorer labels them *team*); the [Founding Wallets](https://usefusebox.com/#founders) wall counts the first ten owned by anyone else, live from X Layer.
 - **Free relaying has a ceiling.** Fusebox's relayer sends up to 25 gasless payments per wallet a day (300 across Fusebox) from one hot key with a small balance. Past that, or if it runs low, the agent pays its own gas, or anyone submits the same signature to the relay.
-- **npm is one release behind.** Gasless in `fusebox-sdk` and `fusebox-mcp` is version 0.7.0 in this repo; npm serves 0.6.x until it's published.
 - **A decision doesn't record latch state.** The explorer replays a fuse with memory from every latch state and shows which one matches, instead of reading the state at that block.
 - **Test payments are tiny.** The team's campaigns pay 0.004 to 0.02 USD₮0 at a time, so in the explorer's totals the fees look large next to the volume. A fee is flat per fuse check, whatever the amount: a 100 USD₮0 invoice through Atlas's five fuses also pays 0.005 USD₮0.
 - **USD₮0 only.** Wallets hold and pay USDT0, the stablecoin X Layer's agent payments use today.
