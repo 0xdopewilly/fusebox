@@ -1,0 +1,26 @@
+# Saved-payee watch: every saved payee of every wallet someone follows on Telegram is checked on the web again
+# (Exa) about once a day, and the wallet's followers get one alert the moment a payee reads flagged or caution.
+# Hourly; each run checks only the payees that are due, inside the watch's own daily search cap.
+name: Saved-payee watch
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Dry run: check, send nothing, list what would alert"
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check saved payees
+        run: |
+          Q=""; if [ "$DRY" = "true" ]; then Q="?dry=1"; fi
+          curl -s --max-time 90 -w "\n%{http_code}\n" -H "Authorization: Bearer $CRON_SECRET" "https://usefusebox.com/api/telegram/payees$Q" || true
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DRY: ${{ inputs.dry }}

@@ -1,6 +1,6 @@
 import { isAddress } from "viem";
 import { ipKey } from "@/lib/clientIp";
-import { brief, checkPayee } from "@/lib/payeeCheck";
+import { brief, checkPayee, storedReading } from "@/lib/payeeCheck";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
@@ -20,9 +20,18 @@ function allow(ip: string) {
  */
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams, a = (sp.get("address") ?? "").trim();
+  // ?stored=0x…,0x… : the last kept readings of up to 50 addresses (a wallet's saved payees), no new search
+  const stored = sp.get("stored");
+  if (stored !== null) {
+    const list = [...new Set(stored.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean))];
+    if (!list.length || list.length > 50 || !list.every((x) => isAddress(x, { strict: false }))) return Response.json({ error: "Pass ?stored= with 1 to 50 addresses, comma separated." }, { status: 400, headers: CORS });
+    if (!allow(ipKey(req))) return Response.json({ error: "Twenty checks a minute is the limit. Try again shortly." }, { status: 429, headers: CORS });
+    return Response.json({ readings: await Promise.all(list.map(storedReading)) }, { headers: { ...CORS, "cache-control": "no-store" } });
+  }
   if (!a) return Response.json({
     about: "Payee web check: what the open web says about an address before you pay it, searched with Exa. Only the address is sent. It can warn (flagged, caution); it never says safe and never changes what a fuse decides.",
     get: "/api/payee-check?address=0x…  (add &brief=1 to leave out page titles and excerpts, e.g. for an agent's context)",
+    stored: "/api/payee-check?stored=0x…,0x…  the last kept readings of up to 50 addresses, without searching again (saved payees are re-checked daily)",
     statuses: { flagged: "an explorer or intel label with scam words, an explorer's phishing warning, or a sanctions list", caution: "pages name the address next to scam words", named: "an explorer or intel source gives it a name, and nothing flags it", seen: "pages mention it, none report it", unknown: "no page mentions it", unavailable: "the check couldn't run; nothing changes" },
   }, { headers: CORS });
   if (!isAddress(a, { strict: false })) return Response.json({ error: "Pass ?address=0x… (an EVM address)." }, { status: 400, headers: CORS });

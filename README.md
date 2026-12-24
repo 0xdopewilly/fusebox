@@ -193,7 +193,9 @@ Built so it can't weaken a fuse:
 - **Only the address is sent**, never an amount, a memo or the paying wallet. If Exa can't be reached, the check says so and payments carry on as before.
 - **Tested on real search results** for 8 addresses: three hacks and drainers flagged; Uniswap's router, vitalik.eth and USD₮ named; our own Atlas seen; an unused address unknown ([`web/test/payeeSignals.test.ts`](web/test/payeeSignals.test.ts)).
 
-`GET /api/payee-check?address=0x…` (add `&brief=1` for agents). Docs: [Payee web check](https://usefusebox.com/docs#payee-check).
+**Saved payees are watched.** A payee can be reported after it's saved, so every saved payee of every wallet someone follows on [Telegram](https://t.me/FuseboxAlertsBot) is checked again about once a day, and the wallet's followers get one alert the moment it reads flagged or caution, with the sources. The payees list in the app shows each payee's latest reading. The watch has its own daily search cap, and `/payeealerts` turns it off for a chat ([`web/lib/payeeWatch.ts`](web/lib/payeeWatch.ts), tests in [`web/test/payeeWatch.test.ts`](web/test/payeeWatch.test.ts)).
+
+`GET /api/payee-check?address=0x…` (add `&brief=1` for agents; `?stored=0x…,0x…` returns kept readings without a new search). Docs: [Payee web check](https://usefusebox.com/docs#payee-check).
 
 ## Everyday jobs: 11 templates, each running on mainnet
 

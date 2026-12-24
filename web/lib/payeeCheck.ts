@@ -102,3 +102,14 @@ export function brief(c: PayeeCheck) {
   const { findings, ...rest } = c;
   return { ...rest, findings: findings.map((f) => ({ source: f.source, kind: f.kind, url: f.url, strong: f.strong, report: f.report, words: f.words, ...(f.label ? { label: f.label } : {}) })) };
 }
+
+/**
+ * The last reading kept for an address, without searching again (free: no Exa call). For lists like a wallet's saved
+ * payees, which the watch re-checks daily; "unchecked" when no reading is kept.
+ */
+export async function storedReading(addressIn: string) {
+  const k = addressIn.toLowerCase();
+  const c = await getJson<PayeeCheck>(`exa/payee/v${VERSION}/${k}.json`).catch(() => null);
+  if (!c?.available) return { address: getAddress(k), status: "unchecked" as const };
+  return { address: c.address, status: c.status, headline: c.headline, checkedAt: c.checkedAt, ...(c.label ? { label: c.label.name } : {}) };
+}

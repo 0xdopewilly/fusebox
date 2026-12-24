@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, Fragment, useContext, useEffect, useRef, useState } from "react";
 import { growOpen, shrinkClosed, usePresence } from "@/lib/motion";
 import { decodeEventLog, encodeAbiParameters, encodeFunctionData, formatUnits, getAddress, isAddress, keccak256, parseUnits, type Address, type Hash } from "viem";
 import { fuseboxTimelockAbi, fuseboxTimelockFactoryAbi, fuseboxWalletAbi, fuseRegistryAbi } from "@/lib/abi";
@@ -314,6 +314,22 @@ function Fuses(p: P) {
 }
 
 // ------------------------------------------------------------------------------------------------ payees
+type Kept = { address: string; status: "flagged" | "caution" | "named" | "seen" | "unknown" | "unchecked"; headline?: string; checkedAt?: number; label?: string };
+/** The saved payees' last web readings (kept by the daily watch; reading them costs no new search). */
+function useKeptReadings(addrs: Address[]): Record<string, Kept> {
+  const key = addrs.map((a) => a.toLowerCase()).sort().slice(0, 50).join(",");
+  const [m, setM] = useState<Record<string, Kept>>({});
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    fetch(`/api/payee-check?stored=${key}`, { cache: "no-store" }).then((r) => r.json())
+      .then((j: { readings?: Kept[] }) => { if (live && Array.isArray(j.readings)) setM(Object.fromEntries(j.readings.map((x) => [x.address.toLowerCase(), x]))); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [key]);
+  return m;
+}
+
 function Payees({ data, busy, one }: P) {
   const write = useOwnerWrite();
   const { t } = useLang();
@@ -321,6 +337,16 @@ function Payees({ data, busy, one }: P) {
   const [payee, setPayee] = useState("");
   const guard = data.fuses.find((f) => f.key === "payee-guard");
   const known = data.payees.some((p) => same(p.address, payee.trim()));
+  const kept = useKeptReadings(data.payees.map((p) => p.address));
+  const [look, setLook] = useState<string | null>(null);
+  const webSays = (k: Kept | undefined): [string, string] | null => {
+    if (!k) return null;
+    if (k.status === "flagged") return ["red", t("flagged on the web", "网上已被标记")];
+    if (k.status === "caution") return ["amber", t("named on scam pages", "出现在诈骗相关页面")];
+    if (k.status === "named") return ["mute", t(`web: “${k.label ?? "named"}”`, `网络：“${k.label ?? "有名称"}”`)];
+    if (k.status === "unchecked") return ["mute", t("web: not checked yet", "网络：尚未核查")];
+    return ["mute", t("web: nothing reported", "网络：未见举报")];
+  };
   return (
     <>
       <Row title={t("Save a payee", "保存收款方")} say={guard ? t(`Payee Guard lets a saved payee through in full after ${guard.a} h; until then it holds them to ${guard.b} USD₮0. Anyone else is a stranger.`, `已保存的收款方满 ${guard.a} 小时后，Payee Guard 才会全额放行；在此之前，每笔最多 ${guard.b} USD₮0。其他地址都算陌生地址。`) : t("Saved payees are trusted by Payee Guard and never trip the Breaker.", "已保存的收款方受 Payee Guard 信任，也不会触发 Breaker。")}>
@@ -335,14 +361,21 @@ function Payees({ data, busy, one }: P) {
           const age = (data.time - p.since) / 3600;
           const trusted = !!guard && age >= guard.a;
           const st = !guard ? t("saved", "已保存") : trusted ? t("trusted", "已信任") : t(`cooling-off · ${Math.ceil(guard.a - age)} h left`, `冷静期 · 剩 ${Math.ceil(guard.a - age)} 小时`);
+          const web = webSays(kept[p.address.toLowerCase()]);
+          const open = look === p.address.toLowerCase();
           return (
-            <li key={p.address}>
-              <span className="grow"><span>{short(p.address)}</span><small><span className={trusted ? "lime" : ""}>{st}</span><span className="mute">{t(" · saved ", " · 保存于 ")}{new Date(p.since * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC</span></small></span>
-              <Confirm label={t("Remove", "移除")} sure={t("Remove?", "确定移除？")} className="btn danger btn-sm" disabled={busy} onConfirm={() => one(t("Remove payee", "移除收款方"), () => write({ ...W, functionName: "removePayee", args: [p.address] }))} />
-            </li>
+            <Fragment key={p.address}>
+              <li>
+                <span className="grow"><span>{short(p.address)}</span><small><span className={trusted ? "lime" : ""}>{st}</span><span className="mute">{t(" · saved ", " · 保存于 ")}{new Date(p.since * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC</span>
+                  {web && <>{" · "}<button type="button" className={`pc-more ${web[0]}`} style={{ fontSize: "inherit", display: "inline" }} title={kept[p.address.toLowerCase()]?.headline} aria-expanded={open} onClick={() => setLook(open ? null : p.address.toLowerCase())}>{web[1]}</button></>}</small></span>
+                <Confirm label={t("Remove", "移除")} sure={t("Remove?", "确定移除？")} className="btn danger btn-sm" disabled={busy} onConfirm={() => one(t("Remove payee", "移除收款方"), () => write({ ...W, functionName: "removePayee", args: [p.address] }))} />
+              </li>
+              {open && <li style={{ display: "block", paddingTop: 0, borderTop: 0 }}><PayeeCheck address={p.address} compact /></li>}
+            </Fragment>
           );
         })}
       </ul>
+      {data.payees.length > 0 && <p className="m mute" style={{ padding: "0 22px 14px", margin: 0, fontSize: 10.5 }}>{t("Every saved payee is checked on the web again about once a day (Exa). Follow this wallet on Telegram to hear the moment one gets reported.", "每个已保存的收款方大约每天会在网上重新核查一次（Exa）。在 Telegram 关注这个钱包，一旦有收款方被举报，你会第一时间收到消息。")}</p>}
     </>
   );
 }

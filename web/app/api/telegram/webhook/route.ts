@@ -1,5 +1,6 @@
 import { getAddress, isAddress, parseUnits, type Address } from "viem";
 import { getWallet, isFuseboxWallet, STATUS } from "@/lib/atlas";
+import { togglePayeeAlerts } from "@/lib/payeeWatch";
 import { APP, follow, following, messageFor, say, TG_READY, TG_SECRET, unfollow, watchNew, type Decision } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ const HELP = [
   "/list: the wallets you follow",
   "/stop: stop all alerts (or <code>/stop 0x…</code> for one wallet)",
   "/newwallets: a message whenever anyone creates a Fusebox wallet (send it again to stop)",
+  "/payeealerts: turn saved-payee warnings off or on (every saved payee is checked on the web daily, with Exa)",
 ].join("\n");
 
 /** Telegram calls this for every message to @FuseboxAlertsBot (the secret header proves it's Telegram). */
@@ -51,6 +53,10 @@ async function handle(chat: number, text: string) {
     const on = await watchNew(chat);
     return say(chat, on ? "🆕 You'll get a message here whenever anyone creates a Fusebox wallet on X Layer, within about 10 minutes. Send /newwallets again to stop." : "Stopped new-wallet messages. Send /newwallets to start again.");
   }
+  if (cmd === "/payeealerts") {
+    const on = await togglePayeeAlerts(chat);
+    return say(chat, on ? "⚠️ Saved-payee warnings are on. Every saved payee of the wallets you follow is checked on the web about once a day (with Exa), and you hear the moment one gets reported. Send /payeealerts again to stop." : "Saved-payee warnings are off. Payment alerts carry on. Send /payeealerts to turn them back on.");
+  }
   if (isAddress(text, { strict: false })) return followWallet(chat, text);
   return say(chat, HELP);
 }
@@ -69,7 +75,7 @@ async function followWallet(chat: number, raw: string) {
     `🔌 ${r === "already" ? "Already following" : "Following"} ${a?.isAtlas ? "Atlas, the public demo wallet" : `wallet <code>${short(wallet)}</code>`}.`,
     `${state}${count}`.trim(),
     "",
-    "You'll get a message here for every payment its agent tries: paid or stopped, which fuse said no, and why. /stop ends it.",
+    "You'll get a message here for every payment its agent tries: paid or stopped, which fuse said no, and why. Its saved payees are checked on the web daily too, and you hear if one gets reported. /stop ends it.",
   ].filter((x, i) => x || i !== 1).join("\n"), [[{ text: "Open the wallet", url: `${APP}/app/w/${wallet}` }]]);
   const last = a?.decisions?.length ? a.decisions.reduce((m, d) => (d.id > m.id ? d : m)) : undefined;
   if (a && last && last.status.length === a.fuses.length) {

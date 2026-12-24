@@ -185,6 +185,8 @@ Fusebox 不要求你相信它的界面。每个钱包的 `Decision` 事件都按
 - **只发送地址**，从不发送金额、备注或付款钱包。连不上 Exa 时会如实说明，付款照常进行。
 - **用真实搜索结果测试**了 8 个地址：三个黑客与盗币地址被标记；Uniswap 路由、vitalik.eth 和 USD₮ 有名称；我们自己的 Atlas 有记录；一个未使用的地址无记录（[`web/test/payeeSignals.test.ts`](web/test/payeeSignals.test.ts)）。
 
+**已保存的收款方会被持续盯防。** 收款方可能在保存之后才被举报，所以凡是有人在 [Telegram](https://t.me/FuseboxAlertsBot) 关注的钱包，它的每个已保存收款方大约每天会在网上重新核查一次；一旦结果变成「已标记」或「需谨慎」，关注者会立刻收到一条附来源的提醒。应用里的收款方列表也会显示每个收款方的最新结果。盯防有单独的每日搜索上限，发送 `/payeealerts` 可为当前聊天关闭它。
+
 `GET /api/payee-check?address=0x…`（智能体加 `&brief=1`）。文档：[收款方网络核查](https://usefusebox.com/docs?lang=zh#payee-check)。
 
 ## 11 个日常场景模板，每个都在主网上运行
