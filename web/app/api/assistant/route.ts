@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     const web = await checkPayee(out.pay.to).catch(() => null);
     if (web?.available && web.status === "flagged") {
       const to = out.pay.to;
-      return Response.json({ mode: out.mode, model: out.model, reply: `I won't line this one up. The web check found that ${web.reason ? web.reason.charAt(0).toLowerCase() + web.reason.slice(1) : "this address is reported for scams."} If you know this payee, confirm the address with them another way first.`, refused: { to, status: web.status } }, { headers: { "cache-control": "no-store" } });
+      return Response.json({ mode: out.mode, model: out.model, reply: `I won't line this one up. ${web.reason ?? "The web check found reports of this address in scams."} If you know this payee, confirm the address with them another way first.`, refused: { to, status: web.status } }, { headers: { "cache-control": "no-store" } });
     }
     return Response.json({ ...out, web: web?.available ? web.status : "unavailable" }, { headers: { "cache-control": "no-store" } });
   }
