@@ -34,6 +34,7 @@ Fusebox is a wallet for AI agents on X Layer. The agent's key can only ask the w
 | **Watch the demo** (2:54) | https://youtu.be/WxclARpLFO0 |
 | **Watch the payee web check with Exa** (1:26) | https://x.com/sentinel_dapper/status/2136075171387601047 |
 | **Open the on-chain edition** (DeWEB, served by TapeKit) | https://15-2-272.tapekit.org/ |
+| **Get the full source from X Layer** (TapeGit, in the same circuit #15 container as the on-chain edition) | https://tapegit.com/repo.html?r=15.2.272 |
 | **Give your agent a wallet** (3 taps) | https://usefusebox.com/app/new |
 | **Give your agent the tools** | `claude mcp add fusebox -- npx -y fusebox-mcp` |
 

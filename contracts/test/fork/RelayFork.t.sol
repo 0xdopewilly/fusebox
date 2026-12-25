@@ -15,7 +15,6 @@ import {FuseboxRelay} from "../../src/FuseboxRelay.sol";
 contract RelayForkTest is Test {
     address constant USDT0 = 0x779Ded0c9e1022225f8E0630b35a9b54bE713736;
     address constant SUPPLIER = 0x69dB89385E8a69278a49335C432d0c70ec86A6C4; // Kano Cotton, a saved payee
-    address constant FUNDER = 0x1e91db86a9e468A4D98b24034b2c74E68705379d; // the team deployer, holds some USD₮0
     FuseboxWallet constant ATLAS = FuseboxWallet(payable(0x0Db0457715a6445D8a65F820d717a6B39Be66800));
     FuseboxWallet constant GRANTS = FuseboxWallet(payable(0x2867BB719dF17bE84AAb9DdFb4dc334dc570b5f8));
 
@@ -38,9 +37,12 @@ contract RelayForkTest is Test {
         w.setAgent(key.addr, true);
         w.setAgent(address(relay), true);
         vm.stopPrank();
-        // enough prepaid fees that only the fuses decide (both wallets hold a float of their own)
+        // enough prepaid fees that only the fuses decide (both wallets hold a float of their own). The funder gets its
+        // USD₮0 from deal(), so the test never depends on what a live team wallet happens to hold.
         FuseRegistry r = w.registry();
-        vm.startPrank(FUNDER);
+        address funder = makeAddr("fork funder");
+        deal(USDT0, funder, 10_000);
+        vm.startPrank(funder);
         IERC20(USDT0).approve(address(r), 10_000);
         r.deposit(address(w), 10_000);
         vm.stopPrank();

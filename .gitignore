@@ -17,3 +17,6 @@ design/d/hero*.png
 design/d/landing-*.png
 design/d/intro*
 mcp/node_modules/
+# Python bytecode
+__pycache__/
+*.pyc

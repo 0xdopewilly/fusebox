@@ -31,6 +31,7 @@ Fusebox 是一个给 AI 智能体用的钱包，运行在 X Layer 上。智能�
 | **观看演示**（2:54） | https://youtu.be/WxclARpLFO0 |
 | **观看 Exa 收款方网络核查演示**（1:26） | https://x.com/sentinel_dapper/status/2136075171387601047 |
 | **打开链上版本**（DeWEB，由 TapeKit 提供） | https://15-2-272.tapekit.org/ |
+| **从 X Layer 获取完整源码**（TapeGit，与链上版本同在电路 #15 的容器里） | https://tapegit.com/repo.html?r=15.2.272 |
 | **给你的智能体一个钱包**（三步） | https://usefusebox.com/app/new?lang=zh |
 | **把工具交给你的智能体** | `claude mcp add fusebox -- npx -y fusebox-mcp` |
 
