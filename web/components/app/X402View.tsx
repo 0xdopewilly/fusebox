@@ -8,6 +8,9 @@ import { PageChrome } from "./m/chrome";
 import { useLang } from "@/lib/i18n";
 import { whyZh } from "@/lib/whyZh";
 import { errZh } from "@/lib/errZh";
+import Receipt from "@/components/kit/Receipt";
+import CodeTabs from "@/components/kit/CodeTabs";
+import "@/app/app/v2-build.css";
 
 export interface Offer { path: string; name: string; seller: string; price: string; payTo: Address; blurb: string; honest: boolean; url: string; offer: PaymentRequired | null }
 
@@ -94,28 +97,42 @@ function SellerCard({ o }: { o: Offer }) {
   };
   return (
     <article className={`x4-card${o.honest ? "" : " scam"}`} data-a>
-      <div className="x4-card-h m"><span className={o.honest ? "lime" : "red"}>{o.honest ? tr("Honest seller", "诚实卖家") : tr("Scam seller", "诈骗卖家")}</span><a className="mute" href={o.path} target="_blank" rel="noreferrer">GET {o.path} ↗</a></div>
+      <div className="x4-card-h"><span className={`x4-who ${o.honest ? "ok" : "no"}`}>{o.honest ? tr("Honest seller", "诚实卖家") : tr("Scam seller", "诈骗卖家")}</span><a href={o.path} target="_blank" rel="noreferrer"><code>GET {o.path}</code> ↗</a></div>
       <h3>{oz?.name ?? o.name}</h3>
       <p className="x4-blurb">{oz?.blurb ?? o.blurb}</p>
-      <dl className="x4-kv m">
+      <dl className="x4-kv">
         <div><dt>{tr("Price", "价格")}</dt><dd>{o.price} USD₮0</dd></div>
         <div><dt>{tr("Pay to", "收款方")}</dt><dd><a href={`${OKLINK}/address/${o.payTo}`} target="_blank" rel="noreferrer">{short(o.payTo)} ↗</a><small>{oz?.seller ?? o.seller}</small></dd></div>
-        <div><dt>{tr("Scheme", "方案")}</dt><dd>{req ? `${req.scheme} · ${req.network}` : "—"}</dd></div>
-        <div><dt>Nonce</dt><dd title={nonce}>{nonce ? `${nonce.slice(0, 22)}…` : "—"}<small>{nonce ? tr(`good until ${new Date(Number(nonce.split(".")[0]) * 1000).toISOString().slice(11, 16)} UTC`, `有效期至 ${new Date(Number(nonce.split(".")[0]) * 1000).toISOString().slice(11, 16)} UTC`) : ""}</small></dd></div>
+        <div><dt>{tr("Scheme", "方案")}</dt><dd>{req ? tr(`${req.scheme} on ${req.network}`, `${req.network} 上的 ${req.scheme}`) : tr("none", "无")}</dd></div>
+        <div><dt>Nonce</dt><dd title={nonce}>{nonce ? `${nonce.slice(0, 22)}…` : tr("none", "无")}<small>{nonce ? tr(`good until ${new Date(Number(nonce.split(".")[0]) * 1000).toISOString().slice(11, 16)} UTC`, `有效期至 ${new Date(Number(nonce.split(".")[0]) * 1000).toISOString().slice(11, 16)} UTC`) : ""}</small></dd></div>
       </dl>
       <div className="x4-actions">
-        <button className="btn lime" onClick={run} disabled={busy}>{busy ? tr("Asking X Layer…", "正在询问 X Layer…") : <>{tr("Would Atlas pay this?", "Atlas 会付这笔吗？")} <span className="k">→</span></>}</button>
+        <button className="btn lime" onClick={() => { setRes(null); run(); }} disabled={busy}>{busy ? tr("Asking X Layer…", "正在询问 X Layer…") : <>{tr("Would Atlas pay this?", "Atlas 会付这笔吗？")} <span className="k">→</span></>}</button>
         <button className="btn ghost" aria-expanded={raw} onClick={() => setRaw((v) => !v)}>{zh ? (raw ? "隐藏 402 报价" : "查看 402 报价") : <>{raw ? "Hide" : "Show"} the 402 offer</>}</button>
       </div>
-      {raw && <pre className="x4-raw m" tabIndex={0}>{JSON.stringify(o.offer, null, 2)}</pre>}
+      {raw && <pre className="x4-raw" tabIndex={0}>{JSON.stringify(o.offer, null, 2)}</pre>}
       {err && <div className="err m">{zh ? API_ZH[err] ?? errZh(err) : err}</div>}
       {res && (
-        <div className="x4-verdict">
-          <div className="why">{res.fuses.map((f) => <div key={f.name}><span className="m mute">{f.name}</span><b className={f.status === "pass" ? "pass" : "blew"}>{f.status === "pass" ? tr("Passed", "通过") : tr("Stopped", "拦截")}</b><p>{zh ? whyZh(f.why) : f.why}</p></div>)}</div>
-          <div className={`verdict2 m ${res.allowed ? "ok" : "no"}`}><span className="v">{res.allowed
-            ? tr(`Every fuse holds. Atlas would pay ${o.price} USD₮0 and get the response.`, `所有保险丝放行。Atlas 会付 ${o.price} USD₮0 并拿到响应。`)
-            : tr(`Refused before a cent moved: ${res.fuses.filter((f) => f.status !== "pass").map((f) => f.name).join(" and ")}.`, `资金移动前已拒绝：${res.fuses.filter((f) => f.status !== "pass").map((f) => f.name).join("、")}。`)}</span><span className="mute">{tr("check() · block", "check() · 区块")} {res.block.toLocaleString("en-US")}</span></div>
-        </div>
+        <Receipt key={res.block + String(res.allowed)} tear={tr("Tear it off", "撕下")} onTorn={() => setRes(null)}>
+          <div className="rcp-top"><b>{tr("Atlas, check()", "Atlas，check()")}</b><span>{tr(`X Layer block ${res.block.toLocaleString("en-US")}`, `X Layer 区块 ${res.block.toLocaleString("en-US")}`)}</span></div>
+          <div className="rcp-line"><span>{oz?.name ?? o.name}</span></div>
+          <div className="rcp-line"><span>{tr("Pay to", "收款方")}</span><span>{short(o.payTo)}</span></div>
+          <div className="rcp-line"><span>{tr("Price", "价格")}</span><span>{o.price} USD₮0</span></div>
+          <hr />
+          {res.fuses.map((f) => (
+            <div key={f.name} className="rcp-fuse">
+              <div className="rcp-line"><span>{f.name}</span><b className={f.status === "pass" ? "ok" : "no"}>{f.status === "pass" ? tr("Passed", "通过") : tr("Stopped", "拦截")}</b></div>
+              <p>{zh ? whyZh(f.why) : f.why}</p>
+            </div>
+          ))}
+          <hr />
+          <div className={`rcp-total ${res.allowed ? "ok" : "no"}`}><span>{res.allowed ? tr("Would pay", "会付款") : tr("Refused", "已拒绝")}</span><b>{res.allowed ? `${o.price} USD₮0` : "0 USD₮0"}</b></div>
+          <p className="rcp-say">{res.allowed
+            ? tr("Every fuse holds. Atlas would pay and get the response.", "所有保险丝放行。Atlas 会付款并拿到响应。")
+            : tr(`Refused before a cent moved: ${res.fuses.filter((f) => f.status !== "pass").map((f) => f.name).join(" and ")}.`, `资金移动前已拒绝：${res.fuses.filter((f) => f.status !== "pass").map((f) => f.name).join("、")}。`)}</p>
+          <div className="rcp-bar" aria-hidden="true">{Array.from((nonce || o.payTo).replace(/[^0-9a-f]/gi, "").slice(0, 40)).map((ch, i) => <i key={i} style={{ width: 1 + (parseInt(ch, 16) % 3), marginRight: 1 + (parseInt(ch, 16) >> 2) % 3 }} />)}</div>
+          <p className="rcp-end">{tr("Read-only. Nothing was paid.", "只读检查。没有付任何钱。")}</p>
+        </Receipt>
       )}
     </article>
   );
@@ -123,55 +140,51 @@ function SellerCard({ o }: { o: Offer }) {
 
 export default function X402View({ offers, origin }: { offers: Offer[]; origin: string }) {
   const { t: tr, zh } = useLang();
-  const [tab, setTab] = useState<keyof typeof CODE>("agent");
   const steps = zh ? STEPS_ZH : STEPS;
   const tabLabel = (k: string) => (zh ? CODE_TAB_ZH[k] ?? CODE[k][0] : CODE[k][0]);
   const TX = "https://www.oklink.com/xlayer/tx/0x058bd5ebfdee9be441a2d556f31bc5511c16e5a02b3ed60d7ba81dcc54d31f94";
   return (
-    <div className="page">
-      <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+    <div className="page bd-page bd-x402">
       <PageChrome title={tr("Pay per call", "按次付费")} sub={tr("x402 through the fuses", "x402 经过保险丝")} info={<><p>{tr(
         <>Agents pay for APIs with x402: the server answers 402 with a price, the agent pays and asks again. With Fusebox the price goes through the wallet&apos;s fuses first, so a scam price list is stopped like a scam invoice, before anything moves.</>,
         <>智能体用 x402 为 API 付费：服务器返回 402 和价格，智能体付款后再请求一次。用了 Fusebox，价格会先经过钱包的保险丝，所以诈骗价目表会像诈骗发票一样，在资金移动前就被拦下。</>,
-      )}</p>{steps.map(([h, p], i) => <p key={i}><b>0{i + 1} · {h}{tr(".", "。")}</b> {p}</p>)}</>} />
+      )}</p>{steps.map(([h, p], i) => <p key={i}><b>{h}{tr(".", "。")}</b> {p}</p>)}</>} />
       <section className="try-head m-hide">
-        <h1 className="disp" data-a>{tr(<>Pay <span className="lime">[per call]</span>.</>, <><span className="lime">[按次]</span>付费。</>)}</h1>
-        <p data-a>{tr(
-          <>Agents pay for APIs with x402: the server answers <span className="m lime">402</span> with a price, the agent pays and asks again. With Fusebox the price goes through the wallet&apos;s fuses first (logic circuits taped out on TapeOut), so a scam price list is stopped like a scam invoice, before anything moves.</>,
+        <h1 className="disp" data-a>{tr(<>Pay <span className="hl">per call</span>.</>, <><span className="hl">按次</span>付费。</>)}</h1>
+        <div className="bd-side" data-a><p>{tr(
+          <>Agents pay for APIs with x402: the server answers <span className="lime">402</span> with a price, the agent pays and asks again. With Fusebox the price goes through the wallet&apos;s fuses first (logic circuits taped out on TapeOut), so a scam price list is stopped like a scam invoice, before anything moves.</>,
           <>智能体用 x402 为 API 付费：服务器返回 <span className="m lime">402</span> 和价格，智能体付款后再请求一次。用了 Fusebox，价格会先经过钱包的保险丝（在 TapeOut 上流片的逻辑电路），所以诈骗价目表会像诈骗发票一样，在资金移动前就被拦下。</>,
-        )}</p>
+        )}</p></div>
       </section>
 
       <h2 className="sr">{tr("How a paid call works", "一次付费调用是怎么进行的")}</h2>
-      <ol className="x4-steps m-hide" data-a>
-        {steps.map(([h, p], i) => <li key={i}><span className="m lime">0{i + 1}</span><b className="m">{h}</b><p>{p}</p></li>)}
+      <ol className="x4-flow m-hide" data-a>
+        {steps.map(([h, p], i) => <li key={i} style={{ "--i": i } as React.CSSProperties}><i aria-hidden="true" /><code>{h}</code><p>{p}</p></li>)}
       </ol>
 
-      <h2 className="x4-h m" data-a>{tr(<>Two live sellers <span className="mute">· real offers, signed just now</span></>, <>两个在线卖家 <span className="mute">· 真实报价，刚刚签名</span></>)}</h2>
+      <h2 className="x4-h" data-a>{tr("Two live sellers", "两个在线卖家")}<small>{tr("Real offers, signed just now. Ask X Layer whether Atlas would pay each one.", "真实报价，刚刚签名。问问 X Layer，Atlas 会不会为每一个付款。")}</small></h2>
       <div className="x4-cards">{offers.map((o) => <SellerCard key={o.path} o={o} />)}</div>
-      <p className="proof m" data-a>{tr(
+      <p className="proof" data-a>{tr(
         <>The check is Atlas&apos;s real, read-only <span className="lime">check()</span> on X Layer. An agent using <span className="lime">fb.fetch()</span> or the MCP&apos;s <span className="lime">fusebox_fetch</span> runs the same check, then pays only what it allows. Atlas bought the price sheet for real on mainnet: <a className="lime" href={TX} target="_blank" rel="noreferrer">0.01 USD₮0 through four TapeOut fuses, decision #6 ↗</a></>,
         <>这里的检查是 Atlas 在 X Layer 上真实、只读的 <span className="lime">check()</span>。使用 <span className="lime">fb.fetch()</span> 或 MCP 的 <span className="lime">fusebox_fetch</span> 的智能体会运行同样的检查，然后只付它允许的部分。Atlas 已在主网上真实买过这份价格表：<a className="lime" href={TX} target="_blank" rel="noreferrer">0.01 USD₮0 经过四个 TapeOut 保险丝，决策 #6 ↗</a></>,
       )}</p>
 
       <section className="x4-code" data-a>
-        <h2 className="x4-h m">{tr("Use it", "接入")}</h2>
-        <div className="code x4-tabs">
-          <div className="tabs m" role="tablist" aria-label={tr("Code samples", "代码示例")}>{(Object.keys(CODE) as (keyof typeof CODE)[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{tabLabel(k)}</button>)}</div>
-          <pre className="x4-pre" tabIndex={0} role="tabpanel" aria-label={tabLabel(tab)}><code>{CODE[tab][1].replaceAll("https://usefusebox.com", origin.includes("localhost") ? origin : "https://usefusebox.com")}</code></pre>
-        </div>
+        <h2 className="x4-h">{tr("Use it", "接入")}<small>{tr("For agents and for sellers.", "给智能体，也给卖家。")}</small></h2>
+        <CodeTabs label={tr("Code samples", "代码示例")} copy={tr("Copy", "复制")} copied={tr("Copied", "已复制")}
+          tabs={(Object.keys(CODE) as (keyof typeof CODE)[]).map((k) => ({ key: k, label: tabLabel(k).replace(/ · /, zh ? "：" : ": "), code: CODE[k][1].replaceAll("https://usefusebox.com", origin.includes("localhost") ? origin : "https://usefusebox.com") }))} />
       </section>
 
       <section className="x4-why m-hide" data-a>
-        <div><h3 className="m lime">{tr("Why a scheme of its own", "为什么要单独的方案")}</h3><p>{tr(
+        <div><h3>{tr("Why a scheme of its own", "为什么要单独的方案")}</h3><p>{tr(
           <>x402&apos;s <span className="m">exact</span> scheme has the payer sign a USD₮0 transfer off-chain. A Fusebox wallet is a contract that only pays through its fuses, so it can&apos;t sign one, and shouldn&apos;t: that signature would skip the fuses. In the <span className="m">fusebox</span> scheme the on-chain Decision is the proof.</>,
           <>x402 的 <span className="m">exact</span> 方案要求付款方在链下签一笔 USD₮0 转账。Fusebox 钱包是只能经由保险丝付款的合约，所以它签不了，也不该签：那个签名会绕过保险丝。在 <span className="m">fusebox</span> 方案里，链上的 Decision 就是证明。</>,
         )}</p></div>
-        <div><h3 className="m lime">{tr("What the seller checks", "卖家检查什么")}</h3><p>{tr(
+        <div><h3>{tr("What the seller checks", "卖家检查什么")}</h3><p>{tr(
           <>The factory made the paying wallet (<span className="m">isWallet</span>), its Decision allowed this payee and price, USD₮0 really moved, the memo carries this offer&apos;s nonce, and the transaction hasn&apos;t bought anything before.</>,
           <>付款钱包由工厂合约创建（<span className="m">isWallet</span>），它的 Decision 允许了这个收款方和价格，USD₮0 确实转出，备注里带着这份报价的 nonce，而且这笔交易之前没有买过任何东西。</>,
         )}</p></div>
-        <div><h3 className="m lime">{tr(<>What the agent can&apos;t do</>, <>智能体做不到什么</>)}</h3><p>{tr(
+        <div><h3>{tr(<>What the agent can&apos;t do</>, <>智能体做不到什么</>)}</h3><p>{tr(
           <>Pay a seller its owner never saved, pay over the daily cap, or pay a big price without two approvers, however the API words its offer. The fuses don&apos;t read the offer. They read the payee, the amount and the wallet.</>,
           <>付给所有者从未保存过的卖家、超过每日限额付款、没有两位审批人就付一笔高价，无论 API 的报价怎么措辞都不行。保险丝不读报价，只看收款方、金额和钱包。</>,
         )}</p></div>

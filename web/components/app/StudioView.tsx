@@ -21,6 +21,9 @@ import ConnectChoices from "./ConnectChoices";
 import { PageChrome } from "./m/chrome";
 import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
+import WheelSelect from "@/components/kit/WheelSelect";
+import { Segmented, Stepper } from "@/components/kit/Morph";
+import "@/app/app/v2-build.css";
 
 const transistorsAbi = [
   { type: "function", name: "mint", stateMutability: "payable", inputs: [{ name: "id", type: "uint256" }, { name: "amount", type: "uint256" }], outputs: [] },
@@ -261,28 +264,26 @@ export default function StudioView() {
   const setCond = (g: number, i: number, c: Cond | null) => editLines((ls) => ls.map((l, j) => (j !== g ? l : { ...l, conds: c ? l.conds.map((y, k) => (k === i ? c : y)) : l.conds.filter((_, k) => k !== i) })));
   const addCond = (g: number, kind: string) => { const d = condOf(socket, kind)!; editLines((ls) => ls.map((l, j) => (j === g ? { ...l, conds: [...l.conds, { kind, k: d.param?.def ?? 0 }] } : l))); };
   const setOp = (g: number, op: GroupOp) => editLines((ls) => ls.map((l, j) => (j === g ? { ...l, op } : l)));
-  const grid = <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>;
 
   return (
-    <div className="page">
-      {grid}
+    <div className="page bd-page bd-studio">
       <PageChrome title="Fuse Studio" sub={tr("Any rule, no code", "任意规则，无需代码")} info={tr(<p>Build any payment rule without code. Combine conditions with all, any, at least or none; Fusebox turns it into TapeOut gates, trims every gate it doesn&apos;t need and proves it matches your rule on every possible input. Tape it out from your own wallet: it lists in the market and earns you its fee on every check, the no&apos;s included.</p>, <p>无需代码即可构建任意付款规则。用“全部满足”“任一满足”“至少”或“都不满足”组合条件；Fusebox 把它变成 TapeOut 门电路，删掉所有用不到的门，并证明它在每一种可能的输入上都与你的规则一致。用你自己的钱包流片：它会在市场上架，每次检查都为你赚取费用，拒绝的也算。</p>)} />
       <section className="try-head m-hide">
-        <h1 className="disp" data-a>Fuse <span className="lime">[studio]</span>.</h1>
-        <p data-a>{tr(<><b>Build any payment rule. No code.</b> Start from a ready-made rule or your own, and combine conditions with all, any, at least or none. Fusebox turns it into TapeOut gates, trims every gate it doesn&apos;t need and proves it matches your rule on every possible input. Tape it out from your own wallet: it guards real payments in Fusebox wallets, lists in the market, and earns you its fee on every check.</>, <><b>构建任意付款规则，无需代码。</b>从现成规则或你自己的规则开始，用“全部满足”“任一满足”“至少”或“都不满足”组合条件。Fusebox 把它变成 TapeOut 门电路，删掉所有用不到的门，并证明它在每一种可能的输入上都与你的规则一致。用你自己的钱包流片：它守护 Fusebox 钱包里的真实付款，在市场上架，每次检查都为你赚取费用。</>)}</p>
+        <h1 className="disp" data-a>Fuse <span className="hl">studio</span>.</h1>
+        <div className="bd-side" data-a><p>{tr(<><b>Build any payment rule. No code.</b> Start from a ready-made rule or your own, and combine conditions with all, any, at least or none. Fusebox turns it into TapeOut gates, trims every gate it doesn&apos;t need and proves it matches your rule on every possible input. Tape it out from your own wallet: it guards real payments in Fusebox wallets, lists in the market, and earns you its fee on every check.</>, <><b>构建任意付款规则，无需代码。</b>从现成规则或你自己的规则开始，用“全部满足”“任一满足”“至少”或“都不满足”组合条件。Fusebox 把它变成 TapeOut 门电路，删掉所有用不到的门，并证明它在每一种可能的输入上都与你的规则一致。用你自己的钱包流片：它守护 Fusebox 钱包里的真实付款，在市场上架，每次检查都为你赚取费用。</>)}</p></div>
       </section>
 
       <h2 className="sr">{tr("1. Pick a socket", "1. 选择插槽")}</h2>
       <div className="st-sockets" data-a role="tablist" aria-label={tr("Socket", "插槽")}>
         {SOCKET_ORDER.map((s) => (
           <button key={s} role="tab" aria-selected={socket === s} className={socket === s ? "on" : ""} onClick={() => pick(s)}>
-            <span className="m mute">{tr("Socket", "插槽")} {s}</span><b>{SOCKETS[s].name}</b><small>{SOCKETS[s].pins.map(([n, w]) => `${n}${w > 1 ? `[${w}]` : ""}`).join(" · ")}</small>
+            <span className="st-sk">{tr("Socket", "插槽")} {s}</span><b>{SOCKETS[s].name}</b><small>{SOCKETS[s].pins.map(([n, w]) => `${n}${w > 1 ? `[${w}]` : ""}`).join(", ")}</small>
           </button>
         ))}
       </div>
 
       <section className="st-lib" data-a aria-labelledby="st-lib-h">
-        <div className="st-lib-h m"><span id="st-lib-h">{tr("Ready-made", "现成规则")} · {SOCKETS[socket].name}</span><span className="mute">{tr(`${LIBRARY.length} rules in the library · tap one, then change anything`, `库中共 ${LIBRARY.length} 条规则 · 点选一条，再随意修改`)}</span></div>
+        <div className="st-lib-h"><span id="st-lib-h">{tr(`Ready-made ${SOCKETS[socket].name} rules`, `现成的 ${SOCKETS[socket].name} 规则`)}</span><span className="mute">{tr(`${LIBRARY.length} rules in the library. Tap one, then change anything.`, `库中共 ${LIBRARY.length} 条规则。点选一条，再随意修改。`)}</span></div>
         <div className="st-lib-row">
           {LIB.filter((x) => x.t.rule.socket === socket).map((x) => {
             const on = x.meaning === meaning, fid = live[x.hash];
@@ -290,7 +291,7 @@ export default function StudioView() {
               <button key={x.t.id} className={`st-lib-card${on ? " on" : ""}`} aria-pressed={on} onClick={() => loadTemplate(x.t)}>
                 <b>{zh ? x.t.nameZh ?? x.t.name : x.t.name}</b>
                 <span className="st-lib-when">{zh ? x.t.whenZh ?? x.t.when : x.t.when}</span>
-                <span className="st-lib-meta m"><span>{tr(`${x.gates} gates`, `${x.gates} 个门`)}</span>{fid ? <span className="lime">{tr("Live · fuse", "已上线 · 保险丝")} #{fid}</span> : <span>{tr("Yours to tape out", "待你流片")}</span>}</span>
+                <span className="st-lib-meta"><span>{tr(`${x.gates} gates`, `${x.gates} 个门`)}</span>{fid ? <span className="lime">{tr(`Live as fuse ${fid}`, `已上线为保险丝 ${fid}`)}</span> : <span>{tr("Yours to tape out", "待你流片")}</span>}</span>
               </button>
             );
           })}
@@ -299,30 +300,29 @@ export default function StudioView() {
 
       <section className="st-main" data-a>
         <div className="st-rule">
-          <div className="sim-h m"><span className="lime">01</span> {tr("The rule · allow a payment when…", "规则 · 满足以下条件时允许付款…")}</div>
+          <h3 className="st-h">{tr("The rule", "规则")}<small>{tr("Allow a payment when…", "满足以下条件时允许付款…")}</small></h3>
           {socket === 3 ? (
             <div className="st-strikes">
               <p className="oc-say">{tr("The Breaker socket is sequential: the circuit keeps latches on X Layer. A payment to a stranger is refused and counted; at the last strike it blows, and everything is refused until the owner resets it. A freeze blows it at once.", "Breaker 插槽是时序电路：电路在 X Layer 上保存锁存器。付给陌生地址的付款会被拒绝并计数；到最后一次时它熔断，此后所有付款都被拒绝，直到所有者重置。冻结会让它立即熔断。")}</p>
-              <div className="sim-presets">{[1, 2, 3].map((n) => <button key={n} className={`dt-btn${strikes === n ? " on" : ""}`} aria-pressed={strikes === n} onClick={() => { setStrikes(n); setProof(null); }}>{tr(`${n} strike${n > 1 ? "s" : ""}`, `第 ${n} 次熔断`)}</button>)}</div>
+              <Stepper value={strikes} min={1} max={3} label={tr("Strikes before it blows", "熔断前的次数")} unit={(n) => tr(n > 1 ? " strikes" : " strike", " 次")} onChange={(n) => { setStrikes(n); setProof(null); }} />
             </div>
           ) : (
             <>
               <p className="m mute st-hint">{tr("No code: pick conditions, then choose how each group combines them. Before anything is taped out, the circuit is proved against your rule on every possible input: all 16.7 million for a daily-cap rule, all 8.6 billion for a payee rule.", "无需代码：选好条件，再为每组选择组合方式。流片之前，电路会在每一种可能的输入上对照你的规则完成证明：每日限额规则共 1670 万个输入，收款方规则共 86 亿个，全部覆盖。")}</p>
               {lines.length > 1 && (
-                <div className="st-join m" role="radiogroup" aria-label={tr("How the groups combine", "各组如何组合")}>
+                <div className="st-join">
                   <span>{tr("Let a payment through when", "放行付款的条件：")}</span>
-                  {(["any", "all"] as Join[]).map((j) => <button key={j} role="radio" aria-checked={join === j} className={`dt-btn${join === j ? " on" : ""}`} onClick={() => { setJoin(j); setProof(null); }}>{j === "any" ? tr("any group holds", "任一组成立") : tr("every group holds", "每组都成立")}</button>)}
+                  <Segmented<Join> value={join} label={tr("How the groups combine", "各组如何组合")} onChange={(j) => { setJoin(j); setProof(null); }} options={[{ value: "any", label: tr("any group holds", "任一组成立") }, { value: "all", label: tr("every group holds", "每组都成立") }]} />
                 </div>
               )}
               {lines.map((l, gi) => (
                 <div key={gi}>
                   {gi > 0 && <div className="st-or m">{join === "all" ? tr("and", "且") : tr("or", "或")}</div>}
                   <div className="st-group">
-                    <div className="st-mode m" role="radiogroup" aria-label={tr(`Group ${gi + 1}: how its conditions combine`, `第 ${gi + 1} 组：条件如何组合`)}>
-                      {(["all", "any", "atleast", "none"] as GroupMode[]).map((m) => (
-                        <button key={m} role="radio" aria-checked={l.op.m === m} className={`dt-btn${l.op.m === m ? " on" : ""}`} disabled={m === "atleast" && l.conds.length < 2}
-                          onClick={() => setOp(gi, { m, k: m === "atleast" ? Math.min(2, l.conds.length) : 0 })}>{zh ? MODE_LABEL_ZH[m] : MODE_LABEL[m]}</button>
-                      ))}
+                    <div className="st-mode">
+                      <Segmented<GroupMode> value={l.op.m} label={tr(`Group ${gi + 1}: how its conditions combine`, `第 ${gi + 1} 组：条件如何组合`)}
+                        onChange={(m) => setOp(gi, { m, k: m === "atleast" ? Math.min(2, l.conds.length) : 0 })}
+                        options={(["all", "any", "atleast", "none"] as GroupMode[]).map((m) => ({ value: m, label: zh ? MODE_LABEL_ZH[m] : MODE_LABEL[m], disabled: m === "atleast" && l.conds.length < 2 }))} />
                       {l.op.m === "atleast" && <label className="st-k m"><span className="sr">{tr("How many", "几项")}</span><input aria-label={tr(`Group ${gi + 1}: at least how many`, `第 ${gi + 1} 组：至少几项`)} value={l.op.k} onChange={(e) => setOp(gi, { m: "atleast", k: Number(e.target.value.replace(/\D/g, "")) || 1 })} inputMode="numeric" /><span className="mute">{tr(`of ${l.conds.length}`, `/ ${l.conds.length} 项`)}</span></label>}
                     </div>
                     {l.conds.map((c, ci) => {
@@ -337,24 +337,21 @@ export default function StudioView() {
                         </div>
                       );
                     })}
-                    <select className="st-add m" aria-label={tr(`Add a condition to group ${gi + 1}`, `向第 ${gi + 1} 组添加条件`)} value="" onChange={(e) => { if (e.target.value) addCond(gi, e.target.value); }}>
-                      <option value="">{tr("+ add a condition…", "+ 添加条件…")}</option>
-                      {CONDS[socket].map((d) => <option key={d.kind} value={d.kind}>{condLabel({ kind: d.kind, k: d.param?.def ?? 0 })}</option>)}
-                    </select>
+                    <WheelSelect lead={zh ? MODE_WORD_ZH[l.op.m] === "·" ? "+" : MODE_WORD_ZH[l.op.m] : MODE_WORD[l.op.m] === "·" ? "+" : MODE_WORD[l.op.m]} placeholder={tr("add a condition", "添加条件")} label={tr(`Add a condition to group ${gi + 1}`, `向第 ${gi + 1} 组添加条件`)}
+                      options={CONDS[socket].map((d) => ({ value: d.kind, label: condLabel({ kind: d.kind, k: d.param?.def ?? 0 }) }))} onPick={(v) => addCond(gi, v)} />
                   </div>
                 </div>
               ))}
-              <select className="st-add m st-or-add" aria-label={tr("Add another group", "再加一组")} value="" onChange={(e) => { if (e.target.value) { const d = condOf(socket, e.target.value)!; editLines((ls) => [...ls, { conds: [{ kind: e.target.value, k: d.param?.def ?? 0 }], op: { m: "all", k: 0 } }]); } }}>
-                <option value="">{tr("+ add another group…", "+ 再加一组…")}</option>
-                {CONDS[socket].map((d) => <option key={d.kind} value={d.kind}>{condLabel({ kind: d.kind, k: d.param?.def ?? 0 })}</option>)}
-              </select>
+              <div className="st-or-add"><WheelSelect lead={lines.length ? (join === "all" ? tr("and", "且") : tr("or", "或")) : "+"} placeholder={tr("start another group with", "以此开始新的一组")} label={tr("Add another group", "再加一组")}
+                options={CONDS[socket].map((d) => ({ value: d.kind, label: condLabel({ kind: d.kind, k: d.param?.def ?? 0 }) }))}
+                onPick={(kind) => { const d = condOf(socket, kind)!; editLines((ls) => [...ls, { conds: [{ kind, k: d.param?.def ?? 0 }], op: { m: "all", k: 0 } }]); }} /></div>
             </>
           )}
           <p className="st-sentence">{problem ? <span className="red">{problemShown}</span> : tr(<>Allows a payment when <b>{text}</b>.</>, <>满足以下条件时允许付款：<b>{shown}</b>。</>)}</p>
         </div>
 
         <div className="st-chip">
-          <div className="sim-h m"><span className="lime">02</span> {tr("The circuit · compiled as you edit", "电路 · 边改边编译")}</div>
+          <h3 className="st-h">{tr("The circuit", "电路")}<small>{tr("Compiled as you edit", "边改边编译")}</small></h3>
           {compiled ? (
             <>
               <canvas ref={cv} className="st-canvas" aria-label={tr(`Netlist: ${compiled.net.nand} NAND gates${compiled.net.latch ? ` and ${compiled.net.latch} LATCH` : ""}`, `网表：${compiled.net.nand} 个 NAND 门${compiled.net.latch ? `和 ${compiled.net.latch} 个 LATCH` : ""}`)} />
@@ -372,7 +369,7 @@ export default function StudioView() {
       </section>
 
       <section className={ui.opt} data-a aria-label={tr("Optimize", "优化")}>
-        <div className="sim-h m"><span className="lime">03</span> {tr("Optimize · gate golf", "优化 · 门数高尔夫")}</div>
+        <h3 className="st-h">{tr("Gate golf", "门数高尔夫")}<small>{tr("The smallest circuit that answers exactly the same", "答案完全相同的最小电路")}</small></h3>
         {!compiled ? <p className="m mute">{problemShown ?? tr("Couldn't compile this rule.", "无法编译这条规则。")}</p>
           : optProgress !== null || !optFor ? (
             <div className={ui.working}>
@@ -410,14 +407,14 @@ export default function StudioView() {
                   {tr("Tape out the optimized circuit", "流片优化后的电路")} {useOpt ? "" : tr("(using the circuit as built)", "（当前使用原始电路）")}
                 </label>
               )}
-              {optFor.passes.length > 0 && <p className={`m mute ${ui.passes}`}>{(zh ? optFor.passes.map((p) => mapZh(PASS_ZH, p)) : optFor.passes).join(" · ")}</p>}
+              {optFor.passes.length > 0 && <p className={`m mute ${ui.passes}`}>{(zh ? optFor.passes.map((p) => mapZh(PASS_ZH, p)) : optFor.passes).join(zh ? "，" : ", ")}</p>}
             </>
           )}
         <p className="oc-say">{tr("Merges gates that compute the same function, drops conditions another condition already implies, and removes gates that can be tied to a constant without changing any answer. The interface, the latches and the state bits stay exactly as they were.", "合并计算相同函数的门，去掉已被其他条件蕴含的条件，并移除那些接成常量也不改变任何结果的门。接口、锁存器和状态位保持原样。")}</p>
       </section>
 
       <section className="st-prove" data-a>
-        <div className="sim-h m"><span className="lime">04</span> {tr(<>Prove it · {active && active !== compiled ? "the optimized bytes" : "the bytes"} against the rule</>, <>证明 · 对照规则检验{active && active !== compiled ? "优化后的" : ""}字节</>)}</div>
+        <h3 className="st-h">{tr("Prove it", "证明")}<small>{tr(<>{active && active !== compiled ? "The optimized bytes" : "The bytes"} against the rule, on every input</>, <>对照规则在每一个输入上检验{active && active !== compiled ? "优化后的" : ""}字节</>)}</small></h3>
         <div className="st-prove-row">
           <button className="btn lime" disabled={!active || progress !== null || !settled} onClick={runProof}><span>{!settled && active ? tr("Optimizing first…", "先完成优化…") : progress !== null ? `${tr("Checking…", "检查中…")} ${Math.round(progress * 100)}%` : proven ? tr("Proven · run again", "已证明 · 再跑一次") : tr("Prove it against the rule", "对照规则证明")}</span> <span className="k">→</span></button>
           {progress !== null && <div className="st-bar" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${progress})` }} /></div>}
@@ -438,7 +435,7 @@ export default function StudioView() {
       </section>
 
       <section className="st-ship" data-a>
-        <div className="sim-h m"><span className="lime">05</span> {tr("Tape it out and list it", "流片并上架")}</div>
+        <h3 className="st-h">{tr("Tape it out and list it", "流片并上架")}<small>{tr("From your own wallet, on X Layer mainnet", "用你自己的钱包，在 X Layer 主网上")}</small></h3>
         <div className="st-ship-grid">
           <div className="st-fields">
             <label className="oc-f m"><span>{tr("Name", "名称")}</span><input aria-label={tr("Fuse name", "保险丝名称")} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={tr("e.g. Careful Cap", "例如 Careful Cap")} /></label>

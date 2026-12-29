@@ -34,6 +34,7 @@ const TEXT_ZH: Record<string, string> = {
   "No more than the owner's cap in a UTC day, however the agent is asked.": "无论智能体被怎么要求，一个 UTC 日内的付款都不会超过所有者设定的上限。",
   "Saved payees only, with a trial amount for new ones until their cooling-off ends.": "只付给已保存的收款方；新收款方在冷静期结束前只能收到试付额度。",
   "Trips on a payment to a stranger and stays blown until the owner resets it.": "一遇到付给陌生地址的付款就触发，并保持熔断，直到所有者重置。",
+  "Refuses the same payment twice inside the window unless the owner clears the repeat.": "窗口期内拒绝同一笔付款的第二次，除非所有者放行这次重复。",
   "Above a threshold, two of three approvers must sign that exact payment.": "超过阈值时，三位审批人中必须有两位为这笔付款本身签名。",
   "The same invoice sent twice gets paid once.": "同一张发票发两次，只付一次。",
   "However many invoices arrive, no single payment can be bigger than the cap.": "无论来多少张发票，单笔付款都不能超过上限。",
@@ -96,7 +97,7 @@ export function MarketMobile({ data }: { data: Market }) {
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>("all");
   const list = data.fuses.filter((f) => kind === "all" || String(f.socket) === kind);
   return (
-    <div className="mpage">
+    <div className="mpage bd-m">
       <PageChrome title={t("Fuse market", "保险丝市场")} sub={t("TapeOut circuits you can install", "可安装的 TapeOut 电路")}
         info={t(<>
           <p>Every fuse here is a NAND circuit taped out on TapeOut and listed in Fusebox&apos;s registry on X Layer.</p>
@@ -112,7 +113,7 @@ export function MarketMobile({ data }: { data: Market }) {
       <div className="mrows">
         {list.map((f) => (
           <MRow key={f.fuseId} href={`/app/fuse/${f.fuseId}`} icon={<Thumb f={f} />} className="has-thumb"
-            title={f.meta?.name ?? f.name} sub={`${(f.meta?.name ?? f.name) !== SOCKETS[f.socket]?.name ? `${SOCKETS[f.socket]?.name ?? t("Fuse", "保险丝")} · ` : ""}TapeOut #${f.circuitId}${f.onAtlas ? t(" · on Atlas", " · 在 Atlas 上") : ""}${f.listed ? "" : t(" · delisted", " · 已下架")}`}
+            title={f.meta?.name ?? f.name} sub={`${(f.meta?.name ?? f.name) !== SOCKETS[f.socket]?.name ? `${SOCKETS[f.socket]?.name ?? t("Fuse", "保险丝")}${t(", ", "，")}` : ""}TapeOut #${f.circuitId}${f.onAtlas ? t(", on Atlas", "，在 Atlas 上") : ""}${f.listed ? "" : t(", delisted", "，已下架")}`}
             value={fmt(f.fee, 4)} valueSub={t("per check", "每次检查")} />
         ))}
         {!list.length && <p className="mnote" style={{ padding: "14px 0" }}>{t("No fuse of this kind is listed yet.", "这一类还没有上架的保险丝。")}</p>}
@@ -133,14 +134,14 @@ export function FuseMobile({ data, f }: { data: Market; f: Fuse }) {
   const src = metaSource(f.metadataURI);
   const say = textZh(meta?.summary ?? spec?.say ?? "", zh);
   return (
-    <div className="mpage">
-      <PageChrome title={name} sub={`${spec?.name ?? `${t("Socket", "插槽")} ${f.socket}`} · ${t("circuit", "电路")} #${f.circuitId}`} back="/app/market"
+    <div className="mpage bd-m">
+      <PageChrome title={name} sub={`${spec?.name ?? `${t("Socket", "插槽")} ${f.socket}`}${t(", circuit", "，电路")} #${f.circuitId}`} back="/app/market"
         info={<><p>{say}</p>{meta?.description && <p>{textZh(meta.description, zh)}</p>}<p>{t("The wallet derives every input from its own state. The agent's memo never reaches the circuit; one output bit decides.", "每个输入都由钱包根据自身状态得出。智能体的备注永远到不了电路；由一个输出位决定。")}</p></>} />
       <MHero label={t("Fee per check", "每次检查费用")} right={f.listed ? t("Listed", "已上架") : t("Delisted", "已下架")} value={fmt(f.fee, 4)} unit="USD₮0"
         foot={<><span>{t(`${f.decisions} decisions`, `${f.decisions} 次决策`)}</span><span>{t("Earned", "收益")} {Number(f.lifetimeEarned).toFixed(4)}</span></>} />
       <p className="mcap">{say}</p>
       <div className="mcard m-net">
-        <div className="m mute" style={{ marginBottom: 8 }}>{t("Netlist · read from TapeOut", "网表 · 读取自 TapeOut")}</div>
+        <div className="m mute" style={{ marginBottom: 8 }}>{t("Netlist, read from TapeOut", "网表，读取自 TapeOut")}</div>
         <div className="sch">{layout && <Netlist f={layout} />}<ChainNetlist processor={f.processor} circuitId={f.circuitId} nIn={f.nIn} pinned={f.netlistHash} draw={!layout} /></div>
       </div>
       <MStats items={[[t("Gates", "门"), f.gates, f.nState ? t(`+${f.nState} latch`, `+${f.nState} 锁存器`) : undefined], [t("Inputs", "输入"), f.nIn], [t("Listed", "上架"), f.listedAt ? new Date(f.listedAt * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "—"]]} />
@@ -167,7 +168,7 @@ export function FuseMobile({ data, f }: { data: Market; f: Fuse }) {
           <span>{t("Netlist hash", "网表哈希")}</span><span>{f.netlistHash.slice(0, 10)}…{f.netlistHash.slice(-6)}</span>
           <span>{t("Description", "描述")}</span><span>{src === "on-chain" ? t("stored on-chain", "存储在链上") : src === "link" ? t("linked", "外部链接") : t("none", "无")}</span>
           {meta?.source && <><span>{t("Source", "源码")}</span><span><a href={meta.source} target="_blank" rel="noreferrer">{t("code ↗", "代码 ↗")}</a></span></>}
-          <span>{t("Split", "分成")}</span><span>{t(`${100 - data.protocolBps / 100}% designer · ${data.protocolBps / 100}% Fusebox`, `设计者 ${100 - data.protocolBps / 100}% · Fusebox ${data.protocolBps / 100}%`)}</span>
+          <span>{t("Split", "分成")}</span><span>{t(`${100 - data.protocolBps / 100}% designer, ${data.protocolBps / 100}% Fusebox`, `设计者 ${100 - data.protocolBps / 100}%，Fusebox ${data.protocolBps / 100}%`)}</span>
         </div>
         <ProofCert fuseId={f.fuseId} pinned={f.netlistHash} />
         <VerifyLinks processor={f.processor} circuitId={f.circuitId} fuseId={f.fuseId} />

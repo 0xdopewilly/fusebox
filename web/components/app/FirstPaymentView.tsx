@@ -1,4 +1,6 @@
 "use client";
+import PushToPay from "@/components/kit/PushToPay";
+import "@/app/app/v2-own.css";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { getAddress, isAddress, parseEther, parseUnits, type Address } from "viem";
@@ -88,18 +90,18 @@ export default function FirstPaymentView() {
       <Link className="btn" style={{ justifyContent: "center", height: 48 }} href="/app/try">{tr("Try the demo first", "先试试演示")}</Link>
     </div>
   } desktop={
-    <div className="page st-page">
+    <div className="page st-page ow-first">
       <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
       <section className="try-head">
-        <h1 className="disp" data-a>{tr(<>Your first <span className="lime">[payment]</span>.</>, <>你的第一笔<span className="lime">[付款]</span>。</>)}</h1>
+        <h1 className="disp" data-a>{tr(<>Your first <span className="hl">payment</span>.</>, <>你的第一笔<span className="hl">付款</span>。</>)}</h1>
         <p data-a>{tr("With a Fusebox wallet, this page walks your agent through its first real payment on X Layer mainnet, then shows the same payment to a stranger being stopped. You need a wallet first.", "有了 Fusebox 钱包，这个页面会带你的智能体在 X Layer 主网上完成第一笔真实付款，再演示同样的付款发给陌生地址时如何被拦截。你需要先有一个钱包。")}</p>
       </section>
       <section className="st-split"><StMotion />
         <div className="st-lead" data-a>
           <ol className="st-steps">
-            <li><span className="ix m">01</span><div><b>{tr("Get ready", "准备")}</b><p>{tr("Some USD₮0 in the wallet, a little OKB for your agent's gas (or tick gasless when you wire it up), and one saved payee. Anything missing, you fix right here.", "钱包里有一些 USD₮0、智能体有一点 OKB 作为 gas（或者搭建时勾选免 gas），再保存一个收款方。缺什么，就在这里补上。")}</p></div></li>
-            <li><span className="ix m">02</span><div><b>{tr("Pay as your agent", "以智能体身份付款")}</b><p>{tr("Your agent pays someone you saved, for real. Every fuse decides in the same transaction, and you see each one's answer.", "你的智能体向你保存的收款方真实付款。每个保险丝都在同一笔交易里做出决定，你能看到每一个的回答。")}</p></div></li>
-            <li><span className="ix m">03</span><div><b>{tr("Now a stranger", "再试陌生地址")}</b><p>{tr("The same payment to an address you never saved, as a read-only check: watch your fuses stop it, with nothing tripped.", "同样的付款发给一个你从未保存过的地址，作为只读检查：看你的保险丝拦下它，且不会触发任何东西。")}</p></div></li>
+            <li><span className="ix" aria-hidden="true" /><div><b>{tr("Get ready", "准备")}</b><p>{tr("Some USD₮0 in the wallet, a little OKB for your agent's gas (or tick gasless when you wire it up), and one saved payee. Anything missing, you fix right here.", "钱包里有一些 USD₮0、智能体有一点 OKB 作为 gas（或者搭建时勾选免 gas），再保存一个收款方。缺什么，就在这里补上。")}</p></div></li>
+            <li><span className="ix" aria-hidden="true" /><div><b>{tr("Pay as your agent", "以智能体身份付款")}</b><p>{tr("Your agent pays someone you saved, for real. Every fuse decides in the same transaction, and you see each one's answer.", "你的智能体向你保存的收款方真实付款。每个保险丝都在同一笔交易里做出决定，你能看到每一个的回答。")}</p></div></li>
+            <li><span className="ix" aria-hidden="true" /><div><b>{tr("Now a stranger", "再试陌生地址")}</b><p>{tr("The same payment to an address you never saved, as a read-only check: watch your fuses stop it, with nothing tripped.", "同样的付款发给一个你从未保存过的地址，作为只读检查：看你的保险丝拦下它，且不会触发任何东西。")}</p></div></li>
           </ol>
           <div className="st-start one">
             <div className="st-opt">
@@ -140,7 +142,7 @@ export default function FirstPaymentView() {
   const tryStranger = async () => { const to = rand(); setStranger({ to, check: await checkFor(wallet, to, "1") }); };
 
   return (
-    <div className="mpage first">
+    <div className="mpage first ow-first">
       <PageChrome title={tr("First payment", "第一笔付款")} sub={tr(`Wallet ${short(wallet)}`, `钱包 ${short(wallet)}`)}
         info={tr(<><p>This is your own wallet on X Layer mainnet. The agent pays for real here, signed in this browser with its key; every fuse decides in the same transaction.</p><p>The stranger test is a read-only check, so your Breaker doesn&apos;t trip. On a real payment to a stranger it would trip and stay tripped until you reset it.</p></>,
           <><p>这是你自己在 X Layer 主网上的钱包。智能体在这里真实付款，用它的密钥在本浏览器中签名；每个保险丝都在同一笔交易中做出决策。</p><p>陌生地址测试是只读检查，所以你的 Breaker 不会触发。如果真的向陌生地址付款，它会触发并保持触发，直到你重置。</p></>)} />
@@ -176,7 +178,9 @@ export default function FirstPaymentView() {
           <label className="mfield"><span className="m">{tr("Pay", "付给")}</span>
             <select aria-label={tr("Saved payee", "已保存的收款方")} value={payee} onChange={(e) => setPayee(e.target.value)}>{a.payees.map((p) => <option key={p.address} value={p.address}>{short(p.address)}</option>)}</select></label>
           <label className="mfield"><span className="m">{tr("Amount · USD₮0", "金额 · USD₮0")}</span><input aria-label={tr("Amount, USD₮0", "金额，USD₮0")} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" /></label>
-          <button className="btn lime" style={{ justifyContent: "center", height: 52 }} disabled={!ready || paying || !payee} onClick={pay}>{paying ? tr("Your fuses are deciding…", "你的保险丝正在决策…") : tr(`Pay ${amount} USD₮0 as the agent`, `以智能体身份支付 ${amount} USD₮0`)} <span className="k">→</span></button>
+          <PushToPay disabled={!ready || paying || !payee} state={paying ? "sending" : paid ? (paid.allowed ? "paid" : "stopped") : "idle"} onSend={pay}
+            label={tr(`Push up to pay ${amount} USD₮0`, `向上推，支付 ${amount} USD₮0`)} armedLabel={tr("Release to pay", "松开即付款")} paidLabel={tr(`Paid ${amount} USD₮0. Every fuse said yes.`, `已支付 ${amount} USD₮0。每个保险丝都说了“是”。`)} stoppedLabel={tr("Stopped by your fuses. Nothing moved.", "被你的保险丝拦截，资金没有移动。")} sending={tr(`Asking your fuses, then paying ${short(payee || "")}`, `正在询问保险丝，然后付给 ${short(payee || "")}`)} />
+          {paid && <button className="linkbtn m" onClick={() => setPaid(null)}>{tr("Pay again", "再付一次")}</button>}
           {!ready && <p className="mnote">{tr("Finish getting ready first.", "请先完成准备。")}</p>}
           {payErr && <p className="mnote" style={{ color: "var(--red)" }} role="alert">{zh ? payErrZh(payErr) : payErr}</p>}
         </div>

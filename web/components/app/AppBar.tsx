@@ -59,10 +59,12 @@ export default function AppBar() {
   const crumb = navCrumb(path || "/app");
   return (
     <header className={`appbar${chrome?.back ? " has-back" : ""}`}>
+      {/* the progressive blur under the bar (after @dominikmartn on Kites Motion): strongest at the top edge */}
+      <div className="pblur" aria-hidden="true"><i /><i /><i /><i /><i /></div>
       <Link className="logo" href="/" data-cursor="Home"><Logo />FUSEBOX</Link>
       <span className="m slash">/ app</span>
       {/* desktop: the sidebar holds the pages, so the bar says where you are */}
-      <span className="crumb m">{crumb ? <><span className="lime">[{crumb.group.n}]</span><span className="mute">{zh ? crumb.group.zh : crumb.group.en}</span><span className="sep" aria-hidden="true">/</span></> : <><span className="lime">[00]</span><span className="sep" aria-hidden="true">/</span></>}<b key={pageTitle} className="crumb-t">{path?.startsWith("/app/w/") ? `${pageTitle} · ${short(path.slice(7, 49))}` : pageTitle}</b></span>
+      <span className="crumb">{crumb && <><span className="crumb-g">{zh ? crumb.group.zh : crumb.group.en}</span><span className="sep" aria-hidden="true">/</span></>}<b key={pageTitle} className="crumb-t">{path?.startsWith("/app/w/") ? <>{pageTitle} <span className="crumb-a">{short(path.slice(7, 49))}</span></> : pageTitle}</b></span>
       <nav className="tabs-nav m" ref={nav} aria-label={tr("App sections", "应用分区")}>
         {TABS.map(([h, l, sh]) => <Link key={h} href={h} className={active(h) ? "on" : ""}><span className="lg">{zh ? TABS_ZH[h][0] : l}</span><span className="sh">{zh ? TABS_ZH[h][1] : sh}</span></Link>)}
         <span className="ink" style={{ left: 0, width: 0 }} />

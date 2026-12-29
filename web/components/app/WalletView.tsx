@@ -27,6 +27,9 @@ import { useMoney } from "./WalletMoney";
 import { Glyph } from "./Pixel";
 import { useLang } from "@/lib/i18n";
 import { settingsZh } from "./m/WalletMobile";
+import WalletCard from "@/components/kit/WalletCard";
+import CapMeter from "@/components/kit/CapMeter";
+import "@/app/app/v2-own.css";
 
 const STATUS_ZH: Record<string, string> = { pass: "通过", blew: "熔断", failed: "失败", untrusted: "未受信" };
 
@@ -96,22 +99,23 @@ export default function WalletView({ address, from }: { address?: string; from?:
   if (!data && address && error === "This address isn't a Fusebox wallet.") return <div className="page"><div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><NotFusebox address={address} /></div>;
   // the page's shape is there at once (who, the balance, the stats strip); the values fill in when X Layer answers
   if (!data) return (
-    <div className="page"><div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
-      <section className="w-hero" aria-busy="true">
-        <div className="who">
-          <div className="m">{address ? <span className="lime">{t("[Fusebox wallet]", "[Fusebox 钱包]")}</span> : <><span className="lime">[Atlas]</span> <span className="mute">{t("a live AI agent's wallet on X Layer", "X Layer 上一个真实 AI 智能体的钱包")}</span></>}</div>
-          {address && <div className="m addr">{address}</div>}
-          <div className="bal"><b className="sk-num">0.0000</b><span className="m">{t("USD₮0 in the wallet", "USD₮0 钱包余额")}</span></div>
+    <div className="page ow-wallet"><div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+      <section className="ow-hero" aria-busy="true">
+        <div className="ow-who">
+          <p className="ow-kick">{address ? t("A Fusebox wallet on X Layer", "X Layer 上的一个 Fusebox 钱包") : t("Atlas, a live AI agent's wallet on X Layer", "Atlas，X Layer 上一个真实 AI 智能体的钱包")}</p>
+          <div className="ow-bal"><b className="sk-num">0.0000</b><span>{t("USD₮0 in the wallet", "USD₮0 钱包余额")}</span></div>
           <Loading inline label={address ? t("Reading this wallet from X Layer", "正在从 X Layer 读取这个钱包") : t("Reading Atlas from X Layer", "正在从 X Layer 读取 Atlas")} error={error} />
         </div>
+        <div className="ow-cardcol"><div className="wc wc-sk" aria-hidden="true" /></div>
       </section>
-      <section className="stats m mute">{[t("Spent today", "今日已花费"), t("Decisions", "决策"), t("Paid", "已付款"), t("Stopped", "已拦截"), t("Fee balance", "费用余额"), t("Paid to circuit designers", "已付给电路设计者")].map((l) => <div key={l}>{l}<b className="sk-num">—</b></div>)}</section>
+      <section className="stats ow-stats">{[t("Decisions", "决策"), t("Paid", "已付款"), t("Stopped", "已拦截"), t("Fee balance", "费用余额"), t("Paid to circuit designers", "已付给电路设计者")].map((l) => <div key={l}><span>{l}</span><b className="sk-num">—</b></div>)}</section>
     </div>
   );
 
   const a: Atlas = data;
   const cap = a.fuses.find((f) => f.key === "daily-cap" && f.original !== false) ?? a.fuses.find((f) => f.key === "daily-cap");
   const blown = a.fuses.find((f) => f.latched);
+  const two = a.fuses.find((f) => f.key === "approval-2of3");
   const isPayee = (addr: string) => a.payees.some((p) => p.address.toLowerCase() === addr.toLowerCase());
   const f = sel !== null ? a.fuses[sel] : null;
   const layout = f?.original ? LAYERS.find((l) => l.key === f.key) : null;
@@ -125,40 +129,60 @@ export default function WalletView({ address, from }: { address?: string; from?:
       : null;
 
   return <Responsive mobile={<WalletMobile a={a} fresh={fresh} />} desktop={
-    <div className="page" ref={root}>
+    <div className="page ow-wallet" ref={root}>
       <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
       <h1 className="sr">{a.isAtlas ? t("Atlas, the public Fusebox demo wallet", "Atlas，Fusebox 的公开演示钱包") : t(`Fusebox wallet ${short(a.wallet)}`, `Fusebox 钱包 ${short(a.wallet)}`)}</h1>
       {!a.isAtlas && <AcceptOwnership wallet={a.wallet} style={{ marginTop: 32, marginBottom: -16 }} />}
-      <section className="w-hero">
-        <div className="who" data-b>
-          <div className="m">{a.isAtlas ? <><span className="lime">[<Term k="atlas">Atlas</Term>]</span> <span className="mute">{t("a live AI agent's wallet on X Layer · try to trick it into paying a scammer", "X Layer 上一个真实 AI 智能体的钱包 · 试着骗它付钱给骗子")}</span></> : <><span className="lime">{t("[Fusebox wallet]", "[Fusebox 钱包]")}</span> <span className="mute">{t("owner", "所有者")} {short(a.owner)} · {t("agent", "智能体")} {short(a.agent)}</span></>}</div>
-          <div className="m addr">{a.wallet}<button onClick={copy} data-cursor={t("Copy", "复制")}>{copied ? t("Copied", "已复制") : t("Copy", "复制")}</button><a href={`${OKLINK}/address/${a.wallet}`} target="_blank" rel="noreferrer" data-cursor="OKLink">↗</a>{a.isAtlas ? <a href={`https://repo.sourcify.dev/196/${a.wallet}`} target="_blank" rel="noreferrer" data-cursor={t("Source", "源码")} style={{ color: "var(--dim)" }}>{t("Verified source ↗", "已验证源码 ↗")}</a> : null}</div>
-          <OfficialBadge version={a.version} registry={a.registry} />
-          <div className="bal"><b><Count value={Number(a.balance)} /></b><span className="m">{t("USD₮0 in the wallet", "USD₮0 钱包余额")}{money.okb ? <span className="mute"> · {Number(formatUnits(money.okb, 18)).toFixed(6)} OKB</span> : null}</span></div>
+      <section className="ow-hero">
+        <div className="ow-who" data-b>
+          <p className="ow-kick">{a.isAtlas ? t(<><Term k="atlas">Atlas</Term> is a live AI agent&apos;s wallet on X Layer. Try to trick it into paying a scammer.</>, <><Term k="atlas">Atlas</Term> 是 X Layer 上一个真实 AI 智能体的钱包。试着骗它付钱给骗子。</>) : t("A Fusebox wallet on X Layer", "X Layer 上的一个 Fusebox 钱包")}</p>
+          <div className="ow-bal"><b><Count value={Number(a.balance)} d={4} /></b><span>{t("USD₮0 in the wallet", "USD₮0 钱包余额")}{money.okb ? <> · {Number(formatUnits(money.okb, 18)).toFixed(6)} OKB</> : null}</span></div>
           <div className={`state-line${blown || a.paused ? " bad" : ""}`}>
             <i />{a.paused ? t(<span><b>Paused.</b> The owner froze the wallet; nothing pays until they unfreeze it.</span>, <span><b>已暂停。</b>所有者冻结了钱包；解冻之前不会付出任何款项。</span>)
               : blown ? t(<span><b>{blown.name} blown.</b> Nothing can be paid until the owner resets it.</span>, <span><b>{blown.name} 已熔断。</b>所有者重置之前，任何付款都无法执行。</span>)
               : t(<span><b>{a.fuses.length === 1 ? "Its fuse is holding." : `All ${a.fuses.length} fuses holding.`}</b> A payment reaches the payee only if every <Term k="fuse">fuse</Term> says yes; one no and nothing moves.</span>,
                 <span><b>{a.fuses.length === 1 ? "保险丝完好。" : `${a.fuses.length} 个保险丝全部完好。`}</b>只有每个<Term k="fuse">保险丝</Term>都说“是”，付款才会到达收款方；一个“否”，资金就不会移动。</span>)}
           </div>
-        </div>
-        <div className="acts" data-b>
+          <div className="acts ow-acts">
           {a.isAtlas ? <Link className="btn lime" href="/app/try" data-cursor={t("Try it", "试试")}><span className="roll"><span>{t("Try to scam Atlas", "试着骗 Atlas")}</span><span aria-hidden="true">{t("Try to scam Atlas", "试着骗 Atlas")}</span></span> <span className="k">→</span></Link>
             : money.owner ? <Link className="btn lime" href={`/app/assistant?wallet=${a.wallet}`} data-cursor={t("Chat", "聊天")}><span className="roll"><span>{t("Pay by chatting", "聊天付款")}</span><span aria-hidden="true">{t("Pay by chatting", "聊天付款")}</span></span> <span className="k">→</span></Link>
             : <Link className="btn lime" href={likeHref(a.wallet)} data-cursor={t("Make one", "搭建")} title={t("Start a wallet of your own with these fuses", "用同样的保险丝搭建你自己的钱包")}><span className="roll"><span>{t("Make one like it", "搭建一个同款")}</span><span aria-hidden="true">{t("Make one like it", "搭建一个同款")}</span></span> <span className="k">→</span></Link>}
           <button className={`btn${money.owner ? " half" : ""}`} onClick={() => money.open("receive")} data-cursor={t("Receive", "收款")}><Glyph name="receive" size={14} color="var(--lime)" /><span className="roll"><span>{t("Receive", "收款")}</span><span aria-hidden="true">{t("Receive", "收款")}</span></span></button>
           {money.owner && <button className="btn half" onClick={() => money.open("send")} data-cursor={t("Send", "发送")}><Glyph name="send" size={14} color="var(--lime)" /><span className="roll"><span>{t("Send", "发送")}</span><span aria-hidden="true">{t("Send", "发送")}</span></span></button>}
           <a className="btn" href={alertsLink(a.wallet)} target="_blank" rel="noreferrer" data-cursor="Telegram" title={t("A Telegram message for every payment this wallet's agent tries", "这个钱包的智能体每尝试一笔付款，就发一条 Telegram 消息")}><span className="roll"><span>{t("Alerts on Telegram", "Telegram 提醒")}</span><span aria-hidden="true">{t("Alerts on Telegram", "Telegram 提醒")}</span></span> <span className="k">↗</span></a>
+          </div>
+          <div className="ow-links">
+            <span className="m">{short(a.wallet)}</span>
+            <button onClick={copy} data-cursor={t("Copy", "复制")}>{copied ? t("Copied", "已复制") : t("Copy address", "复制地址")}</button>
+            <a href={`${OKLINK}/address/${a.wallet}`} target="_blank" rel="noreferrer" data-cursor="OKLink">OKLink ↗</a>
+            {a.isAtlas ? <a href={`https://repo.sourcify.dev/196/${a.wallet}`} target="_blank" rel="noreferrer" data-cursor={t("Source", "源码")}>{t("Verified source ↗", "已验证源码 ↗")}</a> : null}
+            <OfficialBadge version={a.version} registry={a.registry} />
+          </div>
+        </div>
+        <div className="ow-cardcol" data-b>
+          <WalletCard name={a.isAtlas ? "Atlas" : t("Fusebox wallet", "Fusebox 钱包")} sub={a.isAtlas ? t("Public demo wallet", "公开演示钱包") : t(`Owner ${short(a.owner)}`, `所有者 ${short(a.owner)}`)} wallet={a.wallet} fuses={a.fuses.length} blown={a.fuses.findIndex((x) => x.latched)}
+            rows={[{ label: t("Wallet", "钱包"), value: a.wallet }, { label: t("Agent key", "智能体密钥"), value: a.agent }, { label: t("Owner", "所有者"), value: a.owner }]}
+            copyLabel={t("Copy", "复制")} copiedLabel={t("Copied", "已复制")} showLabel={t("Show the full addresses", "显示完整地址")} hideLabel={t("Hide them", "隐藏")} />
+          <div className="ow-limits">
+            {cap ? <div className="ow-lim ow-cap">
+              <CapMeter value={Number(cap.spentToday) / cap.a} over={Number(cap.spentToday) >= cap.a} label={t("Daily cap used today", "今日每日限额用量")}>
+                <span className="ow-cap-l"><b>{t("Spent today", "今日已花费")}</b><small>{t("Daily Cap, resets at 00:00 UTC", "Daily Cap，UTC 00:00 重置")}</small></span>
+                <span className="ow-cap-n">{Number(cap.spentToday).toFixed(2)}<small>{t(`of ${cap.a}`, `/ ${cap.a}`)}</small></span>
+              </CapMeter>
+            </div> : <div className="ow-lim"><span>{t("Daily cap", "每日限额")}</span><b>{t("None on this wallet", "这个钱包没有")}</b></div>}
+            {two ? <div className="ow-lim"><span>{t("Two people sign", "两人签名")}</span><b>{t(`Over ${two.a} USD₮0`, `超过 ${two.a} USD₮0`)}</b></div> : null}
+            <div className="ow-lim"><span>{t("Saved payees", "已保存的收款方")}</span><b>{a.payees.length}</b></div>
+            <div className="ow-lim"><span>{t("Fuses on the line", "线路上的保险丝")}</span><b className={blown ? "red" : ""}>{blown ? t(`${blown.name} blown`, `${blown.name} 已熔断`) : t(`${a.fuses.length} holding`, `${a.fuses.length} 个完好`)}</b></div>
+          </div>
         </div>
       </section>
 
-      <section className="stats m mute" data-b>
-        <div>{t("Spent today", "今日已花费")}<b>{cap ? Number(cap.spentToday).toFixed(2) : "—"}<small>/ {cap?.a ?? "—"}</small></b><div className="meter"><i style={{ transform: `scaleX(${cap ? Math.min(1, Number(cap.spentToday) / cap.a) : 0})` }} /></div></div>
-        <div>{t("Decisions", "决策")}<b><Count value={a.counts.decisions} d={0} /></b></div>
-        <div>{t("Paid", "已付款")}<b className="lime"><Count value={a.counts.allowed} d={0} /></b></div>
-        <div>{t("Stopped", "已拦截")}<b style={{ color: "var(--red)" }}><Count value={a.counts.blocked} d={0} /></b></div>
-        <div>{t("Fee balance", "费用余额")}<b><Count value={Number(a.feeBalance)} d={4} /><small>USD₮0</small></b></div>
-        <div>{t("Paid to circuit designers", "已付给电路设计者")}<b><Count value={Number(a.paidToDesigners)} d={4} /><small>USD₮0</small></b></div>
+      <section className="stats ow-stats" data-b>
+        <div><span>{t("Decisions", "决策")}</span><b><Count value={a.counts.decisions} d={0} /></b></div>
+        <div><span>{t("Paid", "已付款")}</span><b className="lime"><Count value={a.counts.allowed} d={0} /></b></div>
+        <div><span>{t("Stopped", "已拦截")}</span><b className="red"><Count value={a.counts.blocked} d={0} /></b></div>
+        <div><span>{t("Fee balance", "费用余额")}</span><b><Count value={Number(a.feeBalance)} d={4} /><small>USD₮0</small></b></div>
+        <div><span>{t("Paid to circuit designers", "已付给电路设计者")}</span><b><Count value={Number(a.paidToDesigners)} d={4} /><small>USD₮0</small></b></div>
       </section>
 
       <TimelockCard data={a} />

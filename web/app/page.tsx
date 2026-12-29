@@ -1,45 +1,38 @@
-import Intro from "@/components/fx/Intro";
-import Magnetic from "@/components/fx/Magnetic";
-import Header from "@/components/landing/Header";
-import Hero from "@/components/landing/Hero";
-import Problem from "@/components/landing/Problem";
-import LiveProof from "@/components/landing/LiveProof";
-import How from "@/components/landing/How";
-import OnTapeOut from "@/components/landing/OnTapeOut";
-import OnRecord from "@/components/landing/OnRecord";
-import Fuses from "@/components/landing/Fuses";
-import Users from "@/components/landing/Users";
-import StudioPitch from "@/components/landing/StudioPitch";
-import Designers from "@/components/landing/Designers";
-import Builders from "@/components/landing/Builders";
-import Founders from "@/components/landing/Founders";
-import Closing from "@/components/landing/Closing";
+import "@/components/home/home.css";
+import Nav from "@/components/home/Nav";
+import Hero from "@/components/home/Hero";
+import Tricks from "@/components/home/Tricks";
+import How from "@/components/home/How";
+import Fuses from "@/components/home/Fuses";
+import Record from "@/components/home/Record";
+import Designers from "@/components/home/Designers";
+import Build from "@/components/home/Build";
+import Founders from "@/components/home/Founders";
+import Footer from "@/components/home/Footer";
 import { LangKeyed } from "@/lib/i18n";
 
+/**
+ * The landing page. One rule runs through all of it: current only flows where every fuse holds. Lime marks current
+ * going through (and the one action that matters on a screen), red marks a fuse that blew, and everything else is
+ * black, white and grey.
+ */
 export default function Home() {
   return (
-    <>
-      <Intro />
-      <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+    <div className="home">
       <LangKeyed>
-      <Header />
-      <main id="main">
-        <Hero />
-        <LiveProof />
-        <Problem />
-        <How />
-        <OnTapeOut />
-        <OnRecord />
-        <Fuses />
-        <Users />
-        <StudioPitch />
-        <Designers />
-        <Builders />
-        <Founders />
-        <Closing />
-      </main>
+        <Nav />
+        <main id="main">
+          <Hero />
+          <Tricks />
+          <How />
+          <Fuses />
+          <Record />
+          <Designers />
+          <Build />
+          <Founders />
+        </main>
+        <Footer />
       </LangKeyed>
-      <Magnetic />
-    </>
+    </div>
   );
 }

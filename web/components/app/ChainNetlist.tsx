@@ -28,10 +28,10 @@ export default function ChainNetlist({ processor, circuitId, nIn, pinned, draw }
   return (
     <>
       {draw && <canvas ref={cv} style={{ width: "100%", height: 118, display: "block" }} aria-label={t(`Netlist of circuit #${circuitId}, read from TapeOut`, `电路 #${circuitId} 的网表，读取自 TapeOut`)} />}
-      <div className="m" style={{ marginTop: 8, color: "var(--dim)" }} title={t("Read from the TapeOut processor and compared with the hash Fusebox's registry pinned when the fuse was listed", "从 TapeOut 处理器读取，并与保险丝上架时 Fusebox 注册表锁定的哈希比对")}>
-        {err ? t("Netlist: couldn't read TapeOut just now", "网表：暂时无法读取 TapeOut")
+      <div className="cn-st" style={{ marginTop: 8, color: "var(--dim)", fontSize: 12.5 }} title={t("Read from the TapeOut processor and compared with the hash Fusebox's registry pinned when the fuse was listed", "从 TapeOut 处理器读取，并与保险丝上架时 Fusebox 注册表锁定的哈希比对")}>
+        {err ? t("Couldn't read the netlist from TapeOut just now.", "暂时无法从 TapeOut 读取网表。")
           : !st ? t("Reading the netlist from TapeOut…", "正在从 TapeOut 读取网表…")
-          : <>{st.latch ? `${st.nand} NAND + ${st.latch} LATCH` : `${st.nand} NAND`} · {t(`${st.bytes} bytes read from TapeOut`, `从 TapeOut 读取 ${st.bytes} 字节`)} · <span style={{ color: st.ok ? "var(--lime)" : "var(--red)", whiteSpace: "nowrap" }}>{st.ok ? t("✓ matches registry", "✓ 与注册表一致") : t("✗ differs from registry", "✗ 与注册表不符")}</span></>}
+          : <>{t(`${st.nand} NAND${st.latch ? ` and ${st.latch} LATCH` : ""} gates, ${st.bytes} bytes read from TapeOut. `, `${st.nand} 个 NAND${st.latch ? ` 和 ${st.latch} 个 LATCH` : ""} 门，从 TapeOut 读取 ${st.bytes} 字节。`)}<span style={{ color: st.ok ? "var(--lime)" : "var(--red)", whiteSpace: "nowrap" }}>{st.ok ? t("Matches the registry.", "与注册表一致。") : t("Differs from the registry.", "与注册表不符。")}</span></>}
       </div>
     </>
   );

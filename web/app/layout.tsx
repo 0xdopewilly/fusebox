@@ -1,6 +1,7 @@
+import { RAIL_SCRIPT } from "@/components/app/rail";
 import type { Metadata, Viewport } from "next";
 import { LangProvider, T } from "@/lib/i18n";
-import { Archivo, Geist, Geist_Mono, Noto_Sans_SC } from "next/font/google";
+import { Big_Shoulders, IBM_Plex_Sans, IBM_Plex_Mono, Noto_Sans_SC } from "next/font/google";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 import SmoothScroll from "@/components/fx/SmoothScroll";
@@ -8,9 +9,11 @@ import Cursor from "@/components/fx/Cursor";
 import UiFx from "@/components/fx/UiFx";
 
 // Latin only is preloaded: the page is English and ₮ has its own tiny font (globals.css); latin-ext still loads on demand
-const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--f-display", display: "swap" });
-const sans = Geist({ subsets: ["latin"], variable: "--f-sans", display: "swap" });
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--f-mono", display: "swap" });
+// Big Shoulders: drawn from Chicago's industrial signage, it reads like the stencilled labels inside a breaker panel.
+// IBM Plex: drawn for an engineering company; the mono is where the bits, hashes and amounts live.
+const display = Big_Shoulders({ subsets: ["latin"], axes: ["opsz"], variable: "--f-display", display: "swap" });
+const sans = IBM_Plex_Sans({ subsets: ["latin"], variable: "--f-sans", display: "swap" });
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--f-mono", display: "swap" });
 // Chinese (the 中文 switch): Google slices it by character range, so English pages download none of it
 const cjk = Noto_Sans_SC({ weight: ["400", "500", "700", "900"], subsets: ["latin"], variable: "--f-cjk", display: "swap", preload: false });
 
@@ -28,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className={`${display.variable} ${sans.variable} ${mono.variable} ${cjk.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');try{if(sessionStorage.getItem('fx-intro')||matchMedia('(max-width: 700px)').matches)document.documentElement.dataset.intro='skip';if(sessionStorage.getItem('fx-splash')||(navigator.webdriver&&location.search.indexOf('splash=1')<0))document.documentElement.dataset.splash='skip'}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');try{if(sessionStorage.getItem('fx-intro')||matchMedia('(max-width: 700px)').matches)document.documentElement.dataset.intro='skip';if(sessionStorage.getItem('fx-splash')||(navigator.webdriver&&location.search.indexOf('splash=1')<0))document.documentElement.dataset.splash='skip'}catch(e){}" + RAIL_SCRIPT }} />
       </head>
       <body>
         <LangProvider>

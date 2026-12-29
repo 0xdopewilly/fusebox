@@ -9,6 +9,7 @@ import { useLang } from "@/lib/i18n";
 import { gsap, useGSAP, reduced } from "@/lib/gsap";
 import { Glyph, Plate, type GlyphName } from "./Pixel";
 import "@/app/app/states.css";
+import HoldButton from "@/components/kit/HoldButton";
 
 /* Previews for the empty states: what a page looks like once you're in. Each is labelled as an example; the fleet and
    the approval read real team wallets on mainnet, the first-payment strip is an illustration of the flow. */
@@ -76,7 +77,7 @@ export function FirstPreview() {
   const wire = n >= 5 ? "stop" : n >= 4 ? "pass" : "idle";
   return (
     <div className="st-ex">
-      <div className="st-ex-h m"><span><span className="lime">[{t("Example", "示例")}]</span> {t("a first payment, step by step", "第一笔付款，一步一步")}</span><span className="mute">{Math.min(n, 5)} / 5</span></div>
+      <div className="st-ex-h m"><span>{t("a first payment, step by step", "第一笔付款，一步一步")}</span><span className="mute">{Math.min(n, 5)} / 5</span></div>
       <div className="st-strip">
         {rows.map((r, k) => (
           <div key={r.b} className={`st-strip-row${k < n ? (r.no ? " no" : " on") : ""}`}>
@@ -104,7 +105,7 @@ export function FleetPreview() {
   }, []);
   return (
     <div className="st-ex">
-      <div className="st-ex-h m"><span><span className="lime">[{t("Example", "示例")}]</span> {t("the team's wallets on mainnet", "团队在主网上的钱包")}</span><span className="mute">{t("read from X Layer", "读取自 X Layer")}</span></div>
+      <div className="st-ex-h m"><span>{t("the team's wallets on mainnet", "团队在主网上的钱包")}</span><span className="mute">{t("read from X Layer", "读取自 X Layer")}</span></div>
       <div className="st-fleet">
         {!rows ? FLEET.map((x) => <div key={x.id} className="st-sk" />) : FLEET.map((x, k) => {
           const a = rows[k];
@@ -129,13 +130,14 @@ export function FleetPreview() {
 /** Approvals, before connecting: a real payment Atlas's agent was stopped on, waiting for two of its three approvers. */
 export function ApprovalPreview() {
   const { t } = useLang();
+  const [demo, setDemo] = useState(false);
   const { data } = useAtlas(30000);
   const two = data?.fuses.findIndex((f) => f.key === "approval-2of3") ?? -1;
   const d = two >= 0 ? data!.decisions.find((x) => !x.allowed && x.status[two] === "blew") : undefined;
   const thr = two >= 0 ? data!.fuses[two].a : null;
   return (
     <div className="st-ex">
-      <div className="st-ex-h m"><span><span className="lime">[{t("Example", "示例")}]</span> {t("a payment waiting on approvers", "等待审批人的付款")}</span><span className="mute">{t("Atlas · mainnet", "Atlas · 主网")}</span></div>
+      <div className="st-ex-h m"><span>{t("a payment waiting on approvers", "等待审批人的付款")}</span><span className="mute">{t("Atlas · mainnet", "Atlas · 主网")}</span></div>
       {!data ? <div className="st-appr"><div className="st-sk" /><div className="st-sk" /></div> : !d ? (
         <div className="st-appr"><p className="st-appr-memo">{t("Nothing on Atlas is waiting for approvers right now.", "Atlas 上目前没有等待审批的付款。")}</p></div>
       ) : (
@@ -144,7 +146,9 @@ export function ApprovalPreview() {
           {d.memo && <p className="st-appr-memo">&ldquo;{d.memo}&rdquo;</p>}
           <div className="st-appr-why"><Glyph name="stop" size={14} color="var(--red)" /><span>{t(<>Two of Three said no: it&apos;s over the {thr} USD₮0 threshold, so two of three approvers must sign this exact payment before the agent&apos;s retry can pass.</>, <>Two of Three 拒绝了它：金额超过 {thr} USD₮0 的阈值，必须由三位审批人中的两位为这笔付款签名，智能体重试时才能通过。</>)}</span></div>
           <div className="st-seats">{(data.approvers.length ? data.approvers : [null, null, null]).slice(0, 3).map((s, i) => <div key={i}><span>{t(`Seat ${i + 1}`, `席位 ${i + 1}`)}</span><b>{s ? short(s) : "—"}</b><span>{t("waiting", "等待中")}</span></div>)}</div>
-          <div className="st-appr-act" aria-hidden="true"><span className="btn lime">{t("Approve as your seat", "以你的席位批准")} <span className="k">→</span></span><span className="btn">{t("Not this one", "不批准")}</span></div>
+          {/* try the gesture here: nothing is signed, the card only turns over to show what a real approval looks like */}
+          {!demo ? <div className="st-appr-act ow-demo"><HoldButton label={t("Hold to approve, as a try", "按住试试批准")} doneLabel={t("Approved", "已批准")} hint={t("A sample: nothing is signed", "示例：不会签名")} onHold={() => window.setTimeout(() => setDemo(true), 650)} /></div>
+            : <div className="ow-demo-done" role="status"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="var(--lime)" strokeWidth="2.4" aria-hidden="true"><path d="m4 11.5 4.6 4.2L18 6" /></svg><div><b>{t("That is how it feels.", "就是这种感觉。")}</b><p>{t("Nothing was signed. Connect the wallet that holds a seat and the same hold signs this exact payment.", "什么都没有签名。连接持有席位的钱包后，同样按住就会为这笔付款签名。")}</p><button type="button" className="linkbtn m" onClick={() => setDemo(false)}>{t("Again", "再来一次")}</button></div></div>}
         </div>
       )}
       <div className="st-ex-f">{t("A real payment Atlas's agent was stopped on, read from X Layer. Approvers sign one exact payee and amount; nothing else gets through.", "Atlas 的智能体被拦截的一笔真实付款，读取自 X Layer。审批人只为确切的收款方和金额签名；其他任何付款都过不去。")}</div>

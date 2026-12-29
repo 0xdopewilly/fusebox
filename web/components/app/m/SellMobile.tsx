@@ -47,7 +47,7 @@ export default function SellMobile({ market }: { market: Market }) {
   market.fuses.forEach((x) => { const d = designers.get(x.designer) ?? { fuses: 0, life: 0 }; d.fuses++; d.life += Number(x.lifetimeEarned); designers.set(x.designer, d); });
 
   return (
-    <div className="mpage">
+    <div className="mpage bd-m">
       <PageChrome title={t("Sell a fuse", "出售保险丝")} sub={t("Earn on every decision", "每次决策都有收益")}
         info={t(<>
           <p>A fuse is a product. Tape out a circuit once, list it, and it pays you {share}% of its fee every time a wallet runs a payment through it. Fusebox keeps {market.protocolBps / 100}%.</p>
@@ -61,7 +61,7 @@ export default function SellMobile({ market }: { market: Market }) {
 
       {account && mine.length ? (
         <MHero label={t("Ready to claim", "可领取")} right={t(`${mine.length} fuse${mine.length > 1 ? "s" : ""} listed`, `已上架 ${mine.length} 个保险丝`)} value={toClaim.toFixed(4)} unit="USD₮0"
-          foot={<><span>{t(`${mine.reduce((a, x) => a + x.decisions, 0)} decisions · ${share}% to you`, `${mine.reduce((a, x) => a + x.decisions, 0)} 次决策 · ${share}% 归你`)}</span><button className="mh-btn" disabled={q.running || !claimable.length} onClick={() => claim(claimable)}>{claimable.length ? t("Claim all", "全部领取") : t("Nothing yet", "暂无收益")}</button></>} />
+          foot={<><span>{t(`${mine.reduce((a, x) => a + x.decisions, 0)} decisions, ${share}% to you`, `${mine.reduce((a, x) => a + x.decisions, 0)} 次决策，${share}% 归你`)}</span><button className="mh-btn" disabled={q.running || !claimable.length} onClick={() => claim(claimable)}>{claimable.length ? t("Claim all", "全部领取") : t("Nothing yet", "暂无收益")}</button></>} />
       ) : (
         <MHero label={t("Paid to designers so far", "已支付给设计者")} right={t(`${market.fuses.length} fuses listed`, `已上架 ${market.fuses.length} 个保险丝`)} value={Number(market.totalEarned).toFixed(4)} unit="USD₮0"
           foot={<span>{t(`${share}% of every fee goes to the fuse's designer`, `每笔费用的 ${share}% 付给保险丝的设计者`)}</span>} />
@@ -79,7 +79,7 @@ export default function SellMobile({ market }: { market: Market }) {
         <div className="mrows">
           {mine.map((x) => (
             <MRow key={x.fuseId} onClick={() => setOpen(x.fuseId)} icon={<Glyph name={GLYPH[x.socket] ?? "studio"} size={16} color={x.listed ? "var(--lime)" : "var(--dim)"} />}
-              title={x.meta?.name ?? x.name} sub={t(`${x.decisions} decisions · ${fmt(x.fee, 4)} / check${x.listed ? "" : " · delisted"}`, `${x.decisions} 次决策 · ${fmt(x.fee, 4)} / 次检查${x.listed ? "" : " · 已下架"}`)}
+              title={x.meta?.name ?? x.name} sub={t(`${x.decisions} decisions, ${fmt(x.fee, 4)} / check${x.listed ? "" : ", delisted"}`, `${x.decisions} 次决策，${fmt(x.fee, 4)} / 次检查${x.listed ? "" : "，已下架"}`)}
               value={Number(x.earned).toFixed(4)} valueSub={t("to claim", "待领取")} chev={false} />
           ))}
         </div>
@@ -92,7 +92,7 @@ export default function SellMobile({ market }: { market: Market }) {
         {L.info && <div className="mcard" style={{ padding: 12 }}><div className="mkv">
           <span>{t("Owner", "所有者")}</span><span>{short(L.info.owner)}</span><span>{t("Inputs", "输入")}</span><span>{L.info.nIn}</span><span>{t("Gates", "门")}</span><span>{L.info.gates}{L.info.nState ? t(` + ${L.info.nState} latch`, ` + ${L.info.nState} 锁存器`) : ""}</span><span>{t("Socket", "插槽")}</span><span>{L.socket ? L.socket[1] : t("no match", "无匹配")}</span>
         </div></div>}
-        <label className="mfield"><span className="m">{t("Fee per check · USD₮0", "每次检查的费用 · USD₮0")}</span><input aria-label={t("Fee per check, USD₮0", "每次检查的费用，USD₮0")} value={L.fee} onChange={(e) => L.setFee(e.target.value)} inputMode="decimal" /></label>
+        <label className="mfield"><span className="m">{t("Fee per check, USD₮0", "每次检查的费用，USD₮0")}</span><input aria-label={t("Fee per check, USD₮0", "每次检查的费用，USD₮0")} value={L.fee} onChange={(e) => L.setFee(e.target.value)} inputMode="decimal" /></label>
         <label className="mfield"><span className="m">{t("Name", "名称")}</span><input aria-label={t("Fuse name", "保险丝名称")} value={L.fname} onChange={(e) => L.setFname(e.target.value)} maxLength={60} placeholder={L.socket ? t(`e.g. Strict ${L.socket[1]}`, `例如 Strict ${L.socket[1]}`) : t("e.g. Per-payment cap", "例如 Per-payment cap")} /></label>
         <label className="mfield"><span className="m">{t("One-line summary", "一句话简介")}</span><input aria-label={t("One-line summary", "一句话简介")} value={L.fsum} onChange={(e) => L.setFsum(e.target.value)} maxLength={200} placeholder={t("What it lets through", "它放行什么")} /></label>
         <details className="mdetails"><summary className="m">{t("Processor", "处理器")}</summary><label className="mfield"><span className="m">{t("TapeOut processor", "TapeOut 处理器")}</span><input aria-label={t("Processor", "处理器")} value={L.proc} onChange={(e) => L.setProc(e.target.value)} spellCheck={false} /></label></details>
@@ -119,7 +119,7 @@ export default function SellMobile({ market }: { market: Market }) {
       <MSheet open={!!f} onClose={() => setOpen(null)} title={f ? f.meta?.name ?? f.name : ""}>
         {f && <>
           <div className="mkv">
-            <span>{t("Fuse", "保险丝")}</span><span>#{f.fuseId} · TapeOut #{f.circuitId}</span><span>{t("Decisions", "决策")}</span><span>{f.decisions}</span>
+            <span>{t("Fuse", "保险丝")}</span><span>#{f.fuseId}{t(", ", "，")}TapeOut #{f.circuitId}</span><span>{t("Decisions", "决策")}</span><span>{f.decisions}</span>
             <span>{t("Earned", "收益")}</span><span>{fmt(f.lifetimeEarned)} USD₮0</span><span>{t("To claim", "待领取")}</span><span>{fmt(f.earned)} USD₮0</span>
           </div>
           <button className="btn lime" style={{ justifyContent: "center", height: 48 }} disabled={q.running || Number(f.earned) <= 0} onClick={() => claim([f])}>{t("Claim", "领取")} {fmt(f.earned, 4)} USD₮0</button>

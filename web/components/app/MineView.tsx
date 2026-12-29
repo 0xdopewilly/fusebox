@@ -16,6 +16,8 @@ import Loading from "./Loading";
 import { FleetPreview, StMotion } from "./StatePreviews";
 import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
+import SafetyCheck from "@/components/kit/SafetyCheck";
+import "@/app/app/v2-own.css";
 
 const ago = (t: number, zh = false) => { const s = Math.max(0, Date.now() / 1000 - t); return zh ? (s < 90 ? "刚刚" : s < 5400 ? `${Math.round(s / 60)} 分钟前` : s < 129600 ? `${Math.round(s / 3600)} 小时前` : `${Math.round(s / 86400)} 天前`) : s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`; };
 const STATUS: Record<FleetWallet["status"], [string, string]> = {
@@ -59,7 +61,7 @@ export default function MineView() {
   } : null;
 
   const mobileView = (
-    <div className="mpage">
+    <div className="mpage ow-mine">
       <PageChrome title={tr("My wallets", "我的钱包")} sub={rows ? tr(`${rows.length} wallet${rows.length === 1 ? "" : "s"} · your fleet`, `${rows.length} 个钱包 · 你的钱包群`) : tr("Your fleet", "你的钱包群")}
         info={<p>{tr(<>Every Fusebox wallet your connected address owns, as one fleet: the money, the fees left, what&apos;s blown and what the agents did today. Read from X Layer; nothing is signed just to look.</>, <>你连接的地址拥有的每个 Fusebox 钱包，汇总成一个钱包群：资金、剩余费用、哪些已熔断，以及智能体今天做了什么。数据从 X Layer 读取；只是查看，无需签名。</>)}</p>} />
       <AcceptOwnership />
@@ -77,17 +79,20 @@ export default function MineView() {
             })}
           </div>
           <MRow href="/app/new" className="dashed" icon={<Glyph name="new" size={18} />} title={rows.length ? tr("Wire up another", "再搭建一个") : tr("Wire up your first wallet", "搭建你的第一个钱包")} sub={tr("Give an agent its own wallet with fuses", "给智能体一个带保险丝的专属钱包")} />
-          {rows.length > 0 && <button className={`btn danger${armed ? " armed" : ""}`} style={{ justifyContent: "center", height: 48 }} disabled={!live.length || q.running} onClick={() => (armed ? freezeAll() : setArmed(true))}>{armed ? tr(`Freeze all ${live.length}? Tap again`, `冻结全部 ${live.length} 个？再点一次`) : tr("Freeze every agent", "冻结所有智能体")}</button>}
+          {rows.length > 0 && <SafetyCheck disabled={!live.length || q.running} label={tr("Freeze every agent", "冻结所有智能体")} title={tr(`Freeze ${live.length} live wallet${live.length === 1 ? "" : "s"}`, `冻结 ${live.length} 个运行中的钱包`)}
+                stake={`${usd(live.reduce((s, r) => s + Number(r.balance), 0))} USD₮0`} stakeSub={tr("stays in the wallets; nothing can leave them", "留在钱包里；任何款项都无法付出")}
+                items={[tr(`I will sign ${live.length} transaction${live.length === 1 ? "" : "s"}, one per wallet.`, `我会签署 ${live.length} 笔交易，每个钱包一笔。`), tr("Every agent stops paying at once, including payments in flight.", "所有智能体立即停止付款，包括正在进行的付款。"), tr("Only I can unfreeze them, one wallet at a time.", "只有我能逐个解冻。")]}
+                confirm={tr(`Freeze all ${live.length}`, `冻结全部 ${live.length} 个`)} cancel={tr("Back", "返回")} onConfirm={() => { freezeAll(); }} />}
           {cur && <p className={`m ${cur.state === "error" ? "red" : "mute"}`} role="status">{cur.label}{tr(": ", "：")}{curText}</p>}
         </>}
     </div>
   );
 
   return <Responsive mobile={mobileView} desktop={
-    <div className="page">
+    <div className="page ow-mine">
       <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
       <section className="try-head">
-        <h1 className="disp" data-a>{tr(<>My <span className="lime">[wallets]</span>.</>, <>我的<span className="lime">[钱包]</span>。</>)}</h1>
+        <h1 className="disp" data-a>{tr(<>My <span className="hl">wallets</span>.</>, <>我的<span className="hl">钱包</span>。</>)}</h1>
         <p data-a>{tr(<>Every Fusebox wallet your connected address owns, as one fleet: the money, the fees left, what&apos;s blown and what the agents did today. Read from X Layer; nothing is signed just to look.</>, <>你连接的地址拥有的每个 Fusebox 钱包，汇总成一个钱包群：资金、剩余费用、哪些已熔断，以及智能体今天做了什么。数据从 X Layer 读取；只是查看，无需签名。</>)}</p>
       </section>
       <AcceptOwnership />
@@ -96,9 +101,9 @@ export default function MineView() {
         <section className="st-split"><StMotion />
           <div className="st-lead" data-a>
             <ol className="st-steps">
-              <li><span className="ix m">01</span><div><b>{tr("Every wallet you own, in one list", "你拥有的每个钱包，一张列表")}</b><p>{tr("The money in each, the fees left, what's blown, and what its agents paid or had stopped today.", "每个钱包的资金、剩余费用、哪些已熔断，以及它的智能体今天付了什么、被拦了什么。")}</p></div></li>
-              <li><span className="ix m">02</span><div><b>{tr("One button freezes them all", "一个按钮冻结全部")}</b><p>{tr("If an agent key leaks, freeze every live wallet in a row of signatures; only you can unfreeze them.", "如果某个智能体密钥泄露，一串签名就能冻结所有运行中的钱包；只有你能解冻。")}</p></div></li>
-              <li><span className="ix m">03</span><div><b>{tr("Open any one to manage it", "打开任意一个进行管理")}</b><p>{tr("Fuses, payees, agents, approvers, money in and out, and the owner timelock live on each wallet's page.", "保险丝、收款方、智能体、审批人、资金进出和所有者时间锁，都在每个钱包的页面上。")}</p></div></li>
+              <li><span className="ix" aria-hidden="true" /><div><b>{tr("Every wallet you own, in one list", "你拥有的每个钱包，一张列表")}</b><p>{tr("The money in each, the fees left, what's blown, and what its agents paid or had stopped today.", "每个钱包的资金、剩余费用、哪些已熔断，以及它的智能体今天付了什么、被拦了什么。")}</p></div></li>
+              <li><span className="ix" aria-hidden="true" /><div><b>{tr("One button freezes them all", "一个按钮冻结全部")}</b><p>{tr("If an agent key leaks, freeze every live wallet in a row of signatures; only you can unfreeze them.", "如果某个智能体密钥泄露，一串签名就能冻结所有运行中的钱包；只有你能解冻。")}</p></div></li>
+              <li><span className="ix" aria-hidden="true" /><div><b>{tr("Open any one to manage it", "打开任意一个进行管理")}</b><p>{tr("Fuses, payees, agents, approvers, money in and out, and the owner timelock live on each wallet's page.", "保险丝、收款方、智能体、审批人、资金进出和所有者时间锁，都在每个钱包的页面上。")}</p></div></li>
             </ol>
             <div className="st-start one">
               <div className="st-opt">
@@ -128,7 +133,10 @@ export default function MineView() {
             <div className="fleet-bar m" data-a>
               <span className="mute">{tr(`${live.length} live · ${rows.length - live.length} paused or blown`, `${live.length} 个运行中 · ${rows.length - live.length} 个已暂停或已熔断`)}</span>
               {cur && <span className={cur.state === "error" ? "red" : "mute"} role="status">{cur.label}{tr(": ", "：")}{curText}</span>}
-              <button className={`btn danger${armed ? " armed" : ""}`} disabled={!live.length || q.running} onClick={() => (armed ? freezeAll() : setArmed(true))}>{armed ? tr(`Freeze all ${live.length}? Tap again`, `冻结全部 ${live.length} 个？再点一次`) : tr("Freeze every agent", "冻结所有智能体")}</button>
+              <SafetyCheck disabled={!live.length || q.running} label={tr("Freeze every agent", "冻结所有智能体")} title={tr(`Freeze ${live.length} live wallet${live.length === 1 ? "" : "s"}`, `冻结 ${live.length} 个运行中的钱包`)}
+                stake={`${usd(live.reduce((s, r) => s + Number(r.balance), 0))} USD₮0`} stakeSub={tr("stays in the wallets; nothing can leave them", "留在钱包里；任何款项都无法付出")}
+                items={[tr(`I will sign ${live.length} transaction${live.length === 1 ? "" : "s"}, one per wallet.`, `我会签署 ${live.length} 笔交易，每个钱包一笔。`), tr("Every agent stops paying at once, including payments in flight.", "所有智能体立即停止付款，包括正在进行的付款。"), tr("Only I can unfreeze them, one wallet at a time.", "只有我能逐个解冻。")]}
+                confirm={tr(`Freeze all ${live.length}`, `冻结全部 ${live.length} 个`)} cancel={tr("Back", "返回")} onConfirm={() => { freezeAll(); }} />
             </div>
           )}
           <div className="mine-list fleet" data-a>

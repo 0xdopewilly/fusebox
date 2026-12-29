@@ -1,4 +1,5 @@
 "use client";
+import SafetyCheck from "@/components/kit/SafetyCheck";
 import { createContext, Fragment, useContext, useEffect, useRef, useState } from "react";
 import { growOpen, shrinkClosed, usePresence } from "@/lib/motion";
 import { decodeEventLog, encodeAbiParameters, encodeFunctionData, formatUnits, getAddress, isAddress, keccak256, parseUnits, type Address, type Hash } from "viem";
@@ -181,12 +182,21 @@ function Safety({ data, busy, one }: P) {
     <>
       <Row title={t("The line", "线路")} say={data.paused ? t("Paused: nothing pays until you lift it.", "已暂停：解除之前不会付出任何款项。") : blown ? t("A Breaker is blown. Reset it once you've checked what tripped it.", "Breaker 已熔断。查明触发原因后再重置。") : t(<>Freeze stops every payment now. Your agent and approvers can freeze too; only you can undo it.{hasBreaker ? " Freezing blows the Breaker." : ""}</>, <>冻结会立即停止所有付款。你的智能体和审批人也能冻结，但只有你能解除。{hasBreaker ? "冻结会让 Breaker 熔断。" : ""}</>)}>
         {data.paused ? <button className="btn lime" disabled={busy} onClick={() => one(t("Unpause", "取消暂停"), () => write({ ...W, functionName: "setPaused", args: [false] }))}>{t("Unpause", "取消暂停")}</button>
-          : blown ? <button className="btn lime" disabled={busy} onClick={() => one(t("Reset the Breaker", "重置 Breaker"), () => write({ ...W, functionName: "unfreeze" }))}>{t("Reset the Breaker", "重置 Breaker")}</button>
-          : <button className="btn danger" disabled={busy} onClick={() => one(t("Freeze", "冻结"), () => write({ ...W, functionName: "freeze" }))}>{t("Freeze now", "立即冻结")}</button>}
+          : blown ? <SafetyCheck tone="lime" className="btn lime" disabled={busy} label={t("Reset the Breaker", "重置 Breaker")} title={t("Reset the Breaker", "重置 Breaker")}
+              stake={`${Number(data.balance).toFixed(4)} USD₮0`} stakeSub={t("can move again once it holds", "重置后这些资金可以再次付出")}
+              items={[t("I checked the payment that tripped it.", "我查看过触发它的那笔付款。"), t("The agent key is still safe, or I removed it under People.", "智能体密钥仍然安全，或者我已在“成员”里移除了它。"), t("Payments start passing the fuses again right after this.", "重置后，付款会立即重新经过保险丝。")]}
+              confirm={t("Reset it", "确认重置")} cancel={t("Back", "返回")} onConfirm={() => one(t("Reset the Breaker", "重置 Breaker"), () => write({ ...W, functionName: "unfreeze" }))} />
+          : <SafetyCheck disabled={busy} label={t("Freeze now", "立即冻结")} title={t("Freeze this wallet", "冻结这个钱包")}
+              stake={`${Number(data.balance).toFixed(4)} USD₮0`} stakeSub={t("stays in the wallet; nothing can leave it", "留在钱包里；任何款项都无法付出")}
+              items={[t("Every payment stops now, including one my agent is making.", "所有付款立即停止，包括智能体正在进行的付款。"), t("Only I, the owner, can undo it.", "只有我（所有者）能解除。"), ...(hasBreaker ? [t("Freezing blows the Breaker; I will reset it afterwards.", "冻结会让 Breaker 熔断；之后由我重置。")] : [])]}
+              confirm={t("Freeze it", "确认冻结")} cancel={t("Back", "返回")} onConfirm={() => one(t("Freeze", "冻结"), () => write({ ...W, functionName: "freeze" }))} />}
       </Row>
       {!data.paused && (
         <Row title={t("Kill switch", "紧急开关")} say={t("Pausing refuses every payment before any fuse runs, so nothing is recorded or charged. Only you can lift it.", "暂停后，所有付款在任何保险丝运行前就被拒绝，不会记录，也不会收费。只有你能解除。")}>
-          <Confirm label={t("Pause the wallet", "暂停钱包")} sure={t("Pause it? Tap again", "确定暂停？再点一次")} className="btn danger" disabled={busy} onConfirm={() => one(t("Pause", "暂停"), () => write({ ...W, functionName: "setPaused", args: [true] }))} />
+          <SafetyCheck disabled={busy} label={t("Pause the wallet", "暂停钱包")} title={t("Pause this wallet", "暂停这个钱包")}
+            stake={`${Number(data.balance).toFixed(4)} USD₮0`} stakeSub={t("stays put until you lift the pause", "在你解除暂停之前原地不动")}
+            items={[t("Every payment is refused before any fuse runs.", "所有付款在任何保险丝运行之前就被拒绝。"), t("Nothing is recorded or charged while it is paused.", "暂停期间不会记录，也不会收费。"), t("Only I can lift it.", "只有我能解除。")]}
+            confirm={t("Pause it", "确认暂停")} cancel={t("Back", "返回")} onConfirm={() => one(t("Pause", "暂停"), () => write({ ...W, functionName: "setPaused", args: [true] }))} />
         </Row>
       )}
       <Repeats data={data} busy={busy} one={one} />

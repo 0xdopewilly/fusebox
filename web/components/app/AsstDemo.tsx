@@ -63,7 +63,7 @@ export default function AsstDemo() {
 
   return (
     <div className="st-demo" ref={box} aria-label={t("Example chat with the assistant", "与助手的示例对话")}>
-      <div className="st-demo-h m"><span><span className="lime">[{t("Example", "示例")}]</span> {t("a sample chat · nothing is sent", "示例对话 · 不会发送任何东西")}</span><span className="mute">{t("4 fuses", "4 个保险丝")}</span></div>
+      <div className="st-demo-h m"><span>{t("a sample chat · nothing is sent", "示例对话 · 不会发送任何东西")}</span><span className="mute">{t("4 fuses", "4 个保险丝")}</span></div>
       <div className="st-demo-log" ref={log}>
         {s === 0 && <div className="st-demo-empty"><Glyph name="rob" size={22} /><span>{t("Tell me who to pay and how much.", "告诉我付给谁、付多少。")}</span></div>}
         {step1 && <div className="st-b user">{ask1}</div>}

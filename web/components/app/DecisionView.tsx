@@ -1,4 +1,5 @@
 "use client";
+import "@/app/app/v2-build.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ExCircuit, ExFuse, Explorer } from "@/lib/explorer";
@@ -51,7 +52,7 @@ async function replay(c: ExCircuit, f: ExFuse): Promise<Replay> {
   return { state: "done", matches: latches.length > 0, latches, outs };
 }
 
-const STATUS_TXT: Record<string, [string, string]> = { pass: ["YES · 1", "是 · 1"], blew: ["NO · 0", "否 · 0"], failed: ["FAILED", "失败"], untrusted: ["UNTRUSTED", "不受信任"] };
+const STATUS_TXT: Record<string, [string, string]> = { pass: ["Yes, 1", "是，1"], blew: ["No, 0", "否，0"], failed: ["Failed", "失败"], untrusted: ["Untrusted", "不受信任"] };
 
 function FuseCard({ f, c, i }: { f: ExFuse; c?: ExCircuit; i: number }) {
   const { t, zh } = useLang();
@@ -66,9 +67,8 @@ function FuseCard({ f, c, i }: { f: ExFuse; c?: ExCircuit; i: number }) {
   return (
     <article className={`xd-fuse ${ok ? "ok" : "no"}`}>
       <header>
-        <span className="m mute">{String(i + 1).padStart(2, "0")}</span>
         <h3 className="disp">{c ? <Link href={`/app/fuse/${c.fuseId}`}>{c.name}</Link> : t(`Fuse ${f.fuseId}`, `保险丝 ${f.fuseId}`)}</h3>
-        <span className="m mute">{c ? t(`fuse ${c.fuseId} · circuit #${c.circuitId}${c.nState ? ` · ${c.nState} latch` : ""}`, `保险丝 ${c.fuseId} · 电路 #${c.circuitId}${c.nState ? ` · ${c.nState} 个锁存器` : ""}`) : ""}</span>
+        <span className="m mute">{c ? t(`Fuse ${c.fuseId}, circuit #${c.circuitId}${c.nState ? `, ${c.nState} latch` : ""}`, `保险丝 ${c.fuseId}，电路 #${c.circuitId}${c.nState ? `，${c.nState} 个锁存器` : ""}`) : ""}</span>
         <b className={`xp-v m ${ok ? "ok" : "no"}`}>{zh ? STATUS_TXT[f.status]?.[1] : STATUS_TXT[f.status]?.[0]}</b>
       </header>
       {fields.length > 0 && (
@@ -78,7 +78,7 @@ function FuseCard({ f, c, i }: { f: ExFuse; c?: ExCircuit; i: number }) {
           ))}
         </div>
       )}
-      <div className="xd-bytes m"><span className="mute">{t("input", "输入")}</span><code>{f.input}</code><span className="mute">→ {t("output", "输出")}</span><code className={ok ? "lime" : "red"}>{f.output === "0x" ? "—" : f.output}</code></div>
+      <div className="xd-bytes m"><span className="mute">{t("input", "输入")}</span><code>{f.input}</code><span className="mute">→ {t("output", "输出")}</span><code className={ok ? "lime" : "red"}>{f.output === "0x" ? t("none", "无") : f.output}</code></div>
       {canReplay && (
         <div className={`xd-replay m ${r.state === "done" ? (r.matches ? "ok" : "no") : ""}`}>
           {r.state === "run" && <span className="mute">{t("Re-running on TapeOut's processor…", "正在 TapeOut 的处理器上重新运行…")}</span>}
@@ -89,7 +89,7 @@ function FuseCard({ f, c, i }: { f: ExFuse; c?: ExCircuit; i: number }) {
           {r.state === "done" && c && c.nState > 0 && r.outs && (
             <span>
               {t("Re-run from every latch state: ", "从每种锁存器状态重新运行：")}
-              {r.outs.map((o, s) => <span key={s} className={r.latches?.includes(s) ? "lime" : "mute"}>{t(`latch ${s} → ${o}`, `锁存器 ${s} → ${o}`)}{s < r.outs!.length - 1 ? " · " : ""}</span>)}
+              {r.outs.map((o, s) => <span key={s} className={r.latches?.includes(s) ? "lime" : "mute"}>{t(`latch ${s} → ${o}`, `锁存器 ${s} → ${o}`)}{s < r.outs!.length - 1 ? t(", ", "，") : ""}</span>)}
               <br />{r.matches ? t(`✓ The recorded answer is what circuit #${c.circuitId} gives with latch ${r.latches!.join(" or ")}. A fuse with memory answers from what it saw before.`, `✓ 记录的回答正是电路 #${c.circuitId} 在锁存器为 ${r.latches!.join(" 或 ")} 时给出的。有记忆的保险丝会根据之前看到的情况作答。`) : t("✗ No latch state reproduces the recorded answer.", "✗ 没有任何锁存器状态能重现记录的回答。")}
             </span>
           )}
@@ -122,25 +122,24 @@ export default function DecisionView({ tx }: { tx: string }) {
   if (!rows.length) return (
     <div className="page xp">{grid}
       <section className="try-head">
-        <h1 className="disp" data-a>{t(<>Not a Fusebox <span className="red">[decision]</span>.</>, <>不是 Fusebox <span className="red">[决策]</span>。</>)}</h1>
+        <h1 className="disp" data-a>{t(<>Not a Fusebox <span className="red">decision</span>.</>, <>不是 Fusebox <span className="red">决策</span>。</>)}</h1>
         <p data-a>{t("No Fusebox wallet made a payment decision in this transaction, or it's too new for the index. Give it a minute, or check it on OKLink.", "这笔交易里没有 Fusebox 钱包的付款决策，或者它太新，索引还没收录。稍等一分钟，或去 OKLink 上查看。")}</p>
       </section>
       <div className="fv-back m"><a className="lime" href={`${OKLINK}/tx/${tx}`} target="_blank" rel="noreferrer">{t("Open on OKLink ↗", "在 OKLink 上打开 ↗")}</a> · <Link className="lime" href="/app/explorer">{t("← Explorer", "← 浏览器")}</Link></div>
     </div>
   );
   return (
-    <div className="page xp">
-      {grid}
+    <div className="page xp bd-page bd-decision">
       {rows.map((d) => (
         <div key={d.logIndex}>
           <section className="try-head">
-            <div className="m fv-eyebrow" data-a><span className="lime">[{t(`Decision ${d.id}`, `决策 ${d.id}`)}]</span> <span className="mute">{t(`wallet ${short(d.wallet)} · block ${d.block.toLocaleString("en-US")} · ${utc(d.time)} · ${ago(d.time, zh)}`, `钱包 ${short(d.wallet)} · 区块 ${d.block.toLocaleString("en-US")} · ${utc(d.time)} · ${ago(d.time, zh)}`)}</span></div>
-            <h1 className="disp" data-a>{d.allowed ? t(<>Payment <span className="lime">[paid]</span>.</>, <>付款<span className="lime">[已放行]</span>。</>) : t(<>Payment <span className="red">[stopped]</span>.</>, <>付款<span className="red">[已拦截]</span>。</>)}</h1>
-            <p data-a>{d.allowed
+            <h1 className="disp" data-a>{d.allowed ? t(<>Payment <span className="hl">paid</span>.</>, <>付款<span className="hl">已放行</span>。</>) : t(<>Payment <span className="hl red-tape">stopped</span>.</>, <>付款<span className="hl red-tape">已拦截</span>。</>)}</h1>
+            <div className="bd-side" data-a><p>{d.allowed
               ? t(`Every fuse on the line said yes, so ${Number(d.amount)} ${d.usdt0 ? "USD₮0" : "tokens"} went to the payee in this transaction.`, `线路上的每个保险丝都说“是”，所以 ${Number(d.amount)} ${d.usdt0 ? "USD₮0" : "代币"} 在这笔交易中付给了收款方。`)
               : t(`${d.fuses.filter((f) => f.status !== "pass").map((f) => byId.get(f.fuseId)?.name ?? `Fuse ${f.fuseId}`).join(" and ")} said no, so not a cent of the ${Number(d.amount)} ${d.usdt0 ? "USD₮0" : "tokens"} left the wallet. The decision is still on-chain, and every fuse that checked was paid.`, `${d.fuses.filter((f) => f.status !== "pass").map((f) => byId.get(f.fuseId)?.name ?? `保险丝 ${f.fuseId}`).join("、")} 说“否”，所以这 ${Number(d.amount)} ${d.usdt0 ? "USD₮0" : "代币"} 一分都没有离开钱包。决策仍然记录在链上，做出检查的每个保险丝都拿到了费用。`)}</p>
+            <p className="bf-where">{t(`Decision ${d.id} of wallet ${short(d.wallet)}, block ${d.block.toLocaleString("en-US")}, ${utc(d.time)} (${ago(d.time, zh)}).`, `钱包 ${short(d.wallet)} 的决策 ${d.id}，区块 ${d.block.toLocaleString("en-US")}，${utc(d.time)}（${ago(d.time, zh)}）。`)}</p></div>
           </section>
-          <div className="m kv xd-kv" data-a>
+          <div className="kv xd-kv" data-a>
             <span>{t("Wallet", "钱包")}</span><span><Link className="lime" href={`/app/w/${d.wallet}`}>{short(d.wallet)}</Link> <small className="mute">{d.version}</small></span>
             {isRelay(d.agent) ? (() => {
               const signer = relayed?.signers.get(`${d.wallet.toLowerCase()}:${d.id}`);
@@ -154,14 +153,14 @@ export default function DecisionView({ tx }: { tx: string }) {
             <span>{t("Payee", "收款方")}</span><span><a href={`${OKLINK}/address/${d.to}`} target="_blank" rel="noreferrer">{short(d.to)} ↗</a></span>
             <span>{t("Amount", "金额")}</span><span>{Number(d.amount)} {d.usdt0 ? "USD₮0" : short(d.token)}</span>
             <span>{t("Fees for the checks", "检查费用")}</span><span>{Number(d.fee)} USD₮0 <small className="mute">{t("(90% to the circuits' designers)", "（90% 归电路设计者）")}</small></span>
-            <span>{t("Memo", "备注")}</span><span>{readableMemo(d.memo, zh) || "—"} <small className="mute">{t("(no fuse ever reads it)", "（任何保险丝都不会读取它）")}</small></span>
+            <span>{t("Memo", "备注")}</span><span>{readableMemo(d.memo, zh) || t("none", "无")} <small className="mute">{t("(no fuse ever reads it)", "（任何保险丝都不会读取它）")}</small></span>
             <span>{t("Transaction", "交易")}</span><span><a href={`${OKLINK}/tx/${d.tx}`} target="_blank" rel="noreferrer">{d.tx.slice(0, 12)}…{d.tx.slice(-6)} ↗</a></span>
           </div>
-          <div className="blockhead" data-a><h2 className="disp">{t("What each circuit was told", "每个电路收到了什么")}</h2><span className="m mute">{t("the wallet worked out every bit itself, on-chain", "每一位都由钱包在链上自行算出")}</span></div>
+          <div className="blockhead" data-a><h2 className="disp">{t("What each circuit was told", "每个电路收到了什么")}</h2><p className="bx-sub">{t("The wallet worked out every bit itself, on-chain.", "每一位都由钱包在链上自行算出。")}</p></div>
           <div className="xd-fuses" data-a>{d.fuses.map((f, i) => <FuseCard key={i} f={f} c={byId.get(f.fuseId)} i={i} />)}</div>
         </div>
       ))}
-      <div className="fv-back m"><Link className="lime" href="/app/explorer">{t("← Every decision", "← 所有决策")}</Link></div>
+      <nav className="bf-back"><Link href="/app/explorer">{t("← Every decision", "← 所有决策")}</Link></nav>
     </div>
   );
 }

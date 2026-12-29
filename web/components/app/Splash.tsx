@@ -86,7 +86,7 @@ export default function Splash() {
       <div className="sp-body">
         <div className="sp-grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
         <i className="sp-boot" aria-hidden="true" />
-        <div className="sp-top m"><span><span className="lime">[Fusebox</span> / {t("app", "应用")}<span className="lime">]</span></span><span>{t("X Layer mainnet · chain 196", "X Layer 主网 · 链 196")}</span></div>
+        <div className="sp-top m"><span>Fusebox <span className="lime">{t("app", "应用")}</span></span><span>{t("X Layer mainnet · chain 196", "X Layer 主网 · 链 196")}</span></div>
         <div className="sp-mid">
           <svg className="sp-wire" viewBox={`0 0 ${W} 150`} aria-hidden="true">
             <line className="sp-line" x1="110" y1={CY} x2={W - 110} y2={CY} />

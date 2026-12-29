@@ -17,6 +17,8 @@ import ApprovalInbox from "./ApprovalInbox";
 import ApproverAlerts from "./ApproverAlerts";
 import PayeeCheck from "./PayeeCheck";
 import { ApprovalPreview, StMotion } from "./StatePreviews";
+import HoldButton from "@/components/kit/HoldButton";
+import "@/app/app/v2-own.css";
 
 /** Two of Three: approvers sign off one exact payment (token, payee, amount) so the agent's retry can pass. */
 export default function ApproveView() {
@@ -68,7 +70,7 @@ export default function ApproveView() {
   const last = q.steps[q.steps.length - 1];
 
   const mobileView = (
-    <div className="mpage">
+    <div className="mpage ow-approve">
       <PageChrome title={t("Approvals", "审批")} sub={t("Two of three sign big payments", "大额付款需三人中两人签名")}
         info={<p>{t(<>Above its threshold, a wallet with the Two of Three fuse pays only what two of its three approvers have signed off: this exact payee, this exact amount. Approvals expire {Math.round(ttl / 3600)} hours after the first one.</>, <>超过阈值时，装有 Two of Three 保险丝的钱包只支付三位审批人中两位签过名的付款：收款方和金额都必须完全一致。审批在第一个签名后 {Math.round(ttl / 3600)} 小时过期。</>)}</p>} />
       {account && <ApproverAlerts account={account} />}
@@ -98,24 +100,24 @@ export default function ApproveView() {
       {!account ? <ConnectChoices />
         : mySeat < 0 ? <p className="mnote">{t(<>Your connected wallet {short(account)} isn&apos;t one of this wallet&apos;s approvers.</>, <>你连接的钱包 {short(account)} 不是这个钱包的审批人。</>)}</p>
         : !payee || !amt ? <p className="mnote">{t("Pick a stopped payment, or enter the payee and amount.", "选择一笔被拦截的付款，或输入收款方和金额。")}</p>
-        : <MSticky>{approvedByMe ? <button className="btn" disabled={q.running} onClick={() => act("revokeApproval")}>{t("Revoke my approval", "撤回我的批准")}</button> : <button className="btn lime" disabled={q.running} onClick={() => act("approvePayment")}>{t(`Approve as seat ${mySeat + 1}`, `以席位 ${mySeat + 1} 批准`)} <span className="k">→</span></button>}</MSticky>}
+        : <MSticky>{approvedByMe ? <button className="btn" disabled={q.running} onClick={() => act("revokeApproval")}>{t("Revoke my approval", "撤回我的批准")}</button> : <HoldButton disabled={q.running} label={t(`Hold to approve as seat ${mySeat + 1}`, `按住以席位 ${mySeat + 1} 批准`)} doneLabel={t("Sign in your wallet", "请在钱包中签名")} hint={t("Press and hold for a second to approve this exact payment", "按住约一秒，批准这笔付款")} onHold={() => act("approvePayment")} />}</MSticky>}
     </div>
   );
 
   return <Responsive mobile={mobileView} desktop={
-    <div className="page">
+    <div className="page ow-approve">
       <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
       <section className="try-head">
-        <h1 className="disp" data-a>{t(<>Two of <span className="lime">[three]</span>.</>, <>三选<span className="lime">[二]</span>。</>)}</h1>
+        <h1 className="disp" data-a>{t(<>Two of <span className="hl">three</span>.</>, <>三选<span className="hl">二</span>。</>)}</h1>
         <p data-a>{t(<>Above its threshold, a wallet with the Two of Three fuse pays only what two of its three approvers have signed off: this exact payee, this exact amount. Approvals expire {Math.round(ttl / 3600)} hours after the first one. Connect as an approver to see everything waiting on you, across every wallet where you hold a seat.</>, <>超过阈值时，装有 Two of Three 保险丝的钱包只支付三位审批人中两位签过名的付款：收款方和金额都必须完全一致。审批在第一个签名后 {Math.round(ttl / 3600)} 小时过期。以审批人身份连接钱包，就能看到你有席位的每个钱包里等你审批的付款。</>)}</p>
       </section>
       {!account && (
         <section className="st-split st-inbox"><StMotion />
           <div className="st-lead" data-a>
             <ol className="st-steps">
-              <li><span className="ix m">01</span><div><b>{t("An agent is stopped above the threshold", "智能体在阈值之上被拦截")}</b><p>{t("A wallet with the Two of Three fuse pays big amounts only once two of its three approvers sign that exact payment.", "装有 Two of Three 保险丝的钱包，大额付款只有在三位审批人中的两位为这笔付款签名后才会放行。")}</p></div></li>
-              <li><span className="ix m">02</span><div><b>{t("It lands in your inbox", "它会出现在你的收件箱")}</b><p>{t("Every payment waiting on your seat, across every wallet where you hold one, with a phone alert and a TapeSend message on X Layer.", "你持有席位的每个钱包里，所有等你签名的付款都会出现在这里，并有手机提醒和 X Layer 上的 TapeSend 消息。")}</p></div></li>
-              <li><span className="ix m">03</span><div><b>{t("You sign one exact payment", "你只为确切的付款签名")}</b><p>{t("Your approval covers that payee and that amount only, and expires on its own. The agent's retry then passes.", "你的批准只覆盖这个收款方和这个金额，并会自动过期。智能体重试时就能通过。")}</p></div></li>
+              <li><span className="ix" aria-hidden="true" /><div><b>{t("An agent is stopped above the threshold", "智能体在阈值之上被拦截")}</b><p>{t("A wallet with the Two of Three fuse pays big amounts only once two of its three approvers sign that exact payment.", "装有 Two of Three 保险丝的钱包，大额付款只有在三位审批人中的两位为这笔付款签名后才会放行。")}</p></div></li>
+              <li><span className="ix" aria-hidden="true" /><div><b>{t("It lands in your inbox", "它会出现在你的收件箱")}</b><p>{t("Every payment waiting on your seat, across every wallet where you hold one, with a phone alert and a TapeSend message on X Layer.", "你持有席位的每个钱包里，所有等你签名的付款都会出现在这里，并有手机提醒和 X Layer 上的 TapeSend 消息。")}</p></div></li>
+              <li><span className="ix" aria-hidden="true" /><div><b>{t("You sign one exact payment", "你只为确切的付款签名")}</b><p>{t("Your approval covers that payee and that amount only, and expires on its own. The agent's retry then passes.", "你的批准只覆盖这个收款方和这个金额，并会自动过期。智能体重试时就能通过。")}</p></div></li>
             </ol>
             <div className="st-start one">
               <div className="st-opt">
@@ -135,7 +137,6 @@ export default function ApproveView() {
       <section className="wz">
         <div className="wz-main" data-a>
           <div className="wz-sec">
-            <div className="ix">01</div>
             <div>
               <h3>{t("The payment", "这笔付款")}</h3>
               <p className="lead">{t("Pick one the agent was stopped on, or type it in.", "选择一笔智能体被拦截的付款，或手动输入。")}</p>
@@ -164,18 +165,23 @@ export default function ApproveView() {
         </div>
         <div className="wz-side" data-a>
           <div className="summary">
-            <div className="sh2 m"><span className="mute">{t("Approvals", "审批")}</span><span className={count >= 2 ? "lime" : "mute"}>{t(`${count} of 2 needed`, `已签 ${count} / 2`)}</span></div>
-            <div className="rows">
+            <div className="sh2"><span>{t("Approvals", "审批")}</span><span className={count >= 2 ? "lime" : "mute"}>{t(`${count} of 2 needed`, `已签 ${count} / 2`)}</span></div>
+            <div className="ow-seats">
               {(seats ?? [null, null, null]).map((s, i) => (
-                <div key={i}><span>{t("Seat", "席位")} {i + 1}{mySeat === i ? t(" · you", " · 你") : ""}</span><span style={{ color: (mask >> i) & 1 ? "var(--lime)" : "var(--dim)" }}>{s ? short(s) : "—"} {(mask >> i) & 1 ? t("✓ signed", "✓ 已签名") : t("· not yet", "· 未签名")}</span></div>
+                <div key={i} className={`ow-seat${(mask >> i) & 1 ? " on" : ""}${mySeat === i ? " me" : ""}`}>
+                  {s ? <Plate address={s} size={28} /> : <span className="ow-plate0" />}
+                  <span className="ow-seat-t"><b>{t(`Seat ${i + 1}`, `席位 ${i + 1}`)}{mySeat === i ? t(", you", "（你）") : ""}</b><small className="m">{s ? short(s) : "—"}</small></span>
+                  <span className="ow-seat-s">{(mask >> i) & 1 ? t("Signed", "已签名") : t("Not yet", "未签名")}</span>
+                </div>
               ))}
             </div>
+            <div className="ow-need" aria-hidden="true">{[0, 1].map((k) => <i key={k} className={count > k ? "on" : ""} />)}</div>
             <div className="go">
               {!account ? <div className="warn2">{t("Connect the wallet that holds a seat, above, to approve.", "先在上方连接持有席位的钱包，再进行批准。")}</div>
                 : mySeat < 0 ? <div className="warn2">{t(<>Your connected wallet {short(account)} isn&apos;t one of this wallet&apos;s approvers.</>, <>你连接的钱包 {short(account)} 不是这个钱包的审批人。</>)}</div>
                 : !payee || !amt ? <div className="warn2">{t("Enter the payee and amount to approve.", "输入要批准的收款方和金额。")}</div>
                 : approvedByMe ? <button className="btn" disabled={q.running} onClick={() => act("revokeApproval")}>{t("Revoke my approval", "撤回我的批准")}</button>
-                : <button className="btn lime" disabled={q.running} onClick={() => act("approvePayment")} data-cursor={t("Approve", "批准")}><span className="roll"><span>{t(`Approve as seat ${mySeat + 1}`, `以席位 ${mySeat + 1} 批准`)}</span><span aria-hidden="true">{t(`Approve as seat ${mySeat + 1}`, `以席位 ${mySeat + 1} 批准`)}</span></span> <span className="k">✓</span></button>}
+                : <HoldButton disabled={q.running} label={t(`Hold to approve as seat ${mySeat + 1}`, `按住以席位 ${mySeat + 1} 批准`)} doneLabel={t("Sign in your wallet", "请在钱包中签名")} hint={t("Press and hold for a second to approve this exact payment", "按住约一秒，批准这笔付款")} onHold={() => act("approvePayment")} />}
               {last && <p className="m mute" style={{ marginTop: 10 }}>{zh ? <>{last.label}：{last.state === "done" ? "完成" : last.state === "error" ? errZh(last.error ?? "") : "请在钱包中签名…"}</> : <>{last.label}: {last.state === "done" ? "done" : last.state === "error" ? last.error : "sign in your wallet…"}</>}{last.hash ? <> · <a className="lime" href={`${OKLINK}/tx/${last.hash}`} target="_blank" rel="noreferrer">tx ↗</a></> : null}</p>}
               {count >= 2 && <div className="done-card"><h4>{t("Cleared.", "已放行。")}</h4><p style={{ color: "var(--soft)", fontSize: 14, lineHeight: 1.5 }}>{t("Two approvers signed this exact payment. When the agent retries it, Two of Three holds, and the other fuses still decide.", "两位审批人已为这笔付款签名。智能体重试时 Two of Three 会通过，其他保险丝照常判定。")}</p></div>}
             </div>

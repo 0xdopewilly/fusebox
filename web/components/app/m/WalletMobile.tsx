@@ -24,6 +24,9 @@ import Term from "./Term";
 import { feeRunway, readableMemo } from "@/lib/plain";
 import { ChainAlertsMobile } from "../ChainAlerts";
 import { useLang } from "@/lib/i18n";
+import WalletCard from "@/components/kit/WalletCard";
+import CapMeter from "@/components/kit/CapMeter";
+import "@/app/app/v2-own.css";
 
 const GLOSS: Record<string, string> = { "daily-cap": "A limit on spending per day", "payee-guard": "Known payees only", breaker: "Trips on a stranger", "approval-2of3": "Big payments need 2 signers" };
 const GLOSS_ZH: Record<string, string> = { "daily-cap": "每日支出限额", "payee-guard": "只付已知收款方", breaker: "遇陌生地址触发", "approval-2of3": "大额付款需 2 人签名" };
@@ -92,7 +95,7 @@ export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number
   const tabs = [["act", t("Activity", "动态")], ["fuses", t("Fuses", "保险丝")], ["spend", t("Spend", "支出")], ...(owner ? [["owner", t("Owner", "所有者")] as const] : [])] as const;
 
   return (
-    <div className="mpage">
+    <div className="mpage ow-wallet ow-m">
       <PageChrome
         title={a.isAtlas ? "Atlas" : t("Wallet", "钱包")}
         sub={a.isAtlas ? t("Live demo wallet", "实时演示钱包") : short(a.wallet)}
@@ -108,13 +111,21 @@ export default function WalletMobile({ a, fresh }: { a: Atlas; fresh: Set<number
       />
       {!a.isAtlas && <AcceptOwnership wallet={a.wallet} />}
       <OfficialBadge version={a.version} registry={a.registry} compact />
-      <MHero
-        label={t("In the wallet", "钱包余额")}
-        right={a.paused ? t("Paused", "已暂停") : blown ? t(`${blown.name} blown`, `${blown.name} 已熔断`) : <><i className="kc-live" />{a.fuses.length === 1 ? t("Its fuse is holding", "保险丝完好") : t(`All ${a.fuses.length} fuses holding`, `${a.fuses.length} 个保险丝全部完好`)}</>}
-        tone={a.paused || blown ? "bad" : undefined}
-        value={Number(a.balance).toFixed(4)} unit={<Term k="usdt0" />}
-        foot={<><span>{cap ? t(`Spent today ${amt(cap.spentToday)} of ${cap.a}`, `今日已花费 ${amt(cap.spentToday)} / ${cap.a}`) : t(`${a.counts.decisions} payments`, `${a.counts.decisions} 笔付款`)}</span><span>{left !== null ? <Term k="fees">{feeRunway(Number(a.feeBalance), perDecision, zh)}</Term> : ""}</span></>}
-      />
+      <div className="ow-mhero">
+        <WalletCard name={a.isAtlas ? "Atlas" : t("Fusebox wallet", "Fusebox 钱包")} sub={a.isAtlas ? t("Public demo wallet", "公开演示钱包") : t(`Owner ${short(a.owner)}`, `所有者 ${short(a.owner)}`)} wallet={a.wallet}
+          fuses={a.fuses.length} blown={a.fuses.findIndex((x) => x.latched)}
+          rows={[{ label: t("Wallet", "钱包"), value: a.wallet }, { label: t("Agent key", "智能体密钥"), value: a.agent }, { label: t("Owner", "所有者"), value: a.owner }]}
+          copyLabel={t("Copy", "复制")} copiedLabel={t("Copied", "已复制")} showLabel={t("Show the full addresses", "显示完整地址")} hideLabel={t("Hide them", "隐藏")} />
+        <div className="ow-mbal">
+          <b>{Number(a.balance).toFixed(4)}</b>
+          <span><Term k="usdt0" /> {t("in the wallet", "钱包余额")}</span>
+        </div>
+        <p className={`ow-mstate${a.paused || blown ? " bad" : ""}`}><i />{a.paused ? t("Paused", "已暂停") : blown ? t(`${blown.name} blown`, `${blown.name} 已熔断`) : a.fuses.length === 1 ? t("Its fuse is holding", "保险丝完好") : t(`All ${a.fuses.length} fuses holding`, `${a.fuses.length} 个保险丝全部完好`)}{left !== null ? <span> <Term k="fees">{feeRunway(Number(a.feeBalance), perDecision, zh)}</Term></span> : null}</p>
+        {cap && <CapMeter value={Number(cap.spentToday) / cap.a} over={Number(cap.spentToday) >= cap.a} label={t("Daily cap used today", "今日每日限额用量")}>
+          <span className="ow-cap-l"><b>{t("Spent today", "今日已花费")}</b><small>{t("Resets at 00:00 UTC", "UTC 00:00 重置")}</small></span>
+          <span className="ow-cap-n">{amt(cap.spentToday)}<small>{t(`of ${cap.a}`, `/ ${cap.a}`)}</small></span>
+        </CapMeter>}
+      </div>
       {a.isAtlas && (
         <div className="mcallout">
           <p>{t(<>This is <Term k="atlas">Atlas</Term>, a live AI agent&apos;s wallet on X Layer. Try to trick it into paying a scammer: it&apos;s free, and nothing moves.</>, <>这是 <Term k="atlas">Atlas</Term>，X Layer 上一个真实 AI 智能体的钱包。试着骗它付钱给骗子：免费，资金也不会移动。</>)}</p>

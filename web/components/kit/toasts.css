@@ -1,0 +1,35 @@
+/* Toasts that stack and expand (after @pitus_ on Kites Motion). Brand: dark surface, square corners, lime for money
+   that went through, red for a fuse that blew. The list is anchored to the bottom of its box and grows upwards. */
+.kt { --h: 64px; --gap: 8px; --surface: #151514; --ink: #f2f2ee; --mute: #9d9d98; --lime: #bbfe2f; --red: #ff5232;
+  --spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.5%, 1);
+  position: relative; min-height: calc(var(--h) + 24px); }
+.kt-list { list-style: none; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); }
+.kt-t { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); z-index: calc(50 - var(--k));
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 0 10px 0 16px;
+  background: var(--surface); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 32px rgba(0, 0, 0, 0.55);
+  transform-origin: 50% 0%;
+  transform: translateY(calc(var(--k) * -10px)) scale(calc(1 - var(--k) * 0.06));
+  opacity: clamp(0, calc(1 - var(--k) * 0.34), 1);
+  transition: transform 0.55s var(--spring), opacity 0.3s ease-out, box-shadow 0.3s; }
+.kt-t > * { opacity: clamp(0, calc(1 - var(--k)), 1); transition: opacity 0.2s ease-out; }
+.kt.open .kt-t { transform: translateY(calc(var(--k) * (var(--h) + var(--gap)) * -1)); opacity: 1; }
+.kt.open .kt-t > * { opacity: 1; }
+.kt-t.enter { transform: translateY(calc(100% + 16px)) scale(1); opacity: 0; transition: none; }
+.kt-t.gone, .kt.open .kt-t.gone { opacity: 0; pointer-events: none; }
+.kt-px { width: 18px; height: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; }
+.kt-px i { background: currentColor; display: block; }
+.kt-px.ink { color: var(--ink); } .kt-px.lime { color: var(--lime); } .kt-px.red { color: var(--red); }
+.kt-px.lime i, .kt-px.red i { box-shadow: 0 0 6px currentColor; }
+.kt-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.kt-tx b { font: 500 0.9375rem/1.2 var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kt-t.tone-red .kt-tx b .v { color: var(--red); } .kt-t.tone-lime .kt-tx b .v { color: var(--lime); }
+.kt-tx > span { font: 400 0.75rem/1.3 var(--mono); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kt-act { font: 500 0.8125rem var(--sans); color: var(--ink); background: rgba(255, 255, 255, 0.07); padding: 7px 10px; text-decoration: none; white-space: nowrap; transition: background-color 0.16s, color 0.16s; }
+.kt-act:hover { background: var(--lime); color: #0c1400; }
+.kt-x { width: 32px; height: 32px; color: var(--mute); font-size: 1.125rem; transition: color 0.16s; }
+.kt-x:hover { color: var(--ink); }
+.kt :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .kt-t { transition: opacity 0.2s linear; }
+  .kt-t.enter { transform: none; }
+}

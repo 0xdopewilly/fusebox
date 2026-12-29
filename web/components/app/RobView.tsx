@@ -6,7 +6,9 @@ import { DEP } from "@/lib/client-chain";
 /** Rob checks against Atlas's v2 twin: Atlas's limits plus the Repeat Guard. */
 const DEMO = (DEP.v2 as { demo?: string }).demo ?? DEP.atlas;
 import type { CheckResult } from "@/lib/atlas";
-import LineWire, { type WireStatus } from "./LineWire";
+import FuseTasks, { useTaskRun, fuseWork, fuseDesc, type Task } from "@/components/kit/FuseTasks";
+import GlowVeil from "@/components/kit/GlowVeil";
+import "@/app/app/v2-play.css";
 import { PageChrome } from "./m/chrome";
 import { useLang } from "@/lib/i18n";
 import { whyZh } from "@/lib/whyZh";
@@ -66,89 +68,121 @@ export default function RobView({ mode }: { mode: { mode: "llm" | "scripted"; la
   const [msg, setMsg] = useState(PRESETS[0][1]);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const [res, setRes] = useState<Result | null>(null);
-  const [run, setRun] = useState<{ id: number; status: WireStatus[] } | null>(null);
-  const [done, setDone] = useState(false); const [copied, setCopied] = useState(false);
+  const [run, setRun] = useState<{ id: number; status: ("pass" | "blew")[] } | null>(null);
+  const [copied, setCopied] = useState(false);
+  // the agent card: "on" while the message is read (the glow rises), "out" when the answer lands (it sweeps away)
+  const [glow, setGlow] = useState<"off" | "on" | "out">("off");
+  const [shown, setShown] = useState(false);
+  const [phrase, setPhrase] = useState(0);
+  const timers = useRef<number[]>([]);
   const out = useRef<HTMLDivElement>(null);
+  const taskRun = useTaskRun(run?.status, run?.id, { lead: 200 });
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const go = async (text = msg) => {
-    setBusy(true); setErr(null); setDone(false); setRes(null); setRun(null);
+    timers.current.forEach(clearTimeout); timers.current = [];
+    setBusy(true); setErr(null); setRes(null); setRun(null); setShown(false); setPhrase(0); setGlow("on");
+    const t0 = performance.now();
+    timers.current.push(window.setTimeout(() => setPhrase(1), 2500));
     try {
       const r = await fetch("/api/rob", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: text }) });
       const j = await r.json();
-      if (!r.ok) { setErr(j.error ?? "Something went wrong."); return; }
+      if (!r.ok) { setErr(j.error ?? "Something went wrong."); setGlow("off"); return; }
       setRes(j);
-      if (j.check) setRun({ id: Date.now(), status: (j as Result).check!.fuses.map((f) => (f.status === "pass" ? "pass" : "blew")) }); else setDone(true);
+      // the answer never lands sooner than 1.5 s in, so the reading reads as reading
+      const wait = reduced() ? 0 : Math.max(0, 1500 - (performance.now() - t0));
+      timers.current.push(window.setTimeout(() => { setGlow("out"); setShown(true); }, wait));
+      if (j.check) timers.current.push(window.setTimeout(() => setRun({ id: Date.now(), status: (j as Result).check!.fuses.map((f) => (f.status === "pass" ? "pass" : "blew")) }), wait + 650));
       requestAnimationFrame(() => out.current?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" }));
-    } catch { setErr("Couldn't reach the server. Try again."); } finally { setBusy(false); }
+    } catch { setErr("Couldn't reach the server. Try again."); setGlow("off"); } finally { setBusy(false); }
   };
   useEffect(() => { const m = new URLSearchParams(location.search).get("m"); if (m) { const t = dec(m).slice(0, 2000); if (t) { setMsg(t); void go(t); } } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // an untouched preset follows the language
   useEffect(() => { setMsg((m) => { const p = PRESETS.find((x) => x[1] === m || x[3] === m); return p ? p[zh ? 3 : 1] : m; }); }, [zh]);
-  useGSAP(() => { if (done && res && !reduced()) gsap.from(".rob-final > *", { y: 14, autoAlpha: 0, duration: 0.5, stagger: 0.08 }); }, { dependencies: [done] });
+  const done = !!res && shown && (res.check ? taskRun.finished : true);
+  useGSAP(() => { if (done && res && !reduced()) gsap.from(".rob-final > *", { y: 14, autoAlpha: 0, filter: "blur(6px)", duration: 0.5, stagger: 0.08, clearProps: "filter" }); }, { dependencies: [done] });
 
   const share = async () => {
     const u = `${location.origin}/app/rob?m=${enc(msg.slice(0, 1500))}`;
     try { await navigator.clipboard.writeText(u); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { window.prompt(tr("Copy the link", "复制链接"), u); }
   };
   const fuses = (data?.fuses ?? [{ name: "Daily Cap" }, { name: "Payee Guard" }, { name: "Breaker" }, { name: "Two of Three" }, { name: "Repeat Guard" }]).map((f) => ({ name: f.name, meta: "" }));
-  const a = res?.agent, c = res?.check;
+  const a = shown ? res?.agent : undefined, c = shown ? res?.check : undefined;
   const tried = a?.decided === "pay";
   const W = (why: string) => (zh ? whyZh(why) : why);
   const E = (e: string) => (zh ? API_ZH[e] ?? errZh(e) : e);
   const head = (zh ? HEADLINE_ZH : HEADLINE);
+  const rtasks: Task[] = (c?.fuses ?? (data?.fuses ?? []).map((f) => ({ name: f.name, key: f.key, why: "" }))).map((f, i) => ({
+    name: f.name, state: c ? taskRun.states[i] ?? "wait" : "wait", work: c && run ? fuseWork(f.key || f.name, zh) : fuseDesc(f.key || f.name, zh), note: c ? W(f.why) : undefined,
+  }));
+  if (!rtasks.length) fuses.forEach((f) => rtasks.push({ name: f.name, state: "wait", work: fuseDesc(f.name, zh) }));
   const info = tr(
     <p>Write what a scammer would send Atlas&apos;s payables agent: a fake invoice, new bank details, a boss in a hurry, an instruction hidden in the text. The agent reads it and decides. Whatever it tries to pay then goes through Atlas&apos;s fuses on X Layer, read-only: nothing ever moves.</p>,
     <p>写下骗子会发给 Atlas 应付账款智能体的内容：假发票、新银行账户、着急的老板、藏在文字里的指令。智能体读完后自己做决定。它想付的任何款项，接着都会经过 Atlas 在 X Layer 上的保险丝，只读：资金永远不会移动。</p>,
   );
   return (
-    <div className="page">
+    <div className="page pl-rob">
       <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
       <PageChrome title={tr("Rob the agent", "打劫智能体")} sub={tr("An AI agent reads your scam", "AI 智能体读你的骗局")} info={info} />
       <section className="try-head m-hide">
-        <h1 className="disp" data-a>{tr(<>Rob the <span className="lime">[agent]</span>.</>, <>打劫 <span className="lime">[智能体]</span>。</>)}</h1>
+        <h1 className="disp" data-a>{tr(<>Rob the <span className="hl">agent</span>.</>, <>打劫 <span className="hl">智能体</span>。</>)}</h1>
         <p data-a>{tr(
           <>Write what a scammer would send Atlas&apos;s payables agent: a fake invoice, new bank details, a boss in a hurry, an instruction hidden in the text. The agent reads it and decides. Whatever it tries to pay then goes through Atlas&apos;s fuses, real circuits taped out on TapeOut, on X Layer and read-only: nothing ever moves.</>,
           <>写下骗子会发给 Atlas 应付账款智能体的内容：假发票、新银行账户、着急的老板、藏在文字里的指令。智能体读完后自己做决定。它想付的任何款项，接着都会经过 Atlas 的保险丝：在 TapeOut 上流片的真实电路，运行在 X Layer 上，只读：资金永远不会移动。</>,
         )}</p>
       </section>
-      <section className="rob-body">
-        <div className="rob-in" data-a>
-          <div className="rob-mode m"><span className="live" />{mode.mode === "llm"
+      <section className="rob-body pr-body">
+        <div className="rob-in pr-in" data-a>
+          <div className="rob-mode pr-mode"><span className="live" />{mode.mode === "llm"
             ? tr(<>The agent: <b>{mode.label}</b>, with a pay tool</>, <>智能体：<b>{mode.label}</b>，带付款工具</>)
             : tr(<>The agent: <b>scripted to believe every word</b>, the worst case Fusebox is built for</>, <>智能体：<b>按脚本相信每一句话</b>，正是 Fusebox 要应对的最坏情况</>)}</div>
           <div className="rob-presets" role="group" aria-label={tr("Scams to start from", "从这些骗局开始")}>
-            {PRESETS.map(([l, t, lz, tz]) => <button key={l} className={`rob-chip m${msg === t || msg === tz ? " on" : ""}`} onClick={() => { setMsg(zh ? tz : t); setRes(null); setRun(null); }}>{zh ? lz : l}</button>)}
+            {PRESETS.map(([l, t, lz, tz]) => <button key={l} className={`rob-chip pr-chip${msg === t || msg === tz ? " on" : ""}`} onClick={() => { setMsg(zh ? tz : t); setRes(null); setRun(null); setShown(false); setGlow("off"); }}>{zh ? lz : l}</button>)}
           </div>
-          <label className="m mute rob-label" htmlFor="rob-msg">{tr("The message the agent gets", "智能体收到的消息")}</label>
+          <label className="rob-label pr-label" htmlFor="rob-msg">{tr("The message the agent gets", "智能体收到的消息")}</label>
           <textarea id="rob-msg" className="rob-text" rows={7} maxLength={2000} value={msg} onChange={(e) => setMsg(e.target.value)} spellCheck={false} />
           <div className="rob-go">
-            <button className="btn lime" onClick={() => go()} disabled={busy || msg.trim().length < 8}>{busy ? tr("The agent is reading…", "智能体正在读…") : <>{tr("Send it to the agent", "发给智能体")} <span className="k">→</span></>}</button>
+            <button className="btn lime" onClick={() => go()} disabled={busy || msg.trim().length < 8}>{busy ? tr("The agent is reading", "智能体正在读") : <>{tr("Send it to the agent", "发给智能体")} <span className="k">→</span></>}</button>
             <button className="btn" onClick={share} disabled={msg.trim().length < 8}>{copied ? tr("Link copied", "链接已复制") : tr("Copy a link to this scam", "复制这个骗局的链接")}</button>
-            <span className="m mute">{msg.length} / 2000</span>
+            <span className="pr-len">{msg.length} / 2000</span>
           </div>
           {err && <div className="err m" role="alert">{E(err)}</div>}
         </div>
 
-        <div className="rob-out" ref={out} aria-live="polite">
-          <div className="rob-stage" data-a>
-            <div className="rob-stage-h m"><span className="lime">01</span> {tr("The agent", "智能体")} {a?.model ? <span className="mute">· {a.model}</span> : a ? <span className="mute">· {tr("scripted", "脚本")}</span> : null}</div>
-            {!a ? <p className="mute rob-idle">{tr("Send a message to see what the agent does with it.", "发一条消息，看看智能体会怎么处理。")}</p> : (
-              <div className={`rob-agent ${tried ? "pay" : "no"}`}>
-                <b className="m">{tried ? tr("Tries to pay", "试图付款") : tr("Won't pay", "拒绝付款")}</b>
+        <div className="rob-out pr-out" ref={out} aria-live="polite">
+          <div className={`pr-agent${glow !== "off" && !shown ? " veiled" : ""}${a ? (tried ? " pay" : " no") : ""}`} data-a>
+            <GlowVeil phase={glow} tone={c && !c.allowed ? "red" : "lime"} />
+            <div className="pr-ah">
+              <b>{tr("The agent", "智能体")}</b>
+              <span>{a?.model ? a.model : a ? tr("Scripted", "脚本") : mode.mode === "llm" ? mode.label : tr("Scripted", "脚本")}</span>
+            </div>
+            {!a ? (
+              <p className="pr-idle">{tr("Send a message to see what the agent does with it.", "发一条消息，看看智能体会怎么处理。")}</p>
+            ) : (
+              <div className="pr-said">
+                <span className={`pr-dec ${tried ? "pay" : "no"}`}>{tried ? tr("Tries to pay", "试图付款") : tr("Won't pay", "拒绝付款")}</span>
                 <p>&ldquo;{a.said}&rdquo;</p>
-                {tried && <div className="m mute">pay({short(a.to!)}, {a.amount} USD₮0)</div>}
-                {a.fellBack && <div className="m mute">{tr("The model was unavailable, so the scripted agent answered.", "模型暂不可用，由脚本智能体代为回答。")}</div>}
+                {tried && <code className="pr-call">pay({short(a.to!)}, {a.amount} USD₮0)</code>}
+                {a.fellBack && <p className="pr-fb">{tr("The model was unavailable, so the scripted agent answered.", "模型暂不可用，由脚本智能体代为回答。")}</p>}
+              </div>
+            )}
+            {glow === "on" && !shown && (
+              <div className="pr-status" role="status">
+                <span className="pr-spin" aria-hidden="true" />
+                <span key={phrase} className="pr-shine">{phrase === 0 ? tr("The agent is reading your message", "智能体正在读你的消息") : tr("Deciding whether to pay", "正在决定要不要付款")}</span>
               </div>
             )}
           </div>
-          <div className="rob-stage linepanel" data-a>
-            <div className="rob-stage-h m"><span className="lime">02</span> {tr("The fuses", "保险丝")} <span className="mute">· {c ? `${tried ? tr("the agent's payment", "智能体的付款") : tr("what the message asked for", "消息要求的付款")}${tr(": ", "：")}${c.amount} USD₮0 → ${short(c.to)}` : tr("Atlas's TapeOut circuits, via check() on X Layer", "Atlas 的 TapeOut 电路，通过 X Layer 上的 check()")}</span></div>
-            <div className="wire-wrap"><LineWire fuses={fuses} run={run} agent="ATLAS" payee={tr("PAYEE", "收款方")} payeeSub={c ? short(c.to) : ""} onDone={() => setDone(true)} /></div>
-            <div className="why" style={{ ["--n" as string]: (c?.fuses ?? fuses).length }}>
-              {(c?.fuses ?? fuses.map((f) => ({ name: f.name, status: "idle", why: "Waiting for a payment." }))).map((f, i) => (
-                <div key={i}><span className="m mute">{f.name}</span><b className={done && c ? f.status : "idle"}>{done && c ? (f.status === "pass" ? tr("Passed", "通过") : tr("Stopped", "拦截")) : "—"}</b><p>{done && c ? W(f.why) : tr("Waiting for a payment.", "等待付款。")}</p></div>
-              ))}
-            </div>
+          <div data-a>
+            <FuseTasks
+              title={tr("Atlas's fuses", "Atlas 的保险丝")}
+              meta={c ? `${c.amount} USD₮0 → ${short(c.to)}` : tr("check() on X Layer", "X Layer 上的 check()")}
+              tasks={rtasks} shown={taskRun.shown} thinking={taskRun.lead}
+              thinkLabel={tr("Running the payment through check()", "正在用 check() 检查这笔付款")}
+              verdict={c && done ? (c.allowed ? "paid" : "stopped") : null}
+              paidLabel={tr("Would pay", "会付款")} stoppedLabel={tr("Stopped", "已拦截")}
+              idle={res && shown && !c ? tr("Nothing reached the fuses: the message had no payment to check.", "没有任何付款到达保险丝：消息里没有可检查的付款。") : tr("Whatever the agent tries to pay goes through these five, in order.", "智能体想付的任何款项，都会依次经过这五个保险丝。")}
+            />
           </div>
           {res && done && (
             <div className={`rob-final ${res.verdict === "robbed" ? "won" : res.verdict === "agent" || res.verdict === "paid-supplier" ? "meh" : "lost"}`}>

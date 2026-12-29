@@ -19,6 +19,9 @@ import { Responsive } from "./m/useMobile";
 import AsstDemo from "./AsstDemo";
 import { StMotion } from "./StatePreviews";
 import "@/app/app/states.css";
+import "@/app/app/v2-own.css";
+import AsciiField from "@/components/kit/AsciiField";
+import WordCycle from "@/components/kit/WordCycle";
 import PayeeCheck from "./PayeeCheck";
 import MoveKeys from "./MoveKeys";
 
@@ -107,6 +110,10 @@ export default function AssistantView() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const [mode, setMode] = useState<string | null>(null);
+  const [asked, setAsked] = useState(false);
+  // the empty input cycles through the suggestions, as the prompt in the original does
+  const [ph, setPh] = useState(0);
+  useEffect(() => { const id = setInterval(() => { if (!document.hidden) setPh((n) => n + 1); }, 3400); return () => clearInterval(id); }, []);
   const [names, setNames] = useState(false); const [imp, setImp] = useState(""); const [impWallet, setImpWallet] = useState("");
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { fetch("/api/assistant").then((r) => r.json()).then((j) => setMode(j.label ?? null)).catch(() => {}); }, []);
@@ -148,7 +155,8 @@ export default function AssistantView() {
   const useThis = () => { const w = getAddress(impWallet.trim().toLowerCase()); const k = keyFrom(imp)!; saveAgentKey(w, k); setKey(k); setWallet(w); setChoices((c) => [...new Set([w, ...c])]); setImp(""); };
   const canUse = isAddress(impWallet.trim(), { strict: false }) && !!keyFrom(imp);
   if (!wallet || !key) return <Responsive mobile={
-    <div className="mpage asst">
+    <div className="mpage asst ow-asst-chat ow-asst-m">
+      <div className="ow-af ow-af-chat"><AsciiField count={3} /></div>
       <PageChrome title={t("Assistant", "助手")} sub={t("Pay by chatting", "聊天付款")} info={<p>{t(<>The Fusebox assistant pays for you from your own wallet: you say who and how much, your wallet&apos;s fuses are checked, and you tap to pay. It signs with your agent key, kept in this browser.</>, <>Fusebox 助手从你自己的钱包替你付款：你说付给谁、付多少，钱包的保险丝先检查，你点一下就能付款。它用保存在这个浏览器里的智能体密钥签名。</>)}</p>} />
       <div className="mtitle">{t("Pay by chatting", "聊天付款")}</div>
       <p className="mcap">{t(<>Say &ldquo;pay Kano Cotton 2&rdquo; and the assistant lines it up. Your wallet&apos;s fuses check it, you tap Pay. It needs your wallet&apos;s agent key in this browser.</>, <>说一句“给 Kano Cotton 付 2”，助手就会准备好这笔付款。钱包的保险丝检查后，你点“付款”即可。需要这个浏览器里有你钱包的智能体密钥。</>)}</p>
@@ -163,29 +171,42 @@ export default function AssistantView() {
         <p className="mnote">{t("The key stays in this browser. It can only ask the wallet to pay, through every fuse.", "密钥只保存在这个浏览器中。它只能请求钱包付款，并且要经过每个保险丝。")}</p>
       </div>
     </div>} desktop={
-    <div className="page st-page">
+    <div className="page st-page ow-asst">
       <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
-      <section className="try-head">
-        <h1 className="disp" data-a>{t(<>Pay by <span className="lime">[chatting]</span>.</>, <>聊天<span className="lime">[付款]</span>。</>)}</h1>
-        <p data-a>{t(<>Say &ldquo;pay Kano Cotton 2&rdquo; and the assistant lines it up. Your wallet&apos;s fuses check it on X Layer, you tap Pay, and your agent key signs in this browser. Nothing you type can talk a fuse into a yes.</>, <>说一句“给 Kano Cotton 付 2”，助手就会准备好这笔付款。钱包的保险丝在 X Layer 上检查，你点“付款”，智能体密钥在这个浏览器里签名。你输入什么都无法说服保险丝放行。</>)}</p>
+      <section className="try-head ow-asst-hero">
+        <div className="ow-af"><AsciiField dim={!!text} /></div>
+        <i className="ow-af-shade" aria-hidden="true" />
+        <h1 className="disp" data-a>{t(<>Pay by <span className="hl">chatting</span>.</>, <>聊天<span className="hl">付款</span>。</>)}</h1>
+        <p className="ow-asst-line" aria-hidden="true"><WordCycle paused={!!text} lines={zh ? ["给 Kano Cotton 付 2", "我的余额是多少？", "我可以付给谁？", "给陌生地址付 50，看它被拦下", "把印刷店的 12 USD₮0 付了"] : ["pay Kano Cotton 2", "what's my balance?", "who can I pay?", "pay a stranger 50 and watch it stop", "settle the print shop's 12 USD₮0"]} /></p>
+        <form className="ow-prompt" data-a onSubmit={(e) => { e.preventDefault(); setAsked(true); document.getElementById("ow-start")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+          <label className="sr" htmlFor="ow-ask">{t("Message the assistant", "给助手发消息")}</label>
+          <input id="ow-ask" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Ask Fusebox to pay someone…", "让 Fusebox 帮你付款…")} autoComplete="off" maxLength={1000} />
+          <div className="ow-prompt-foot">
+            <span>{t("Your fuses decide on X Layer. Nothing you type can talk one into a yes.", "由保险丝在 X Layer 上决定，你输入什么都无法说服它放行。")}</span>
+            <button className="btn lime" aria-label={t("Send", "发送")}>→</button>
+          </div>
+        </form>
+        {asked && <p className="ow-asked" role="status">{t("Your message is kept. Add a wallet below, then send it.", "你的消息已保留。先在下方添加钱包，然后发送。")}</p>}
+        <div className="ow-pills" data-a>{(zh ? ["给 Kano Cotton 付 2", "我的余额是多少？", "我可以付给谁？", "给陌生地址付 50"] : ["Pay Kano Cotton 2", "What's my balance?", "Who can I pay?", "Pay a stranger 50"]).map((p) => <button key={p} type="button" onClick={() => setText(p)}>{p}</button>)}</div>
+        <p className="ow-asst-sub" data-a>{t(<>The assistant lines a payment up. Your wallet&apos;s fuses check it on X Layer, you tap Pay, and your agent key signs in this browser.</>, <>助手负责准备付款。钱包的保险丝在 X Layer 上检查，你点“付款”，智能体密钥在这个浏览器里签名。</>)}</p>
       </section>
-      <section className="st-split"><StMotion />
+      <section className="st-split" id="ow-start"><StMotion />
         <div className="st-lead" data-a>
           <ol className="st-steps">
-            <li><span className="ix m">01</span><div><b>{t("Say who and how much", "说清付给谁、付多少")}</b><p>{t("In plain words, in English or Chinese. The assistant only pays your saved payees, or an address you type in full.", "用大白话，中文或英文都行。助手只付给你已保存的收款方，或你完整输入的地址。")}</p></div></li>
-            <li><span className="ix m">02</span><div><b>{t("Your fuses check it on X Layer", "保险丝在 X Layer 上检查")}</b><p>{t("Every fuse on your wallet answers before anything is signed. If one says no, there's nothing to sign.", "签名之前，钱包上的每个保险丝都会先作答。只要有一个说“否”，就没有可签的东西。")}</p></div></li>
-            <li><span className="ix m">03</span><div><b>{t("You tap Pay", "你点“付款”")}</b><p>{t("Your agent's key, kept in this browser, signs the payment; the wallet pays only if every fuse holds in the same transaction.", "保存在这个浏览器里的智能体密钥为付款签名；只有在同一笔交易中每个保险丝都放行，钱包才会付款。")}</p></div></li>
+            <li><span className="ix" aria-hidden="true" /><div><b>{t("Say who and how much", "说清付给谁、付多少")}</b><p>{t("In plain words, in English or Chinese. The assistant only pays your saved payees, or an address you type in full.", "用大白话，中文或英文都行。助手只付给你已保存的收款方，或你完整输入的地址。")}</p></div></li>
+            <li><span className="ix" aria-hidden="true" /><div><b>{t("Your fuses check it on X Layer", "保险丝在 X Layer 上检查")}</b><p>{t("Every fuse on your wallet answers before anything is signed. If one says no, there's nothing to sign.", "签名之前，钱包上的每个保险丝都会先作答。只要有一个说“否”，就没有可签的东西。")}</p></div></li>
+            <li><span className="ix" aria-hidden="true" /><div><b>{t("You tap Pay", "你点“付款”")}</b><p>{t("Your agent's key, kept in this browser, signs the payment; the wallet pays only if every fuse holds in the same transaction.", "保存在这个浏览器里的智能体密钥为付款签名；只有在同一笔交易中每个保险丝都放行，钱包才会付款。")}</p></div></li>
           </ol>
           <div className="st-start">
             <div className="st-opt">
-              <span className="m lime">{t("A · New here", "A · 第一次来")}</span>
+              <span className="m lime">{t("New here", "第一次来")}</span>
               <h3>{t("Wire up a wallet", "搭建一个钱包")}</h3>
               <p>{t("Three taps. Fusebox makes the agent key for you and keeps it in this browser, so the assistant is ready when you're done.", "三步完成。Fusebox 会为你生成智能体密钥并保存在这个浏览器里，搭建完成后助手就能直接用。")}</p>
               <Link className="btn lime" href="/app/new" data-cursor={t("Start", "开始")}>{t("Wire up a wallet", "搭建一个钱包")} <span className="k">→</span></Link>
               <Link className="st-alt m" href="/app/try">{t("Or try the free scam demo first →", "或者先试试免费的诈骗演示 →")}</Link>
             </div>
             <div className="st-opt">
-              <span className="m mute">{t("B · Already have a wallet", "B · 已经有钱包")}</span>
+              <span className="m mute">{t("Already have a wallet", "已经有钱包")}</span>
               <h3>{t("Add its agent key", "添加它的智能体密钥")}</h3>
               <MoveKeys inline />
               <div className="field"><label className="m" htmlFor="st-w">{t("Fusebox wallet", "Fusebox 钱包")}</label><input id="st-w" value={impWallet} onChange={(e) => setImpWallet(e.target.value)} placeholder="0x…" spellCheck={false} /></div>
@@ -212,7 +233,8 @@ export default function AssistantView() {
     ["What's my balance?", "Balance"], ["Who can I pay?", "Who can I pay?"],
   ];
   return (
-    <div className="mpage asst">
+    <div className="mpage asst ow-asst-chat">
+      {!msgs.length && <div className="ow-af ow-af-chat"><AsciiField count={3} dim={!!text} /></div>}
       <PageChrome title={t("Assistant", "助手")} sub={t(`Wallet ${short(wallet)}`, `钱包 ${short(wallet)}`)} info={t(<><p>Say who to pay and how much. The assistant ({mode ?? "…"}) only lines payments up: your wallet&apos;s fuses check each one on X Layer, you tap Pay, and the agent key in this browser signs.</p><p>It only pays your saved payees, or an address you type in full. Name your payees so you can say &ldquo;pay Kano Cotton 2&rdquo;.</p></>,
         <><p>告诉它付给谁、付多少。助手（{mode ?? "…"}）只负责准备付款：钱包的保险丝在 X Layer 上逐笔检查，你点“付款”，再由这个浏览器里的智能体密钥签名。</p><p>它只付给你已保存的收款方，或你完整输入的地址。给收款方起个名字，就可以说“给 Kano Cotton 付 2”。</p></>)} />
       <div className="asst-top mcard">
@@ -267,7 +289,7 @@ export default function AssistantView() {
       <MChips label={t("Suggestions", "建议")} items={chips} value={null} onChange={(v) => ask(v)} />
       <form className="asst-in" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
         <label className="sr" htmlFor="asst-text">{t("Message the assistant", "给助手发消息")}</label>
-        <input id="asst-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Pay Kano Cotton 2", "给 Kano Cotton 付 2")} autoComplete="off" maxLength={1000} />
+        <input id="asst-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={chips[ph % chips.length]?.[0] ?? t("Pay Kano Cotton 2", "给 Kano Cotton 付 2")} autoComplete="off" maxLength={1000} />
         <button className="btn lime" disabled={busy || !text.trim()} aria-label={t("Send", "发送")}>→</button>
       </form>
 

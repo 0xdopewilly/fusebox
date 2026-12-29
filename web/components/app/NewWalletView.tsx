@@ -14,6 +14,8 @@ import { useMarket } from "@/lib/useMarket";
 import { useWallet } from "./WalletProvider";
 import ConnectChoices from "./ConnectChoices";
 import { Responsive } from "./m/useMobile";
+import StepList from "@/components/kit/StepList";
+import "@/app/app/v2-own.css";
 import { PageChrome } from "./m/chrome";
 import { MRow, MSheet, MSticky, MChips } from "./m/ui";
 import { Glyph, Plate, type GlyphName } from "./Pixel";
@@ -163,6 +165,9 @@ export default function NewWalletView() {
   }, []);
   const [bal, setBal] = useState<{ okb: bigint; usdt: bigint } | null>(null);
   const [made, setMade] = useState<Ctx | null>(null);
+  // desktop: one step open at a time; start on the agent once an owner is connected
+  const [stepOpen, setStepOpen] = useState(0);
+  useEffect(() => { if (account) setStepOpen((o) => (o === 0 ? 1 : o)); }, [account]);
 
   useEffect(() => { if (account && !approvers[0]) setApprovers((a) => [account, a[1], a[2]]); }, [account]); // eslint-disable-line react-hooks/exhaustive-deps
   // arriving from the line simulator (?f=fuseId:a:b,…): start with the line that was tested
@@ -419,7 +424,8 @@ export default function NewWalletView() {
   useSwapIn(step, stepBox, stepDir.current);
 
   const mobileView = (
-    <div className="mpage wzm">
+    <div className="mpage wzm ow-new ow-mnew" style={{ "--ow-l": ["#bbfe2f", "#eaffc0", "#2f6b12", "#8fd11c", "#bbfe2f", "#eaffc0"][step % 6] } as React.CSSProperties}>
+      <i className="ow-mlight" aria-hidden="true" />
       <PageChrome title={tr("Wire up", "搭建钱包")} sub={made?.wallet ? tr("Done", "完成") : tr(`Step ${step + 1} of ${STEPS.length} · ${STEPS[step]}`, `第 ${step + 1} 步，共 ${STEPS.length} 步 · ${STEPS[step]}`)}
         info={tr(<><p>Your agent gets a key that can only pay through the fuses you pick. You stay the owner: you set the limits, save payees, and reset a blown fuse.</p><p>Each fuse is a TapeOut circuit on X Layer. A payment needs a yes from every fuse, and each check pays the fuse&apos;s designer. Everything runs on X Layer mainnet; gas is a tiny fraction of a cent.</p></>,
           <><p>你的智能体会拿到一个密钥，只能通过你选的保险丝付款。你仍是所有者：由你设定限额、保存收款方、重置已熔断的保险丝。</p><p>每个保险丝都是 X Layer 上的一个 TapeOut 电路。一笔付款需要每个保险丝都说“是”，每次检查都会向保险丝的设计者付费。一切都在 X Layer 主网上运行；gas 远不到一美分。</p></>)} />
@@ -599,10 +605,10 @@ export default function NewWalletView() {
   );
 
   return <Responsive mobile={mobileView} desktop={
-    <div className="page">
+    <div className="page ow-new">
       <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
       <section className="try-head">
-        <h1 className="disp" data-a>{tr(<>Wire up a <span className="lime">[wallet]</span>.</>, <>搭建一个<span className="lime">[钱包]</span>。</>)}</h1>
+        <h1 className="disp" data-a>{tr(<>Wire up a <span className="hl">wallet</span>.</>, <>搭建一个<span className="hl">钱包</span>。</>)}</h1>
         <p data-a>{tr("Your agent gets a key that can only pay through the fuses you pick. You stay the owner: you set the limits, save payees, and reset a blown fuse. Everything runs on X Layer mainnet.", "你的智能体会拿到一个密钥，只能通过你选的保险丝付款。你仍是所有者：由你设定限额、保存收款方、重置已熔断的保险丝。一切都在 X Layer 主网上运行。")}</p>
       </section>
       <section className="need-box" data-a aria-label={tr("Before you start", "开始之前")}>
@@ -613,35 +619,27 @@ export default function NewWalletView() {
       <section className="wz">
         <div className="wz-main" data-a>
           {modeSwitch}
-          <div className={`wz-sec${account ? "" : " off"}`}>
-            <div className="ix">01</div>
-            <div>
-              <h3>{tr("Connect the owner", "连接所有者")}</h3>
+          <StepList open={stepOpen} setOpen={setStepOpen} doneLabel={tr("Review on the right", "在右侧检查")}
+            nextLabel={(s) => tr(`Next: ${s.short}`, `下一步：${s.short}`)} stepWord={(i, n) => tr(`Step ${i} of ${n}`, `第 ${i} 步，共 ${n} 步`)}
+            steps={[
+              { key: "owner", short: tr("Owner", "所有者"), icon: <Glyph name="key" size={14} color="currentColor" />, done: !!account, title: tr("Connect the owner", "连接所有者"), note: account ? short(account) : tr("Not connected", "未连接"), body: <>
               {account ? <p className="lead">{tr(<>Owner: <span className="m lime">{account}</span>. Only this address can change the wallet&apos;s fuses, payees and limits.</>, <>所有者：<span className="m lime">{account}</span>。只有这个地址能修改钱包的保险丝、收款方和限额。</>)}</p> : (
                 <>
                   <p className="lead">{tr("The wallet you connect becomes the owner. OKX Wallet works best on X Layer.", "你连接的钱包将成为所有者。在 X Layer 上推荐使用 OKX Wallet。")}</p>
                   <ConnectChoices cta="" />
                 </>
               )}
-            </div>
-          </div>
-          <div className="wz-sec">
-            <div className="ix">02</div>
-            <div>
-              <h3>{tr("Name the agent", "指定智能体")}</h3>
+              </> },
+              { key: "agent", short: tr("Agent", "智能体"), icon: <Glyph name="rob" size={14} color="currentColor" />, done: !agentErr, title: tr("Name the agent", "指定智能体"), note: agent.trim() && !agentErr ? short(agent.trim()) : tr("No agent yet", "还没有智能体"), body: <>
               <p className="lead">{tr(<>The address your AI agent signs with. It can do exactly one thing: ask this wallet to pay, through every fuse. It can&apos;t change a fuse, a limit or a payee.</>, <>你的 AI 智能体用来签名的地址。它只能做一件事：请求这个钱包付款，并且要经过每个保险丝。它不能修改保险丝、限额或收款方。</>)}</p>
               {keyLive ? <KeyCard k={keyLive} keep={keepKey} setKeep={setKeepKey} /> : <>
                 <button className="btn lime" onClick={makeKey} style={{ marginBottom: 14 }}>{tr("Make an agent key for me", "帮我生成智能体密钥")} <span className="k">→</span></button>
                 <div className="field m"><label>{tr(<>Or paste your agent&apos;s address</>, <>或粘贴你的智能体地址</>)}</label><input aria-label={tr("Agent address", "智能体地址")} value={agent} onChange={(e) => setAgent(e.target.value)} placeholder="0x…" spellCheck={false} /></div>
               </>}
               {keyLive && <button className="linkbtn m" style={{ marginTop: 10 }} onClick={() => { setGenKey(null); savePendingKey(null); setAgent(""); }}>{tr("Use my own agent address instead", "改用我自己的智能体地址")}</button>}
-            </div>
-          </div>
-          <div className="wz-sec">
-            <div className="ix">03</div>
-            <div>
+              </> },
+              { key: "line", short: quick ? tr("What it does", "用途") : tr("Fuses", "保险丝"), icon: <Glyph name="studio" size={14} color="currentColor" />, done: Object.values(on).some(Boolean), title: quick ? tr("What does your agent do?", "你的智能体做什么？") : tr("Pick the fuses", "选择保险丝"), note: tr(`${Object.values(on).filter(Boolean).length} fuses`, `${Object.values(on).filter(Boolean).length} 个保险丝`), body: <>
               {quick ? <>
-              <h3>{tr("What does your agent do?", "你的智能体做什么？")}</h3>
               <p className="lead">{tr("Pick a template. It fills in fuses and limits that fit, and you can change any of it under Every setting.", "选一个模板。它会填好合适的保险丝和限额，你可以在“全部设置”里修改其中任何一项。")}</p>
               {tplCards(false)}
               <div className="fopt"><span /><div>
@@ -656,7 +654,6 @@ export default function NewWalletView() {
               {on["per-payment-cap"] && <div className="fopt"><span /><div><h4>{tr("How much in one payment, at most?", "单笔最多付多少？")}</h4><p>{tr("The Per-Payment Cap stops any single payment over this, whatever was spent today.", "无论当天已付多少，Per-Payment Cap 都会拦截超过这个数的单笔付款。")}</p><div className="prow"><Field label={tr("At most per payment", "单笔上限")} suffix="USD₮0" v={per} set={setPer} /></div></div></div>}
               {tplApproval && <div className="fopt"><span /><div><h4>{tr("Two people for big payments", "大额付款需两人同意")} {!mustApprove && <small>{tr("optional", "可选")}</small>}</h4><p>{approvalSay}</p>{quickApprovers}</div></div>}
               </> : <>
-              <h3>{tr("Pick the fuses", "选择保险丝")}</h3>
               <p className="lead">{tr(<>Each fuse is a TapeOut circuit on X Layer. A payment needs a yes from every fuse you splice in, and each check pays the fuse&apos;s designer.</>, <>每个保险丝都是 X Layer 上的一个 TapeOut 电路。一笔付款需要你接入的每个保险丝都说“是”，每次检查都会向保险丝的设计者付费。</>)}</p>
               <GuardrailsCard onApply={(g) => {
                 setOn((o) => ({ ...o, "daily-cap": g.line.dailyCap.on, "payee-guard": g.line.payeeGuard.on, breaker: g.line.breaker.on, "approval-2of3": g.line.twoOfThree.on }));
@@ -681,12 +678,8 @@ export default function NewWalletView() {
                 </div>
               </div>
               </>}
-            </div>
-          </div>
-          <div className="wz-sec">
-            <div className="ix">04</div>
-            <div>
-              <h3>{tr("Fund it", "充值")}</h3>
+              </> },
+              { key: "fund", short: tr("Fund it", "充值"), icon: <Glyph name="receive" size={14} color="currentColor" />, done: Number(float) > 0 || Number(deposit) > 0, title: tr("Fund it", "充值"), note: tr(`${float || 0} USD₮0 to spend`, `可支出 ${float || 0} USD₮0`), body: <>
               {quick ? <>
               <p className="lead">{tr("The money your agent can spend goes into the wallet.", "智能体可以花的钱会存入钱包。")} {bal ? tr(<>You have <span className="m lime">{(Number(bal.usdt) / 1e6).toFixed(4)} USD₮0</span>.</>, <>你持有 <span className="m lime">{(Number(bal.usdt) / 1e6).toFixed(4)} USD₮0</span>。</>) : null}</p>
               <div className="prow"><Field label={tr("Money to spend", "可支出金额")} suffix="USD₮0" v={float} set={setFloat} /></div>
@@ -702,8 +695,8 @@ export default function NewWalletView() {
               <p className="m mute" style={{ marginTop: 8 }}>{tr(`Agent gas ≈ ${Math.max(0, Math.floor(Number(gas || 0) / GAS_PER_PAY))} payments. Your agent needs a little OKB to send its payments; set 0 if you fund it yourself.`, `智能体 gas ≈ ${Math.max(0, Math.floor(Number(gas || 0) / GAS_PER_PAY))} 笔付款。智能体需要一点 OKB 才能发出付款；如果你自己给它充值，填 0 即可。`)}</p>
               <label className="kc-keep" style={{ marginTop: 10 }}><input type="checkbox" checked={gasless} onChange={(e) => pickGasless(e.target.checked)} /> {tr(<><b>Gasless agent.</b> Your agent only signs each payment and Fusebox&apos;s relayer sends it and pays the gas, so the agent key never needs OKB. Your fuses judge it exactly the same. This adds FuseboxRelay as a second agent; you can switch it off any time under People.</>, <><b>免 Gas 智能体。</b>智能体只签名每笔付款，由 Fusebox 的中继器发送并支付 gas，所以智能体密钥永远不需要 OKB。保险丝的判断完全一样。这会把 FuseboxRelay 添加为第二个智能体；你随时可以在「成员」里关闭。</>)}</label>
               </>}
-            </div>
-          </div>
+              </> },
+            ]} />
         </div>
         <div className="wz-side" data-a ref={side}>
           <div className="summary">

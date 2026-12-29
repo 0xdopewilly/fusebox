@@ -1,4 +1,5 @@
 import "./app.css";
+import "./skin.css";
 import AppBar from "@/components/app/AppBar";
 import WalletProvider from "@/components/app/WalletProvider";
 import Dock from "@/components/app/Dock";

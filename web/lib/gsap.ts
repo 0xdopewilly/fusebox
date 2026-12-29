@@ -9,6 +9,8 @@ import { TextPlugin } from "gsap/TextPlugin";
 import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(ScrollTrigger, SplitText, ScrambleTextPlugin, DrawSVGPlugin, CustomEase, TextPlugin, useGSAP);
+// Animations target optional parts (empty lists, panels a page may not show); an absent target is expected, not an error.
+gsap.config({ nullTargetWarn: false });
 CustomEase.create("snap", "0.16,1,0.3,1");
 CustomEase.create("wire", "0.76,0,0.24,1");
 gsap.defaults({ ease: "snap", duration: 1 });

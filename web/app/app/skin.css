@@ -1,0 +1,161 @@
+/* The app's skin, loaded after app.css. Same rule as the landing page: current only flows where every fuse holds.
+   Lime is current going through (and the one action that matters on a screen); red is a fuse that blew; the rest is
+   black, white and grey. Square corners; sentence case; Big Shoulders for headings, IBM Plex for everything else. */
+:root {
+  --surface: #0e0e0d; --surface-2: #151514; --surface-3: #1c1c1b;
+  --line: rgba(255, 255, 255, 0.1); --line-2: rgba(255, 255, 255, 0.24);
+  --text-2: #c4c4be;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+html:has(.sidenav) .cursor, html:has(.sidenav) .lang-scan { display: none !important; }
+@media (pointer: fine) { html.has-cursor:has(.sidenav), html.has-cursor:has(.sidenav) canvas { cursor: auto; } html.has-cursor:has(.sidenav) :is(a, button, summary, label, [role="button"]) { cursor: pointer; } }
+.sidenav ~ .wipe { display: none; }
+.sidenav ~ #main .grid, .sidenav ~ #main .regmark { display: none; }
+
+/* ---------- type ---------- */
+.sidenav ~ #main .disp, .appbar .disp { text-transform: none; letter-spacing: -0.004em; font-variation-settings: "opsz" 72; }
+.sidenav ~ #main .m, .appbar .m, .sidenav .m { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.try-head { padding: 64px 0 40px; align-items: end; }
+.try-head h1 { font-size: clamp(56px, 6.8vw, 108px); line-height: 0.88; }
+.try-head p { color: var(--text-2); font-size: 16px; line-height: 1.55; }
+/* the one highlight: a word on a strip of lime tape (same as the landing page) */
+.sidenav ~ #main .hl { display: inline-block; background: var(--lime); color: var(--lime-ink); padding: 0.02em 0.1em 0; margin: 0 0.02em; transform: rotate(-1.6deg); line-height: 1; }
+.sidenav ~ #main .lime .hl, .sidenav ~ #main .hl .lime { color: var(--lime-ink); }
+
+/* ---------- buttons: current runs round the edge while the pointer is on them ---------- */
+@property --run { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.sidenav ~ #main .btn, .appbar .btn, .sidenav .btn, .dock .btn {
+  min-height: 44px; height: auto; padding: 0 18px; gap: 12px; font: 500 14px/1 var(--sans); letter-spacing: 0.005em; text-transform: none;
+  border: 0; box-shadow: inset 0 0 0 1px var(--line-2); background: transparent; color: var(--ink); transition: box-shadow 0.18s, background-color 0.18s, color 0.18s;
+}
+.sidenav ~ #main .btn::before, .appbar .btn::before, .dock .btn::before { display: none; }
+.sidenav ~ #main .btn::after, .appbar .btn::after, .dock .btn::after {
+  content: ""; position: absolute; inset: 0; padding: 1.5px; pointer-events: none; opacity: 0; transition: opacity 0.2s;
+  background: conic-gradient(from var(--run), transparent 0deg 292deg, var(--runc, var(--lime)) 326deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.sidenav ~ #main .btn:is(:hover, :focus-visible):not(:disabled)::after, .appbar .btn:is(:hover, :focus-visible)::after, .dock .btn:is(:hover, :focus-visible)::after { opacity: 1; animation: fb-run 1.7s linear infinite; }
+@keyframes fb-run { to { --run: 360deg; } }
+.sidenav ~ #main .btn:hover, .appbar .btn:hover { color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42); }
+.sidenav ~ #main .btn.lime, .appbar .btn.lime, .dock .btn.lime { background: var(--lime); color: var(--lime-ink); box-shadow: none; --runc: var(--lime-ink); font-weight: 600; }
+.sidenav ~ #main .btn.lime::after, .appbar .btn.lime::after { inset: 3px; padding: 1.2px; }
+.sidenav ~ #main .btn.lime:hover, .appbar .btn.lime:hover { background: var(--lime); color: var(--lime-ink); }
+.sidenav ~ #main .btn.lime:active { background: #a9ea22; }
+.sidenav ~ #main .btn.line { box-shadow: none; padding: 0 2px; min-height: 40px; }
+.sidenav ~ #main .btn.line::after { display: none; }
+.sidenav ~ #main .btn.line:hover { color: var(--lime); padding: 0 2px; }
+.sidenav ~ #main .btn .k { transition: transform 0.22s var(--out); }
+.sidenav ~ #main .btn:hover .k { transform: translateX(4px); }
+.sidenav ~ #main .btn:disabled { opacity: 0.4; }
+
+/* ---------- surfaces and tables ---------- */
+.sidenav ~ #main .tbl th { font: 400 12.5px var(--sans); letter-spacing: 0; text-transform: none; color: var(--mute); border-bottom-color: var(--line); }
+.sidenav ~ #main .tbl td { border-bottom-color: var(--line); }
+.sidenav ~ #main .tbl .res, .sidenav ~ #main .dcard .res { font: 600 12px var(--mono); letter-spacing: 0; text-transform: none; }
+.sidenav ~ #main .linepanel, .sidenav ~ #main .scope { background: var(--surface); border-color: transparent; }
+.sidenav ~ #main .badge, .appbar .badge { border: 0; background: var(--surface-2); padding: 6px 10px; font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+
+/* ---------- page change: the old page blurs out (after @niazmorshed_ on Kites Motion) ---------- */
+.sidenav ~ #main { transition: filter 0.18s ease-out, opacity 0.18s ease-out; }
+.sidenav ~ #main.leaving { filter: blur(12px); opacity: 0; }
+
+/* ---------- top bar with a progressive blur (after @dominikmartn on Kites Motion) ---------- */
+.appbar { background: transparent; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; isolation: isolate; }
+.pblur { position: absolute; inset: 0 0 -36px; z-index: -1; pointer-events: none; }
+.pblur::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.62) 58%, rgba(0, 0, 0, 0)); }
+.pblur i { position: absolute; inset: 0; }
+.pblur i:nth-child(1) { backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); mask: linear-gradient(to bottom, #000 0 45%, transparent 100%); -webkit-mask: linear-gradient(to bottom, #000 0 45%, transparent 100%); }
+.pblur i:nth-child(2) { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); mask: linear-gradient(to bottom, #000 0 38%, transparent 80%); -webkit-mask: linear-gradient(to bottom, #000 0 38%, transparent 80%); }
+.pblur i:nth-child(3) { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); mask: linear-gradient(to bottom, #000 0 30%, transparent 64%); -webkit-mask: linear-gradient(to bottom, #000 0 30%, transparent 64%); }
+.pblur i:nth-child(4) { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); mask: linear-gradient(to bottom, #000 0 22%, transparent 50%); -webkit-mask: linear-gradient(to bottom, #000 0 22%, transparent 50%); }
+.pblur i:nth-child(5) { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); mask: linear-gradient(to bottom, #000 0 12%, transparent 36%); -webkit-mask: linear-gradient(to bottom, #000 0 12%, transparent 36%); }
+@media (min-width: 901px) {
+  .appbar .crumb { font: 400 14px var(--sans); letter-spacing: 0; text-transform: none; gap: 10px; }
+  .appbar .crumb-g { color: var(--mute); }
+  .appbar .crumb .sep { color: #5d5d5a; }
+  .appbar .crumb b { font-weight: 500; }
+  .appbar .crumb-a { font: 400 13px var(--mono); color: var(--mute); margin-left: 6px; }
+  .appbar .right { gap: 18px; font: 400 13px var(--sans); letter-spacing: 0; text-transform: none; }
+  .appbar .right .langsw { font: 400 13px var(--mono); }
+}
+
+/* ---------- sidebar that folds into an icon rail (after @guerriero_se on Kites Motion) ---------- */
+@media (min-width: 901px) {
+  :root { --side: 248px; }
+  html.rail { --side: 64px; }
+  .sidenav { background: var(--surface); border-right: 0; width: var(--side); overflow-x: hidden; }
+  html.rail-moving .sidenav { transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  html.rail-moving .appbar, html.rail-moving .sidenav ~ #main { transition: margin-left 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.18s, opacity 0.18s; }
+  html.rail:not(.rail-moving) .sidenav { overflow: visible; }
+}
+.sn-top { position: relative; height: 64px; flex: none; display: flex; align-items: center; }
+.sn-logo { display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 0 0 18px; font: 800 21px/1 var(--display); font-variation-settings: "opsz" 72; color: var(--ink); white-space: nowrap; transition: opacity 0.1s ease-out; }
+.sn-logo svg { flex: none; }
+.sn-tg { position: absolute; right: 12px; top: 14px; width: 36px; height: 36px; display: grid; place-items: center; color: #8e8e89; transition: color 0.1s, background-color 0.1s; }
+.sn-tg:hover { color: var(--ink); background: var(--surface-3); }
+.sn-tg-strip { transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+html.rail .sn-logo { opacity: 0; pointer-events: none; }
+html.rail .sn-tg { right: 14px; }
+
+.sn-live { margin: 6px 12px 6px; padding: 12px 12px 10px; background: #070707; flex: none; max-height: 120px; overflow: hidden; transition: opacity 0.1s ease-out, max-height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), margin 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+html.rail .sn-live { opacity: 0; max-height: 0; margin: 0 12px; padding: 0 12px; }
+.sn-live-h, .sn-live-b { display: flex; justify-content: space-between; align-items: center; font: 400 12px var(--sans); color: var(--mute); white-space: nowrap; }
+.sn-live-h span { display: inline-flex; align-items: center; color: var(--text-2); }
+.sn-live-b b { font: 500 12.5px/1 var(--mono); color: var(--ink); }
+.sn-wire { display: block; width: 216px; height: auto; margin: 10px 0 8px; overflow: visible; }
+.sn-w { stroke: #2b2b29; stroke-width: 1.4; stroke-dasharray: 4 3; }
+.sn-cap { fill: #b9b9b4; }
+.sn-glass { fill: #0b0b0b; stroke: rgba(255, 255, 255, 0.28); stroke-width: 0.8; }
+.sn-fil { fill: none; stroke: #3a3a38; stroke-width: 1.3; animation: sn-fil 2.6s var(--d, 0s) infinite; }
+.sn-pulse { fill: #fff; filter: drop-shadow(0 0 3px #bbfe2f) drop-shadow(0 0 7px #bbfe2f); animation: sn-pulse 2.6s linear infinite; }
+@keyframes sn-fil { 0% { stroke: #3a3a38; } 6% { stroke: #bbfe2f; } 60% { stroke: #bbfe2f; } 74%, 100% { stroke: #3a3a38; } }
+@keyframes sn-pulse { 0% { transform: translateX(0); opacity: 1; } 75% { transform: translateX(212px); opacity: 1; } 76%, 100% { transform: translateX(212px); opacity: 0; } }
+
+.sn-nav { position: relative; padding: 6px 10px 14px; flex: 1; }
+.sn-ink { position: absolute; z-index: 0; left: 10px; right: 10px; top: 0; height: 36px; background: var(--surface-3); pointer-events: none; visibility: hidden; }
+.sn-gh { position: relative; height: 34px; padding: 14px 12px 0; font: 400 12px/1 var(--sans); color: #8a8a85; white-space: nowrap; transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sn-gh span { display: block; transition: opacity 0.1s ease-out; }
+.sn-gh i { position: absolute; left: 12px; right: 12px; top: 50%; height: 1px; background: var(--line); opacity: 0; transition: opacity 0.3s; }
+html.rail .sn-gh { height: 17px; padding-top: 0; }
+html.rail .sn-gh span { opacity: 0; }
+html.rail .sn-gh i { opacity: 1; }
+.sn-nav a { position: relative; z-index: 1; display: flex; align-items: center; height: 36px; color: #a8a8a3; font: 500 14px/1 var(--sans); transition: color 0.15s, background-color 0.15s; }
+.sn-nav a.sn-home { margin: 2px 0 0; }
+.sn-ic { flex: none; width: 44px; padding-left: 15px; display: flex; align-items: center; }
+.sn-ic .px { opacity: 0.8; transition: opacity 0.15s; }
+.sn-t { position: absolute; left: 44px; white-space: nowrap; transition: opacity 0.13s ease-out; }
+html.rail .sn-t { opacity: 0; transition-duration: 0.1s; }
+.sn-nav a:hover { color: var(--ink); background: rgba(255, 255, 255, 0.04); }
+.sn-nav a:hover .px, .sn-nav a.on .px { opacity: 1; }
+.sn-nav a.on { color: var(--ink); background: var(--surface-3); }
+.sn-nav a:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+/* folded: each icon says its name on hover, after a short wait */
+html.rail .sn-nav a::after, html.rail .sn-tg::after { content: attr(data-tip); position: absolute; left: calc(100% + 10px); top: 50%; transform: translate(-4px, -50%); background: var(--surface-3); color: var(--ink); font: 500 13px/1 var(--sans); padding: 8px 10px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.12s, transform 0.18s var(--out); z-index: 80; }
+html.rail .sn-tg::after { left: calc(100% + 6px); }
+html.rail .sn-nav a:hover::after, html.rail .sn-tg:hover::after { opacity: 1; transform: translate(0, -50%); transition-delay: 0.3s; }
+.sn-foot { display: flex; flex-wrap: nowrap; gap: 16px; padding: 14px 22px 18px; font: 400 12.5px var(--sans); flex: none; white-space: nowrap; transition: opacity 0.1s ease-out; }
+.sn-foot a { color: var(--mute); transition: color 0.15s; } .sn-foot a:hover { color: var(--ink); }
+html.rail .sn-foot { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sn-fil, .sn-pulse { animation: none; } .sn-fil { stroke: #bbfe2f; } .sn-pulse { opacity: 0; }
+  html.rail-moving .sidenav, html.rail-moving .appbar, html.rail-moving .sidenav ~ #main { transition: none; }
+  .sidenav ~ #main.leaving { filter: none; }
+  .sidenav ~ #main .btn::after { animation: none !important; }
+}
+
+/* ---------- phones: the dock and the bar ---------- */
+@media (max-width: 900px) {
+  .dock { background: rgba(14, 14, 13, 0.94); border: 0; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .dock .dk { font: 500 11px/1 var(--sans); letter-spacing: 0; text-transform: none; }
+  .dock .dk + .dk { border-left: 0; }
+  .dock .dk.on::after { left: 30%; right: 30%; }
+  .appbar .pg-t { letter-spacing: 0; }
+  .appbar .pg-sub { font: 400 12px var(--sans); letter-spacing: 0; text-transform: none; }
+  .appbar .pg-back, .appbar .pg-i { border: 0; background: var(--surface-2); }
+  .appbar .chip-acct { font: 600 13px var(--sans); letter-spacing: 0; text-transform: none; }
+}
+/* the boot splash speaks the same type */
+.sp-top, .sp-meta, .sp-skip { letter-spacing: 0 !important; text-transform: none !important; font-family: var(--sans) !important; font-size: 13px !important; }
+.sp-grid { display: none; }
+.sp-ns, .sp-fs { letter-spacing: 0; text-transform: none; }
+.dock::before { display: none; }

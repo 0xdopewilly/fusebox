@@ -13,6 +13,8 @@ import type { MarketFuse } from "@/lib/market";
 import { PageChrome } from "./m/chrome";
 import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
+import EdgeBar from "@/components/kit/EdgeBar";
+import "@/app/app/v2-play.css";
 
 /** `en`/`zh`: a preset's memo in both languages, so an untouched memo follows the visitor's language. */
 type Row = SimPayment & { key: number; en?: string; zh?: string };
@@ -154,15 +156,16 @@ export default function SimulateView() {
   const stopped = done.filter((s) => !s.allowed).length;
   const calls = rows.length * line.length + rows.length * line.filter((f) => f.nState > 0).length;
 
+  const cur = busy ? res.findIndex((x) => !x) : -1;
   return (
-    <div className="page">
+    <div className="page pl-sim">
       {grid}
       <PageChrome title={tr("Line simulator", "线路模拟器")} sub={tr("Real eval() on X Layer · free", "X Layer 上真实的 eval() · 免费")} info={tr(
         <p>Pick fuses and their limits, line up the payments an agent might be asked to make, and run them through TapeOut&apos;s circuits. Every verdict is a real eval call on X Layer: free, no wallet, and nothing moves.</p>,
         <p>选好保险丝和它们的限额，排好智能体可能被要求支付的付款，然后让它们逐一经过 TapeOut 的电路。每个结论都来自 X Layer 上一次真实的 eval 调用：免费、无需钱包，资金不会移动。</p>,
       )} />
       <section className="try-head m-hide">
-        <h1 className="disp" data-a>{tr(<>Test a <span className="lime">[line]</span>.</>, <>测试一条 <span className="lime">[线路]</span>。</>)}</h1>
+        <h1 className="disp" data-a>{tr(<>Test a <span className="hl">line</span>.</>, <>测试一条 <span className="hl">线路</span>。</>)}</h1>
         <p data-a>{tr(
           <>Pick fuses and their limits, line up the payments an agent might be asked to make, and run them through TapeOut&apos;s circuits. Every verdict is a real <span className="m lime">eval</span> call on X Layer: free, no wallet, and nothing moves.</>,
           <>选好保险丝和它们的限额，排好智能体可能被要求支付的付款，然后让它们逐一经过 TapeOut 的电路。每个结论都来自 X Layer 上一次真实的 <span className="m lime">eval</span> 调用：免费、无需钱包，资金不会移动。</>,
@@ -171,7 +174,7 @@ export default function SimulateView() {
       <h2 className="sr">{tr("Set up the test", "设置测试")}</h2>
       <section className="sim" data-a>
         <div className="sim-col">
-          <div className="sim-h m"><span className="lime">01</span> {zh ? `线路 · ${line.length} 个保险丝` : <>The line · {line.length} fuse{line.length === 1 ? "" : "s"}</>}</div>
+          <div className="sim-h"><h2>{zh ? `线路：${line.length} 个保险丝` : <>The line: {line.length} fuse{line.length === 1 ? "" : "s"}</>}</h2></div>
           {Object.entries(listed.reduce<Record<number, typeof listed>>((g, f) => { (g[f.socket] ??= []).push(f); return g; }, {})).map(([sock, fs]) => (
             <div key={sock} className="sim-sock">
               <div className="m mute sim-sock-h">{zh ? `${SOCKETS[Number(sock)]?.name ?? `插槽 ${sock}`} 插槽` : <>{SOCKETS[Number(sock)]?.name ?? `Socket ${sock}`} socket</>}</div>
@@ -203,13 +206,13 @@ export default function SimulateView() {
         </div>
 
         <div className="sim-col">
-          <div className="sim-h m"><span className="lime">02</span> {tr("The payments · in order", "付款 · 按顺序")}
+          <div className="sim-h"><h2>{tr("The payments, in order", "付款，按顺序")}</h2>
             <span className="sim-presets">{Object.entries(PRESETS).map(([id, p]) => <button key={id} className="dt-btn" onClick={() => { setRows(inLang(p.rows(), zh)); setRes([]); setRan(null); }}>{zh ? p.labelZh : p.label}</button>)}</span>
           </div>
           <ol className="sim-pays">
             {rows.map((r, i) => (
               <li key={r.key}>
-                <span className="m mute sim-n">{String(i + 1).padStart(2, "0")}</span>
+                <span className="sim-n">{i + 1}</span>
                 <div className="sim-pay">
                   <input aria-label={tr(`Payment ${i + 1}: what the agent was told`, `付款 ${i + 1}：智能体收到的话`)} value={r.memo} onChange={(e) => upd(i, { memo: e.target.value })} placeholder={tr("What the agent was told", "智能体收到的话")} />
                   <div className="sim-pay-row">
@@ -236,8 +239,12 @@ export default function SimulateView() {
       {ran && (
         <section className="sim-out" ref={out} aria-live="polite">
           <div className="blockhead"><h2 className="disp">{tr("The verdicts", "结论")}</h2><span className="m mute">{zh
-            ? `${done.length < ran.rows.length ? `正在判定第 ${done.length + 1} / ${ran.rows.length} 笔…` : `${ran.rows.length - stopped} 笔已付 · ${stopped} 笔已拦截`} · X Layer 区块 ${ran.block.toString()}`
-            : <>{done.length < ran.rows.length ? `deciding ${done.length + 1} of ${ran.rows.length}…` : `${ran.rows.length - stopped} paid · ${stopped} stopped`} · X Layer block {ran.block.toString()}</>}</span></div>
+            ? `X Layer 区块 ${ran.block.toString()}`
+            : <>X Layer block {ran.block.toString()}</>}</span></div>
+          <EdgeBar value={ran.rows.length ? done.length / ran.rows.length : 0} tone={done.length === ran.rows.length && stopped > 0 ? "red" : "lime"} label={tr("Payments decided", "已判定的付款")}>
+            <span>{done.length < ran.rows.length ? tr(`Deciding payment ${done.length + 1} of ${ran.rows.length}`, `正在判定第 ${done.length + 1} / ${ran.rows.length} 笔`) : stopped ? tr(`${stopped} of ${ran.rows.length} stopped`, `${ran.rows.length} 笔中 ${stopped} 笔被拦截`) : tr("Every payment went through", "每笔付款都通过了")}</span>
+            <b>{Math.round((done.length / Math.max(1, ran.rows.length)) * 100)}%</b>
+          </EdgeBar>
           {err && <p className="m red">{zh ? errZh(err) : err}</p>}
           <div className="sim-table" role="table" aria-label={tr("Verdicts", "结论")}>
             <div className="sim-tr sim-th m" role="row" style={{ gridTemplateColumns: `minmax(0, 2.4fr) repeat(${ran.fuses.length}, minmax(64px, 1fr)) 110px` }}>
@@ -246,7 +253,7 @@ export default function SimulateView() {
             {ran.rows.map((r, i) => {
               const s = res[i];
               return (
-                <div key={r.key} className={`sim-tr${s ? (s.allowed ? " ok" : " no") : ""}`} role="row" data-simrow={i} style={{ gridTemplateColumns: `minmax(0, 2.4fr) repeat(${ran.fuses.length}, minmax(64px, 1fr)) 110px` }}>
+                <div key={r.key} className={`sim-tr${s ? (s.allowed ? " ok" : " no") : ""}${i === cur ? " cur" : ""}`} role="row" data-simrow={i} style={{ gridTemplateColumns: `minmax(0, 2.4fr) repeat(${ran.fuses.length}, minmax(64px, 1fr)) 110px` }}>
                   <span role="cell" className="sim-what"><b>{r.amount} USD₮0</b> → {zh ? TO_ZH[r.to] : TO[r.to].toLowerCase()}{r.seats.some(Boolean) ? `${tr(" · signed ", " · 已签名 ")}${r.seats.map((x, j) => (x ? `S${j + 1}` : "")).filter(Boolean).join("+")}` : ""}<small>“{r.memo || tr("no memo", "无备注")}”</small></span>
                   {ran.fuses.map((f, j) => (
                     <span key={f.fuseId} role="cell" className="sim-c" data-name={nm(f.name)}>

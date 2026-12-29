@@ -51,9 +51,9 @@ export function ManageFuse({ f, busy, run }: { f: Market["fuses"][number]; busy:
       {!feeOk && <p className="m red" style={{ fontSize: 11 }}>{t("A fee from 0 to 1 USD₮0, up to 6 decimals.", "费用需在 0 到 1 USD₮0 之间，最多 6 位小数。")}</p>}
       {up && <p className="m mute" style={{ fontSize: 11 }}>{t(`A higher fee applies to new installs at once; wallets already running this fuse keep paying their accepted ${f.fee} until their owner accepts the new price. A lower fee applies to everyone straight away.`, `调高的费用立即对新安装生效；已在使用这个保险丝的钱包会继续按已接受的 ${f.fee} 支付，直到其所有者接受新价格。调低的费用立即对所有人生效。`)}</p>}
       <div className="mf-desc">
-        <label className="field"><span>{t("Summary · one line on the market card", "简介 · 市场卡片上的一句话")}</span><input aria-label={t(`Summary for fuse ${f.fuseId}`, `保险丝 ${f.fuseId} 的简介`)} value={sum} onChange={(e) => setSum(e.target.value)} maxLength={200} /></label>
-        <label className="field"><span>{t("Description · the fuse's own page", "描述 · 保险丝自己的页面")}</span><textarea aria-label={t(`Description for fuse ${f.fuseId}`, `保险丝 ${f.fuseId} 的描述`)} value={desc} onChange={(e) => setDesc(e.target.value)} rows={4} maxLength={1200} /></label>
-        <label className="field"><span>{t("Rule · in plain terms (optional)", "规则 · 用通俗的话写（可选）")}</span><input aria-label={t(`Rule for fuse ${f.fuseId}`, `保险丝 ${f.fuseId} 的规则`)} value={rule} onChange={(e) => setRule(e.target.value)} maxLength={160} placeholder="allow iff …" /></label>
+        <label className="field"><span>{t("Summary, one line on the market card", "简介，市场卡片上的一句话")}</span><input aria-label={t(`Summary for fuse ${f.fuseId}`, `保险丝 ${f.fuseId} 的简介`)} value={sum} onChange={(e) => setSum(e.target.value)} maxLength={200} /></label>
+        <label className="field"><span>{t("Description, the fuse's own page", "描述，保险丝自己的页面")}</span><textarea aria-label={t(`Description for fuse ${f.fuseId}`, `保险丝 ${f.fuseId} 的描述`)} value={desc} onChange={(e) => setDesc(e.target.value)} rows={4} maxLength={1200} /></label>
+        <label className="field"><span>{t("Rule, in plain terms (optional)", "规则，用通俗的话写（可选）")}</span><input aria-label={t(`Rule for fuse ${f.fuseId}`, `保险丝 ${f.fuseId} 的规则`)} value={rule} onChange={(e) => setRule(e.target.value)} maxLength={160} placeholder="allow iff …" /></label>
         <div className="mf-row">
           <span className="m mute" style={{ fontSize: 11 }}>{docErr ?? t(`Stored on X Layer: ${doc.length.toLocaleString()} bytes, no host to keep alive.`, `存储在 X Layer 上：${doc.length.toLocaleString()} 字节，无需维护任何服务器。`)}</span>
           <button className="btn" disabled={busy || !!docErr || same} onClick={() => run(t(`Describe fuse #${f.fuseId}`, `更新保险丝 #${f.fuseId} 的描述`), () => write({ ...R, functionName: "setMetadataURI", args: [BigInt(f.fuseId), doc] }))}>{t("Save description", "保存描述")}</button>
@@ -122,7 +122,7 @@ export default function DesignerTools({ market }: { market: Market | null }) {
                   <div className="tricks">
                     {mine.map((f) => (
                       <div className="trick" key={f.fuseId} style={{ gridTemplateColumns: "60px 1fr auto" }}>
-                        <span className="n">#{f.fuseId}</span><span>{t(`${f.name} · ${f.decisions} decisions · ${fmt(f.earned)} USD₮0 claimable`, `${f.name} · ${f.decisions} 次决策 · 可领取 ${fmt(f.earned)} USD₮0`)}</span>
+                        <span className="n">#{f.fuseId}</span><span>{t(`${f.name}, ${f.decisions} decisions, ${fmt(f.earned)} USD₮0 claimable`, `${f.name}，${f.decisions} 次决策，可领取 ${fmt(f.earned)} USD₮0`)}</span>
                         <button className="btn" style={{ height: 34 }} disabled={q.running || Number(f.earned) <= 0} onClick={() => q.start(claimSteps([f], account, write, zh), {})}>{t("Claim", "领取")}</button>
                       </div>
                     ))}
@@ -152,7 +152,7 @@ export default function DesignerTools({ market }: { market: Market | null }) {
                 <div className="field" style={{ flex: 2 }}><label>{t("Processor", "处理器")}</label><input aria-label={t("Processor", "处理器")} value={proc} onChange={(e) => setProc(e.target.value)} spellCheck={false} /></div>
                 <div className="field"><label>{t("Circuit id", "电路编号")}</label><input aria-label={t("Circuit id", "电路编号")} value={cid} onChange={(e) => setCid(e.target.value)} inputMode="numeric" placeholder={t("e.g. 19", "例如 19")} /></div>
               </div>
-              {info && <div className="hint2">{t(<>Owner {short(info.owner)} · {info.nIn} inputs · {info.gates} gates{info.nState ? ` · ${info.nState} state bits` : ""} · {socket ? `fits the ${socket[1]} socket` : "no matching socket"} · netlist {info.hash.slice(0, 10)}…</>, <>所有者 {short(info.owner)} · {info.nIn} 个输入 · {info.gates} 个门{info.nState ? ` · ${info.nState} 个状态位` : ""} · {socket ? `匹配 ${socket[1]} 插槽` : "没有匹配的插槽"} · 网表 {info.hash.slice(0, 10)}…</>)}</div>}
+              {info && <div className="hint2">{t(<>Owner {short(info.owner)}, {info.nIn} inputs, {info.gates} gates{info.nState ? `, ${info.nState} state bits` : ""}, {socket ? `fits the ${socket[1]} socket` : "no matching socket"}, netlist {info.hash.slice(0, 10)}…</>, <>所有者 {short(info.owner)}, {info.nIn} 个输入, {info.gates} 个门{info.nState ? `，${info.nState} 个状态位` : ""}, {socket ? `匹配 ${socket[1]} 插槽` : "没有匹配的插槽"}, 网表 {info.hash.slice(0, 10)}…</>)}</div>}
               <div className="prow">
                 <div className="field"><label>{t("Fee per check, USD₮0", "每次检查的费用，USD₮0")}</label><input aria-label={t("Fee per check, USD₮0", "每次检查的费用，USD₮0")} value={fee} onChange={(e) => setFee(e.target.value)} inputMode="decimal" /></div>
                 <div className="field" style={{ flex: 2 }}><label>{t("Name", "名称")}</label><input aria-label={t("Fuse name", "保险丝名称")} value={fname} onChange={(e) => setFname(e.target.value)} maxLength={60} placeholder={socket ? t(`e.g. Strict ${socket[1]}`, `例如 Strict ${socket[1]}`) : t("e.g. Per-payment cap", "例如 Per-payment cap")} /></div>

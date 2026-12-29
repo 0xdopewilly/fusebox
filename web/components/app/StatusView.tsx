@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import type { Status, Level } from "@/lib/status";
 import { useLang } from "@/lib/i18n";
 import { PageChrome } from "./m/chrome";
+import DialWall, { type DialItem, type DialKind } from "@/components/kit/Dials";
+import "@/app/app/v2-build.css";
 
 const WORD: Record<Level, string> = { ok: "Normal", warn: "Degraded", down: "Down" };
 const BANNER: Record<Level, string> = { ok: "Everything is working.", warn: "Working, with something to watch.", down: "Something is down." };
@@ -79,36 +81,56 @@ export default function StatusView({ initial }: { initial: Status }) {
   const groups = [...new Set(s.checks.map((c) => c.group))];
   const group = (g: string) => (zh ? GROUP_ZH[g] ?? g : g);
   const intro = t("Every part Fusebox depends on, checked live: X Layer's RPCs, TapeOut's processor, Atlas's fuses and prepaid fees, the AI agent, the x402 sellers and approver alerts.", "Fusebox 依赖的每个部分都在实时检查：X Layer 的 RPC、TapeOut 的处理器、Atlas 的保险丝和预付费用、AI 智能体、x402 卖家以及审批人提醒。");
+  const plain = (v: string) => v.replace(/ · /g, zh ? "，" : ", ");
+  const nameOf = (n: string) => (zh ? NAME_ZH[n] ?? n : n).replace(/^RPC · /, "RPC ");
+  const valueOf = (v: string) => plain(zh ? zhMap(VALUE_ZH, v) : v);
+  // one dial per check: latency gauges for what answers in ms, rings of dots for counts, breathing rings for states
+  const dials: DialItem[] = s.checks.map((c) => {
+    const num = c.value.match(/^[\d.,]+/)?.[0];
+    const kind: DialKind = c.ms != null && (c.key.startsWith("rpc-") || c.key === "nearai") ? "latency"
+      : ["use-wallets", "use-payments", "use-tapesend", "atlas"].includes(c.key) ? "count"
+      : ["fees", "use-designers"].includes(c.key) ? "money" : "state";
+    const n = num ? Number(num.replace(/,/g, "")) : undefined;
+    const outside = Number(c.value.match(/(\d+) outside/)?.[1] ?? 0);
+    return {
+      key: c.key, kind, level: c.level, name: nameOf(c.name), value: valueOf(c.value), word: zh ? WORD_ZH[c.level] : WORD[c.level],
+      ms: kind === "latency" && c.level === "ok" ? c.ms : undefined,
+      centre: kind === "latency" ? (c.level === "ok" && c.ms != null ? String(c.ms) : "–") : num ?? (zh ? WORD_ZH[c.level] : WORD[c.level]),
+      unit: kind === "latency" && c.level === "ok" ? "ms" : kind === "money" ? "USD₮0" : undefined,
+      n, lit: c.key === "use-wallets" ? outside : c.key === "atlas" ? n : 0,
+    };
+  });
   return (
-    <div className="page">
-      <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+    <div className="page bd-page bd-status">
       <PageChrome title={t("Status", "状态")} sub={t("Every part, checked live", "每个部分，实时检查")} info={<p>{intro}</p>} />
       <section className="try-head m-hide">
-        <h1 className="disp" data-a>{t(<>System <span className="lime">[status]</span>.</>, <>系统<span className="lime">[状态]</span>。</>)}</h1>
-        <p data-a>{intro}</p>
+        <h1 className="disp" data-a>{t(<>System <span className="hl">status</span>.</>, <>系统<span className="hl">状态</span>。</>)}</h1>
+        <div className="bd-side" data-a><p>{intro}</p></div>
       </section>
-      <div className={`sx-banner ${s.level}`} role="status" data-a>
-        <span className={`sx-dot ${s.level}`} aria-hidden="true" />
+      <div className={`bs-banner ${s.level}`} role="status" data-a>
+        <span className={`bs-dot ${s.level}`} aria-hidden="true" />
         <b>{zh ? BANNER_ZH[s.level] : BANNER[s.level]}</b>
-        <span className="m mute">{t(`checked ${ago < 5 ? "just now" : `${ago} s ago`} · refreshes every 30 s`, `${ago < 5 ? "刚刚" : `${ago} 秒前`}检查 · 每 30 秒刷新`)}</span>
+        <span className="bs-when">{t(`Checked ${ago < 5 ? "just now" : `${ago} s ago`}. The ring on each dial counts down to the next check, every 30 s.`, `${ago < 5 ? "刚刚" : `${ago} 秒前`}检查。每个表盘外圈倒数到下一次检查，每 30 秒一次。`)}</span>
       </div>
+      <h2 className="sr">{t("Every check, as a dial", "每项检查的表盘")}</h2>
+      <div data-a><DialWall items={dials} at={s.at} /></div>
       {groups.map((g) => (
-        <section className="sx-group" key={g} data-a aria-label={group(g)}>
-          <h2 className="m">{group(g)}</h2>
+        <section className="sx-group bs-group" key={g} data-a aria-label={group(g)}>
+          <h2>{group(g)}</h2>
           <ul>
             {s.checks.filter((c) => c.group === g).map((c) => (
               <li key={c.key} className="sx-row">
                 <span className={`sx-dot ${c.level}`} aria-hidden="true" />
-                <span className="sx-name">{zh ? NAME_ZH[c.name] ?? c.name : c.name}</span>
-                <span className={`sx-level m ${c.level}`}>{zh ? WORD_ZH[c.level] : WORD[c.level]}</span>
-                <span className="sx-val m">{zh ? zhMap(VALUE_ZH, c.value) : c.value}</span>
+                <span className="sx-name">{nameOf(c.name)}</span>
+                <span className={`sx-level ${c.level}`}>{zh ? WORD_ZH[c.level] : WORD[c.level]}</span>
+                <span className="sx-val">{valueOf(c.value)}</span>
                 <span className="sx-detail">{zh ? zhMap(DETAIL_ZH, c.detail) : c.detail}</span>
               </li>
             ))}
           </ul>
         </section>
       ))}
-      <p className="proof m">{t(<>Also as JSON at <a className="lime" href="/api/status">/api/status</a>.</>, <>也可以通过 <a className="lime" href="/api/status">/api/status</a> 获取 JSON。</>)}</p>
+      <p className="proof">{t(<>Also as JSON at <a className="lime" href="/api/status">/api/status</a>.</>, <>也可以通过 <a className="lime" href="/api/status">/api/status</a> 获取 JSON。</>)}</p>
     </div>
   );
 }

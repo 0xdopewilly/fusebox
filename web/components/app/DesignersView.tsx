@@ -7,6 +7,19 @@ import Loading from "./Loading";
 import { Responsive } from "./m/useMobile";
 import SellMobile from "./m/SellMobile";
 import { useLang } from "@/lib/i18n";
+import { useEffect, useRef } from "react";
+import NumFlow from "@/components/kit/NumFlow";
+import { useMagnetic } from "@/components/kit/Magnetic";
+import { drawWhenSeen } from "@/components/kit/draw";
+import "@/app/app/v2-build.css";
+
+/** Hairline icons for the four steps: each path is a wire, drawn in order of its depth when the row scrolls in. */
+const ICONS: React.ReactNode[] = [
+  <><path className="wire" data-depth="0" d="M4 12H16C24 12 24 22 30 22" /><path className="wire" data-depth="0" d="M4 32H16C24 32 24 22 30 22" /><rect className="gate" data-depth="1" x="30" y="16" width="12" height="12" /><path className="wire" data-depth="2" d="M42 22H60" /></>,
+  <><rect className="wire" data-depth="0" x="16" y="8" width="28" height="28" /><path className="wire" data-depth="1" d="M22 8V2M30 8V2M38 8V2M22 36V42M30 36V42M38 36V42M16 16H10M16 28H10M44 16H50M44 28H50" /><rect className="gate" data-depth="2" x="26" y="18" width="8" height="8" /></>,
+  <><path className="wire" data-depth="0" d="M8 6H52V38H8Z" /><path className="wire" data-depth="1" d="M8 16H52M8 27H52M22 6V38" /><rect className="gate" data-depth="2" x="12" y="19" width="6" height="5" /></>,
+  <><circle className="wire" data-depth="0" cx="24" cy="22" r="14" /><path className="wire" data-depth="1" d="M24 14V30M19 18H27M20 26H28" /><path className="wire" data-depth="2" d="M40 10A16 16 0 0 1 40 34M46 6A22 22 0 0 1 46 38" /></>,
+];
 
 const STEPS = [
   ["Design the circuit", "Write it as NAND gates (plus LATCH bits if it needs memory) with the Fusebox toolchain, which builds, simulates and exhaustively tests TAP-02 netlists. It reads one socket: the payment's inputs, laid out bit by bit."],
@@ -24,43 +37,54 @@ const STEPS_ZH = [
 export default function DesignersView() {
   const { data, error } = useMarket();
   const { t, zh } = useLang();
+  const steps = useRef<HTMLDivElement>(null);
+  const has = !!data;
+  useMagnetic(steps, [has]);
+  useEffect(() => drawWhenSeen(steps.current, 0.1), [has]);
   const byDesigner = new Map<string, { fuses: number; decisions: number; life: number; earned: number }>();
   data?.fuses.forEach((f) => { const d = byDesigner.get(f.designer) ?? { fuses: 0, decisions: 0, life: 0, earned: 0 }; d.fuses++; d.decisions += f.decisions; d.life += Number(f.lifetimeEarned); d.earned += Number(f.earned); byDesigner.set(f.designer, d); });
   return <Responsive mobile={data ? <SellMobile market={data} /> : <div className="page"><Loading label={t("Reading the fuse registry", "正在读取保险丝注册表")} error={error} /></div>} desktop={
-    <div className="page">
-      <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+    <div className="page bd-page bd-designers">
       <section className="try-head">
-        <h1 className="disp" data-a>{t(<>Sell a <span className="lime">[fuse]</span>.</>, <>出售<span className="lime">[保险丝]</span>。</>)}</h1>
-        <p data-a>{t(<>A fuse is a product. Tape out a circuit once, list it, and it pays you {data ? `${100 - data.protocolBps / 100}%` : "90%"} of its fee every time a wallet runs a payment through it. No toolchain needed: <Link className="lime" href="/app/studio">build, prove and tape one out in Fuse Studio →</Link></>, <>保险丝是一件产品。电路流片一次、上架之后，每当钱包有付款经过它，你就能拿到其费用的 {data ? `${100 - data.protocolBps / 100}%` : "90%"}。无需工具链：<Link className="lime" href="/app/studio">在 Fuse Studio 中构建、证明并流片 →</Link></>)}</p>
+        <h1 className="disp" data-a>{t(<>Sell a <span className="hl">fuse</span>.</>, <>出售<span className="hl">保险丝</span>。</>)}</h1>
+        <div className="bd-side" data-a><p>{t(<>A fuse is a product. Tape out a circuit once, list it, and it pays you {data ? `${100 - data.protocolBps / 100}%` : "90%"} of its fee every time a wallet runs a payment through it. No toolchain needed: <Link className="lime" href="/app/studio">build, prove and tape one out in Fuse Studio →</Link></>, <>保险丝是一件产品。电路流片一次、上架之后，每当钱包有付款经过它，你就能拿到其费用的 {data ? `${100 - data.protocolBps / 100}%` : "90%"}。无需工具链：<Link className="lime" href="/app/studio">在 Fuse Studio 中构建、证明并流片 →</Link></>)}</p></div>
       </section>
       <h2 className="sr">{t("How to sell a fuse", "如何出售保险丝")}</h2>
-      <section data-a>
+      <div className="bg-steps mg" ref={steps} data-a>
+        <div className="mg-panel" aria-hidden="true" />
         {(zh ? STEPS_ZH : STEPS).map(([h, p], i) => (
-          <div className="fz" key={i} style={{ minHeight: 0 }}>
-            <div><div className="ix">0{i + 1}</div></div>
-            <div style={{ gridColumn: "2 / 4" }}><h3>{h}</h3></div>
-            <div style={{ gridColumn: "4 / 7" }}><p className="say" style={{ maxWidth: 560 }}>{p}</p></div>
-          </div>
+          <article className="bg-step" key={i} data-tile tabIndex={0}>
+            <svg className="bg-ico" viewBox="0 0 60 44" aria-hidden="true">{ICONS[i]}</svg>
+            <h3>{h}</h3>
+            <p>{p}</p>
+          </article>
         ))}
-      </section>
-      <div className="blockhead" data-a><h2 className="disp">{t("Earnings", "收益")}</h2><span className="m mute">{t("read from the registry", "读取自注册表")} · {data ? t(`protocol keeps ${data.protocolBps / 100}%, earned ${fmt(data.protocolEarned)} USD₮0`, `协议保留 ${data.protocolBps / 100}%，已赚 ${fmt(data.protocolEarned)} USD₮0`) : ""}</span></div>
-      {!data ? <Loading label={t("Reading the fuse registry", "正在读取保险丝注册表")} error={error} /> : (
-        <div style={{ overflowX: "auto" }} data-a tabIndex={0} role="region" aria-label={t("Earnings table", "收益表")}>
-          <table className="tbl">
-            <thead><tr><th>{t("Designer", "设计者")}</th><th style={{ textAlign: "right" }}>{t("Fuses", "保险丝")}</th><th style={{ textAlign: "right" }}>{t("Decisions", "决策")}</th><th style={{ textAlign: "right" }}>{t("Lifetime earned", "累计收益")}</th><th style={{ textAlign: "right" }}>{t("Claimable now", "当前可领取")}</th></tr></thead>
-            <tbody>
-              {[...byDesigner].map(([d, v]) => (
-                <tr key={d}>
-                  <td className="num" style={{ textAlign: "left" }}><a className="tx" href={`${OKLINK}/address/${d}`} target="_blank" rel="noreferrer">{short(d)} ↗</a></td>
-                  <td className="num">{v.fuses}</td><td className="num">{v.decisions}</td>
-                  <td className="num lime">{v.life.toFixed(6)}</td><td className="num">{v.earned.toFixed(6)}</td>
-                </tr>
+      </div>
+      <div className="bg-head" data-a>
+        <h2 className="disp">{t("Earnings", "收益")}</h2>
+        <p>{data ? t(`Read from the registry. Fusebox keeps ${data.protocolBps / 100}% and has earned ${fmt(data.protocolEarned)} USD₮0.`, `读取自注册表。协议保留 ${data.protocolBps / 100}%，已赚 ${fmt(data.protocolEarned)} USD₮0。`) : t("Read from the registry.", "读取自注册表。")}</p>
+      </div>
+      {!data ? <Loading label={t("Reading the fuse registry", "正在读取保险丝注册表")} error={error} /> : (() => {
+        const rows = [...byDesigner].sort((a, b) => b[1].life - a[1].life);
+        const top = Math.max(1e-9, ...rows.map(([, v]) => v.life));
+        return (
+          <div data-a>
+            <div className="bg-earn" role="table" aria-label={t("Earnings by designer", "各设计者收益")}>
+              <div className="bg-er bg-eh" role="row"><span role="columnheader">{t("Designer", "设计者")}</span><span role="columnheader">{t("Fuses", "保险丝")}</span><span role="columnheader">{t("Decisions", "决策")}</span><span role="columnheader">{t("Lifetime earned", "累计收益")}</span><span role="columnheader">{t("Claimable now", "当前可领取")}</span></div>
+              {rows.map(([d, v]) => (
+                <div className="bg-er" role="row" key={d}>
+                  <span role="cell"><a href={`${OKLINK}/address/${d}`} target="_blank" rel="noreferrer">{short(d)} ↗</a></span>
+                  <span role="cell"><NumFlow value={v.fuses} /></span>
+                  <span role="cell"><NumFlow value={v.decisions} /></span>
+                  <span role="cell" className="bg-life"><b className="lime"><NumFlow value={v.life.toFixed(6)} /></b><i aria-hidden="true"><em style={{ transform: `scaleX(${v.life / top})` }} /></i></span>
+                  <span role="cell"><NumFlow value={v.earned.toFixed(6)} /></span>
+                </div>
               ))}
-            </tbody>
-          </table>
-          <p className="proof m">{t("Every row is the registry's own ledger: fees are charged in the same call as each decision, so earnings move the moment a wallet uses a fuse.", "每一行都来自注册表自己的账本：费用在每次决策的同一笔调用中收取，所以钱包一用保险丝，收益就立刻到账。")}</p>
-        </div>
-      )}
+            </div>
+            <p className="bg-note">{t("Every row is the registry's own ledger: fees are charged in the same call as each decision, so earnings move the moment a wallet uses a fuse.", "每一行都来自注册表自己的账本：费用在每次决策的同一笔调用中收取，所以钱包一用保险丝，收益就立刻到账。")}</p>
+          </div>
+        );
+      })()}
       <DesignerTools market={data} />
     </div>
   } />;

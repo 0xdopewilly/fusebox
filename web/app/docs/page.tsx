@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import "./docs.css";
-import SiteHeader from "@/components/site/SiteHeader";
+import Nav from "@/components/home/Nav";
+import "@/components/home/home.css";
 import DocsNav from "@/components/docs/DocsNav";
 import Code from "@/components/docs/Code";
 import dep from "@/lib/deployments/mainnet.json";
@@ -62,12 +63,10 @@ const H2 = ({ id }: { id: string }) => {
 export default function DocsPage() {
   return (
     <>
-      <SiteHeader active="docs" />
-      <div className="grid" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+      <div className="home docs-nav"><Nav away /></div>
       <main className="docs wrap" id="main">
         <header className="docs-hero">
-          <div className="m"><span className="lime"><T en="[Docs]" zh="[文档]" /></span> <span className="mute"><T en="Fusebox on X Layer · chain 196" zh="X Layer 上的 Fusebox · 链 ID 196" /></span></div>
-          <h1 className="disp"><T en={<>Build with <span className="lime">[Fusebox]</span>.</>} zh={<>用 <span className="lime">[Fusebox]</span> 构建。</>} /></h1>
+          <h1 className="disp"><T en={<>Build with <span className="hl">Fusebox</span>.</>} zh={<>用 <span className="hl">Fusebox</span> 构建。</>} /></h1>
           <p><T en="Wallets for AI agents where every payment has to pass small logic circuits, taped out on TapeOut and checked on X Layer in the same call. Everything here is live on mainnet." zh="为 AI 智能体打造的钱包：每笔付款都必须通过几个小型逻辑电路。这些电路在 TapeOut 上流片，并在同一次调用中于 X Layer 上完成检查。本文介绍的一切都已在主网上线。" /></p>
         </header>
         <div className="docs-grid">
