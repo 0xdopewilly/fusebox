@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { OKLINK, fmt, short } from "@/lib/hooks";
 import type { Market } from "@/lib/market";
 import { useTxQueue } from "@/lib/useTxQueue";
@@ -12,6 +12,9 @@ import { PageChrome } from "./chrome";
 import { MHero, MLabel, MRow, MSeg, MSheet, MSticky } from "./ui";
 import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
+import NumFlow from "@/components/kit/NumFlow";
+import { drawWhenSeen } from "@/components/kit/draw";
+import { ICONS } from "../sellIcons";
 
 const GLYPH: Record<number, GlyphName> = { 1: "mine", 2: "approve", 3: "stop", 4: "x402" };
 const STEPS: [string, string][] = [
@@ -33,7 +36,10 @@ export default function SellMobile({ market }: { market: Market }) {
   const { t, zh } = useLang();
   const q = useTxQueue<object>();
   const L = useListCircuit(market);
-  const [tab, setTab] = useState<"mine" | "list" | "how">("mine");
+  const [tab, setTab] = useState<"mine" | "list" | "how">(account ? "mine" : "how");
+  const howRef = useRef<HTMLDivElement>(null);
+  // the step icons trace themselves wire by wire as the cards come into view, then light up (after @lucasmarkes__)
+  useEffect(() => (tab === "how" ? drawWhenSeen(howRef.current, 0.1) : undefined), [tab]);
   const [open, setOpen] = useState<number | null>(null);
   const share = 100 - market.protocolBps / 100;
   const mine = account ? market.fuses.filter((f) => f.designer.toLowerCase() === account.toLowerCase()) : [];
@@ -60,10 +66,10 @@ export default function SellMobile({ market }: { market: Market }) {
         </>)} />
 
       {account && mine.length ? (
-        <MHero label={t("Ready to claim", "可领取")} right={t(`${mine.length} fuse${mine.length > 1 ? "s" : ""} listed`, `已上架 ${mine.length} 个保险丝`)} value={toClaim.toFixed(4)} unit="USD₮0"
+        <MHero label={t("Ready to claim", "可领取")} right={t(`${mine.length} fuse${mine.length > 1 ? "s" : ""} listed`, `已上架 ${mine.length} 个保险丝`)} value={<NumFlow value={toClaim.toFixed(4)} />} unit="USD₮0"
           foot={<><span>{t(`${mine.reduce((a, x) => a + x.decisions, 0)} decisions, ${share}% to you`, `${mine.reduce((a, x) => a + x.decisions, 0)} 次决策，${share}% 归你`)}</span><button className="mh-btn" disabled={q.running || !claimable.length} onClick={() => claim(claimable)}>{claimable.length ? t("Claim all", "全部领取") : t("Nothing yet", "暂无收益")}</button></>} />
       ) : (
-        <MHero label={t("Paid to designers so far", "已支付给设计者")} right={t(`${market.fuses.length} fuses listed`, `已上架 ${market.fuses.length} 个保险丝`)} value={Number(market.totalEarned).toFixed(4)} unit="USD₮0"
+        <MHero label={t("Paid to designers so far", "已支付给设计者")} right={t(`${market.fuses.length} fuses listed`, `已上架 ${market.fuses.length} 个保险丝`)} value={<NumFlow value={Number(market.totalEarned).toFixed(4)} />} unit="USD₮0"
           foot={<span>{t(`${share}% of every fee goes to the fuse's designer`, `每笔费用的 ${share}% 付给保险丝的设计者`)}</span>} />
       )}
       {status}
@@ -101,12 +107,28 @@ export default function SellMobile({ market }: { market: Market }) {
       </>}
 
       {tab === "how" && <>
-        <div className="mrows">
-          {(zh ? STEPS_ZH : STEPS).map(([h, s], i) => <MRow key={i} icon={<span className="m lime" style={{ fontSize: 13 }}>0{i + 1}</span>} title={h} sub={s} chev={false} className="tall" />)}
+        <div className="sm-steps" ref={howRef}>
+          {(zh ? STEPS_ZH : STEPS).map(([h, p], i) => (
+            <article className="sm-step" key={i} style={{ ["--i" as string]: i }}>
+              <div className="sm-step-top"><svg className="bg-ico" viewBox="0 0 60 44" aria-hidden="true">{ICONS[i]}</svg><span className="sm-n">{i + 1}</span></div>
+              <h3>{h}</h3>
+              <p>{p}</p>
+            </article>
+          ))}
         </div>
-        <MLabel right={t(`${share}% to designers`, `${share}% 归设计者`)}>{t("Earnings ledger", "收益账本")}</MLabel>
-        <div className="mrows">
-          {[...designers].map(([d, v]) => <MRow key={d} icon={<Plate address={d} size={22} />} title={short(d)} sub={t(`${v.fuses} fuse${v.fuses > 1 ? "s" : ""}`, `${v.fuses} 个保险丝`)} value={v.life.toFixed(4)} valueSub={t("earned", "收益")} href={`${OKLINK}/address/${d}`} ext />)}
+        <MLabel right={t(`${share}% to designers`, `${share}% 归设计者`)}>{t("Earnings", "收益")}</MLabel>
+        <div className="sm-earn">
+          {(() => {
+            const rows = [...designers].sort((a, b) => b[1].life - a[1].life);
+            const top = Math.max(1e-9, ...rows.map(([, v]) => v.life));
+            return rows.map(([d, v]) => (
+              <a key={d} className="sm-er" href={`${OKLINK}/address/${d}`} target="_blank" rel="noreferrer">
+                <Plate address={d} size={22} />
+                <span className="sm-er-t"><b>{short(d)} ↗</b><small>{t(`${v.fuses} fuse${v.fuses > 1 ? "s" : ""}`, `${v.fuses} 个保险丝`)}</small></span>
+                <span className="sm-er-v"><b className="lime"><NumFlow value={v.life.toFixed(4)} /></b><i aria-hidden="true"><em style={{ transform: `scaleX(${v.life / top})` }} /></i></span>
+              </a>
+            ));
+          })()}
         </div>
       </>}
 

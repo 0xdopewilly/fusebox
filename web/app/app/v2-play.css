@@ -356,3 +356,5 @@
 .pl-rob .pr-out, .pl-rob .pr-agent, .pl-rob .pr-said { min-width: 0; }
 .pl-rob .pr-said > p { overflow-wrap: anywhere; }
 @media (max-width: 900px) { .pl-rob .pr-mode { display: block; } .pl-rob .pr-mode .live { margin-right: 8px; vertical-align: middle; } .pl-rob .pr-said > p { font-size: 15px; } }
+/* phone: "blown" reads after the fuse name as a small tag, not between the tick and the name */
+@media (max-width: 900px) { .pl-sim .sim-c em { order: 3; font: 500 11px var(--sans); color: var(--red); background: rgba(255, 82, 50, 0.12); padding: 2px 6px; } }

@@ -435,3 +435,4 @@ html:has(.home) .cursor, html:has(.home) .lang-scan { display: none !important; 
   .h-say { color: var(--h-ink); }
   .h-hero-copy .h-line > span, .h-hero-copy .h-lead, .h-hero-copy .h-ctas, .h-notes p { opacity: 1; }
 }
+.h-feed-l { display: inline-flex; align-items: center; gap: 10px; }

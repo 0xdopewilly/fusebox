@@ -343,7 +343,8 @@
 .ow-mnew { position: relative; isolation: isolate; transition: --ow-l 0.3s linear; }
 .ow-mnew .ow-mlight { position: absolute; left: -30%; right: -30%; top: -160px; height: 360px; z-index: -1; pointer-events: none; background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--ow-l) 40%, transparent) 0%, color-mix(in srgb, var(--ow-l) 10%, transparent) 45%, transparent 72%); filter: blur(8px); }
 .ow-mnew .wzm-prog i.on { background: var(--ow-l); transition: background 0.3s; }
-.ow-asst-m .ow-af-chat { top: 200px; height: 420px; opacity: 0.4; }
+.ow-asst-m { min-height: calc(100dvh - 60px); }
+.ow-asst-m .ow-af-chat { top: auto; bottom: 64px; height: 270px; opacity: 0.55; -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%); }
 .ow-asst-m .mcard { background: rgba(8, 9, 8, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 /* the sample approval card: try the hold, then the card turns over */
 .st-appr-act.ow-demo { display: block; }

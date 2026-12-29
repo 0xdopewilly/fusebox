@@ -558,3 +558,25 @@
 .bd-decision .xd-bytes code { background: var(--surface); border: 0; font-size: 12.5px; }
 .bd-decision .xd-replay { font: 400 13.5px/1.6 var(--sans); border-top-color: var(--line-2); }
 .bd-decision .blockhead h2 { font-size: 44px; }
+
+/* Sell a fuse, phone: the desktop's four step cards as a stack; icons trace themselves in, earnings get share bars */
+.sm-steps { display: grid; gap: 8px; margin: 4px 0 18px; }
+.sm-step { background: var(--surface); padding: 18px 16px 20px; display: flex; flex-direction: column; gap: 8px; animation: sm-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i) * 70ms); }
+.sm-step-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.sm-step .bg-ico { width: 52px; height: 38px; }
+.sm-step .bg-ico .wire { stroke: var(--lime); }
+.sm-step .bg-ico .gate { fill: var(--lime); }
+.sm-n { font: 800 22px/1 var(--display); color: var(--mute); }
+.sm-step h3 { margin: 4px 0 0; font: 800 24px/1 var(--display); font-variation-settings: "opsz" 72; color: var(--ink); }
+.sm-step p { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.55; }
+.sm-earn { display: grid; gap: 2px; margin-bottom: 96px; }
+.sm-er { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 12px; padding: 14px 12px; background: var(--surface); color: inherit; text-decoration: none; }
+.sm-er-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sm-er-t b { font: 600 14px var(--mono); color: var(--ink); }
+.sm-er-t small { font-size: 12.5px; color: var(--mute); }
+.sm-er-v { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+.sm-er-v b { font: 800 20px/1 var(--display); }
+.sm-er-v i { display: block; width: 96px; height: 3px; background: var(--surface-3); }
+.sm-er-v em { display: block; height: 100%; background: var(--lime); transform-origin: left; animation: bx-grow 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards; }
+@keyframes sm-in { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
+@media (prefers-reduced-motion: reduce) { .sm-step, .sm-er-v em { animation: none; } }

@@ -63,11 +63,13 @@ export default function Record() {
   const [feed, setFeed] = useState<{ d: ExDecision; id: string; checking: boolean }[] | null>(null);
   const [still, setStill] = useState(true);
   const [touch, setTouch] = useState(false);
+  // the stack shows itself folded for a few arrivals, then opens into the full list so the stage never sits half empty
+  const [auto, setAuto] = useState(false);
   useEffect(() => { setTouch(window.matchMedia("(hover: none)").matches); }, []);
   useEffect(() => {
     if (!data) return;
     const pool = data.decisions.slice(0, POOL).reverse();
-    let i = 0, n = 0, timer = 0, seen = false, live = true, playing = false;
+    let i = 0, n = 0, timer = 0, unfold = 0, seen = false, live = true, playing = false;
     const step = () => {
       if (!live) return;
       if (!seen || document.hidden) { playing = false; return; }
@@ -87,11 +89,11 @@ export default function Record() {
       i = Math.max(0, pool.length - 6);
       setStill(false);
       setFeed(pool.slice(0, i).reverse().slice(0, ROWS).map((d, k) => ({ d, id: `${d.tx}-${d.logIndex}-p${k}`, checking: false })));
-      io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) play(); }, { threshold: 0.2 });
+      io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { play(); if (!unfold) unfold = window.setTimeout(() => live && setAuto(true), 5600); } }, { threshold: 0.2 });
       io.observe(stage);
       document.addEventListener("visibilitychange", vis);
     });
-    return () => { live = false; window.clearTimeout(timer); io?.disconnect(); document.removeEventListener("visibilitychange", vis); };
+    return () => { live = false; window.clearTimeout(timer); window.clearTimeout(unfold); io?.disconnect(); document.removeEventListener("visibilitychange", vis); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
   const items: ToastItem[] = data
@@ -130,10 +132,10 @@ export default function Record() {
       </div>
       <div className="h-wrap h-rec-body">
         <div className="h-feed">
-          <p className="h-feed-cap"><span className="h-dot" aria-hidden="true" />{t("Latest decisions on X Layer mainnet", "X Layer 主网上的最新决策")}{T && <span>{t(`${T.paid} paid and `, `放行 ${T.paid}，`)}<b className="red">{t(`${T.stopped} stopped`, `拦截 ${T.stopped}`)}</b>{t(` of ${T.decisions}`, `，共 ${T.decisions}`)}</span>}</p>
+          <p className="h-feed-cap"><span className="h-feed-l"><span className="h-dot" aria-hidden="true" />{t("Latest decisions on X Layer mainnet", "X Layer 主网上的最新决策")}</span>{T && <span>{t(`${T.paid} paid and `, `放行 ${T.paid}，`)}<b className="red">{t(`${T.stopped} stopped`, `拦截 ${T.stopped}`)}</b>{t(` of ${T.decisions}`, `，共 ${T.decisions}`)}</span>}</p>
           <div className={`h-stage${still ? " still" : ""}`}>
-            <Toasts items={items} max={ROWS} open={still || touch ? true : undefined} label={t("Latest decisions on X Layer mainnet", "X Layer 主网上的最新决策")} />
-            {!still && !touch && <p className="h-stage-hint" aria-hidden="true">{t("Hover the stack to open the last six", "把指针移到堆叠上，展开最近六条")}</p>}
+            <Toasts items={items} max={ROWS} open={still || touch || auto ? true : undefined} label={t("Latest decisions on X Layer mainnet", "X Layer 主网上的最新决策")} />
+            {!still && !touch && !auto && <p className="h-stage-hint" aria-hidden="true">{t("Hover the stack to open the last six", "把指针移到堆叠上，展开最近六条")}</p>}
           </div>
         </div>
         <div className="h-replay">
