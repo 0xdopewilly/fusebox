@@ -89,7 +89,7 @@ function host(url: string): { h: string; p: string } | null {
   } catch { return null; }
 }
 
-const words = (s: string) => [...new Set([...s.matchAll(BAD)].map((m) => m[1].toLowerCase().replace(/\s+/g, " ")))];
+export const words = (s: string) => [...new Set([...s.matchAll(BAD)].map((m) => m[1].toLowerCase().replace(/\s+/g, " ")))];
 /** Web text, made safe to show: no markup, no control characters, one line. */
 export const clean = (s: string, max = 400) => s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/[#*`>]+|\|(?:\s*\|)+|-{3,}|={3,}/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 /** A label as an explorer prints it: letters, digits and a little punctuation, short. */

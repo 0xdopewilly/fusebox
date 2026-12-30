@@ -1,0 +1,78 @@
+{
+ "address": "0x532Fb5D00f40ced99B16d1E295C77Cda2Eb1BB4F",
+ "domain": "torproject.org",
+ "results": [
+  {
+   "url": "https://archive.torproject.org/websites/lists.torproject.org/pipermail/tor-commits/2020-October/208758.html",
+   "title": "[tor-commits] [donate-static/master] Update cryptocurrencies wallet addresses by Sue and Isa request.",
+   "highlights": [
+    "[tor-commits] [donate-static/master] Update cryptocurrencies wallet addresses by Sue and Isa request. \n\n# [tor-commits] [donate-static/master] Update cryptocurrencies wallet addresses by Sue and Isa request.\n\ngus at torproject.org gus at torproject.org (tor-commits@lists.torproject.org) Wed Oct 28 19:00:58 UTC 2020\n\n```\ncommit 54162367035c610c51246d33789342a860f89fa3\nAuthor: gus <gus at torproject.org>\nDate:   Tue Oct 27 12:43:33 2020 -0400\n\n    Update cryptocurrencies wallet addresses by Sue and Isa request.\n---\n templates/cryptocurrency.html | 24 +++++++-----------------\n 1 file changed, 7 insertions(+), 17 deletions(-)\n\ndiff --git a/templates/cryptocurrency.html b/templates/cryptocurrency.html\nindex e81202f6..1244f79d 100644\n--- a/templates/cryptocurrency.html\n+++ b/templates/cryptocurrency.html\n@@ -70,34 +70,29 @@\n       name: 'CryptocurrencyForm',\n       props: {\n         'wallets': [\n-          {\n-            'symbol': 'REP',\n-            'id': '0x19DdD94B94D3c68385c897846AB44Ac99DBFAe0f',\n-            'name': 'Augur'\n-          },\n           {\n             'symbol': 'XBT',\n-            'id': '1JADsmDFX9d2TXis63S9F9L8eDAXwJmnWE',\n+            'id': 'bc1qtt04zfgjxg7lpqhk9vk8hnmnwf88ucwww5arsd',\n             'name': 'Bitcoin',\n           },\n           {\n             'symbol': 'BCH',\n-            'id': '1BK6d6vfLPDqZaBeKRd15oK5yxuLymi1Ry',\n+            'id': 'qrtyy8w9yv6ffqtny9gp56m8kztl3nwwzcqyzsv32k',\n             'name': 'Bitcoin Cash',\n           },\n           {\n             'symbol': 'DASH',\n-            'id': 'Xkknor7eBf6vADMtP8VuNTPKsTsatCp8Xe',\n+            'id': 'XvF8mUwzKummA72GnkFojyeBuGByaG26mB',\n             'name': 'Dash',\n           },\n           {\n             'symbol': 'ETH',\n-            'id': '0x19DdD94B94D3c68385c897846AB44Ac99DBFAe0f',\n+            'id': '0x532Fb5D00f40ced99B16d1E295C77Cda2Eb1BB4F',\n             'name': 'Ether',\n           },\n           {\n             'symbol': 'LTC',\n-            'id': 'LNAifc8nfjtDJ8azRPiancbZSBftPzhfzb',\n+            'id': 'MTQBNhAP58vpWKsns4ZFUDoh5NK7XECVrs',\n             'name': 'Litecoin',\n           },\n           {\n@@ -112,15 +107,10 @@\n           },\n           {\n             'symbol': 'ZEC',\n-            'id': 'zs1kpat3qseujnnukms9yjkx7w3kgzev7jxhauc6cy2s3mupmvsvkvw04u3s35sffmv57leznctn5h',\n+            'id': 't1NnsSG46uPPPMr3D3MdBCKrMpr9XXis8sz',\n             'name': 'Zcash'\n-          },\n-          {\n-            'symbol': 'XDG',\n-            'id': 'DGvn1HLeMaCZEZZYUeBWBhUCJiS2hjzbGd',\n-            'name': 'Dogecoin',\n           }\n-        ],\n+          ],\n         'donateProccessorBaseUrl': `{{ bag('donate', envvars('ENV'), 'donateProccessorBaseUrl') }}`,\n       }\n     };\n\n```"
+   ]
+  },
+  {
+   "url": "https://archive.torproject.org/websites/lists.torproject.org/pipermail/tor-commits/2021-March/216892.html",
+   "title": "[tor-commits] [donate-static/master] Add Dogecoin wallet address. Fix #23",
+   "highlights": [
+    "[tor-commits] [donate-static/master] Add Dogecoin wallet address. Fix #23 \n\n# [tor-commits] [donate-static/master] Add Dogecoin wallet address. Fix #23\n\ngus at torproject.org gus at torproject.org (tor-commits@lists.torproject.org) Mon Mar 15 20:30:28 UTC 2021\n\n```\ncommit 6bc0d7b70b6afb1479fdca93f38f1e648b32c822\nAuthor: gus <gus at torproject.org>\nDate:   Mon Mar 15 16:41:35 2021 -0300\n\n    Add Dogecoin wallet address. Fix #23\n---\n templates/cryptocurrency.html | 5 +++++\n 1 file changed, 5 insertions(+)\n\ndiff --git a/templates/cryptocurrency.html b/templates/cryptocurrency.html\nindex 00d96c56..4ce90318 100644\n--- a/templates/cryptocurrency.html\n+++ b/templates/cryptocurrency.html\n@@ -85,6 +85,11 @@\n             'id': 'XvF8mUwzKummA72GnkFojyeBuGByaG26mB',\n             'name': 'Dash',\n           },\n+          {\n+            'symbol': 'DOGE',\n+            'id': 'DJwRnafcjDbzqWM5vsCphuyQuTc2QB3a8F',\n+            'name': 'Dogecoin',\n+          },\n           {\n             'symbol': 'ETH',\n             'id': '0x532Fb5D00f40ced99B16d1E295C77Cda2Eb1BB4F',\n\n```"
+   ]
+  },
+  {
+   "url": "https://archive.torproject.org/websites/lists.torproject.org/pipermail/tor-commits/2020-November/210458.html",
+   "title": "[tor-commits] [donate-static/staging] Update cryptocurrencies wallet addresses by Sue and Isa request.",
+   "highlights": [
+    "# [tor-commits] [donate-static/staging] Update cryptocurrencies wallet addresses by Sue and Isa request.\n\npeterh at torproject.org peterh at torproject.org (tor-commits@lists.torproject.org) Thu Nov 26 01:02:25 UTC 2020\n\n```\ncommit 54162367035c610c51246d33789342a860f89fa3\nAuthor: gus <gus at torproject.org>\nDate:   Tue Oct 27 12:43:33 2020 -0400\n\n    Update cryptocurrencies wallet addresses by Sue and Isa request.\n---\n templates/cryptocurrency.html | 24 +++++++-----------------\n 1 file changed, 7 insertions(+), 17 deletions(-)\n\ndiff --git a/templates/cryptocurrency.html b/templates/cryptocurrency.html\nindex e81202f6..1244f79d 100644\n--- a/templates/cryptocurrency.html\n+++ b/templates/cryptocurrency.html\n@@ -70,34 +70,29 @@\n       name: 'CryptocurrencyForm',\n       props: {\n         'wallets': [\n-          {\n-            'symbol': 'REP',\n-            'id': '0x19DdD94B94D3c68385c897846AB44Ac99DBFAe0f',\n-            'name': 'Augur'\n-          },\n           {\n             'symbol': 'XBT',\n-            'id': '1JADsmDFX9d2TXis63S9F9L8eDAXwJmnWE',\n+            'id': 'bc1qtt04zfgjxg7lpqhk9vk8hnmnwf88ucwww5arsd',\n             'name': 'Bitcoin',\n           },\n           {\n             'symbol': 'BCH',\n-            'id': '1BK6d6vfLPDqZaBeKRd15oK5yxuLymi1Ry',\n+            'id': 'qrtyy8w9yv6ffqtny9gp56m8kztl3nwwzcqyzsv32k',\n             'name': 'Bitcoin Cash',\n           },\n           {\n             'symbol': 'DASH',\n-            'id': 'Xkknor7eBf6vADMtP8VuNTPKsTsatCp8Xe',\n+            'id': 'XvF8mUwzKummA72GnkFojyeBuGByaG26mB',\n             'name': 'Dash',\n           },\n           {\n             'symbol': 'ETH',\n-            'id': '0x19DdD94B94D3c68385c897846AB44Ac99DBFAe0f',\n+            'id': '0x532Fb5D00f40ced99B16d1E295C77Cda2Eb1BB4F',\n             'name': 'Ether',\n           },\n           {\n             'symbol': 'LTC',\n-            'id': 'LNAifc8nfjtDJ8azRPiancbZSBftPzhfzb',\n+            'id': 'MTQBNhAP58vpWKsns4ZFUDoh5NK7XECVrs',\n             'name': 'Litecoin',\n           },\n           {\n@@ -112,15 +107,10 @@\n           },\n           {\n             'symbol': 'ZEC',\n-            'id': 'zs1kpat3qseujnnukms9yjkx7w3kgzev7jxhauc6cy2s3mupmvsvkvw04u3s35sffmv57leznctn5h',\n+            'id': 't1NnsSG46uPPPMr3D3MdBCKrMpr9XXis8sz',\n             'name': 'Zcash'\n-          },\n-          {\n-            'symbol': 'XDG',\n-            'id': 'DGvn1HLeMaCZEZZYUeBWBhUCJiS2hjzbGd',\n-            'name': 'Dogecoin',\n           }\n-        ],\n+          ],\n         'donateProccessorBaseUrl': `{{ bag('donate', envvars('ENV'), 'donateProccessorBaseUrl') }}`,\n       }\n     };\n\n```"
+   ]
+  },
+  {
+   "url": "https://lists.torproject.org/mailman3/hyperkitty/list/tor-commits@lists.torproject.org/message/EWVAWK2OQ453HEYGURYYDOQLHBHS5MZB/",
+   "title": "[tor-commits] [donate-static/master] Update cryptocurrencies wallet addresses by Sue and Isa request. - tor-commits - lists.torproject.org",
+   "highlights": [
+    "# [tor-commits] [donate-static/master] Update cryptocurrencies wallet addresses by Sue and Isa request.\n\n## gus＠torproject.org \n\n 28 Oct 2020 28 Oct '20 \n\ncommit 54162367035c610c51246d33789342a860f89fa3 Author: gus <gus@torproject.org> Date: Tue Oct 27 12:43:33 2020 -0400 Update cryptocurrencies wallet addresses by Sue and Isa request. --- templates/cryptocurrency.html | 24 +++++++----------------- 1 file changed, 7 insertions(+), 17 deletions(-) diff --git a/templates/cryptocurrency.html b/templates/cryptocurrency.html index e81202f6..1244f79d 100644 --- a/templates/cryptocurrency.html +++ b/templates/cryptocurrency.html @@ -70,34 +70,29 @@ name: 'CryptocurrencyForm', props: { 'wallets': [ - { - 'symbol': 'REP', - 'id': '0x1 ... DdD94B94D ... c68385c897846AB44Ac99DBFAe0f', - 'name': 'Augur' - }, ... ' ... 9 ... ', }, ... vf ... ' ... 5 ... 8k ... l ... 32 ... ', ... ', ... { 'symbol': 'DASH', - 'id': 'Xkknor7eBf6vADMtP8 ... NTPKsTsatCp8Xe', ... 'id': ' ... vF8mUwzKummA72GnkFojyeBuGByaG26mB', 'name': 'Dash', }, { 'symbol': 'ETH', - 'id': '0x19DdD94B94D3c68385c897846AB44Ac99DBFAe0f', + 'id': '0x532Fb5D00f40ced99B16d1E295C77Cda2Eb1BB4F', 'name': 'Ether', }, ... '"
+   ],
+   "publishedDate": "2020-10-28T00:00:00.000Z"
+  },
+  {
+   "url": "https://archive.torproject.org/websites/lists.torproject.org/pipermail/tor-commits/2021-June/223025.html",
+   "title": "[tor-commits] [donate-static/staging] Add Dogecoin wallet address. Fix #23",
+   "highlights": [
+    "# [tor-commits] [donate-static/staging] Add Dogecoin wallet address. Fix #23\n\ngus at torproject.org gus at torproject.org (tor-commits@lists.torproject.org) Mon Jun 28 20:08:15 UTC 2021\n\n```\ncommit 6bc0d7b70b6afb1479fdca93f38f1e648b32c822\nAuthor: gus <gus at torproject.org>\nDate:   Mon Mar 15 16:41:35 2021 -0300\n\n    Add Dogecoin wallet address. Fix #23\n---\n templates/cryptocurrency.html | 5 +++++\n 1 file changed, 5 insertions(+)\n\ndiff --git a/templates/cryptocurrency.html b/templates/cryptocurrency.html\nindex 00d96c56..4ce90318 100644\n--- a/templates/cryptocurrency.html\n+++ b/templates/cryptocurrency.html\n@@ -85,6 +85,11 @@\n             'id': 'XvF8mUwzKummA72GnkFojyeBuGByaG26mB',\n             'name': 'Dash',\n           },\n+          {\n+            'symbol': 'DOGE',\n+            'id': 'DJwRnafcjDbzqWM5vsCphuyQuTc2QB3a8F',\n+            'name': 'Dogecoin',\n+          },\n           {\n             'symbol': 'ETH',\n             'id': '0x532Fb5D00f40ced99B16d1E295C77Cda2Eb1BB4F',\n\n```"
+   ]
+  },
+  {
+   "url": "https://lists.torproject.org/mailman3/hyperkitty/list/tor-commits@lists.torproject.org/thread/EWVAWK2OQ453HEYGURYYDOQLHBHS5MZB/",
+   "title": "[donate-static/master] Update cryptocurrencies wallet addresses by Sue and Isa request. - tor-commits - lists.torproject.org",
+   "highlights": [
+    "### [donate-static/master] Update cryptocurrencies wallet addresses by Sue and Isa request.\n\n## gus＠torproject.org \n\n 28 Oct 2020 28 Oct '20 \n\ncommit 54162367035c610c51246d33789342a860f89fa3 Author: gus <gus@torproject.org> Date: Tue Oct 27 12:43:33 2020 -0400 Update cryptocurrencies wallet addresses by Sue and Isa request. --- templates/cryptocurrency.html | 24 +++++++----------------- 1 file changed, 7 insertions(+), 17 deletions(-) diff --git a/templates/cryptocurrency.html b/templates/cryptocurrency.html index e81202f6..1244f79d 100644 --- a/templates/cryptocurrency.html +++ b/templates/cryptocurrency.html @@ -70,34 +70,29 @@ name: 'CryptocurrencyForm', props: { 'wallets': [ - { - 'symbol': 'REP', - 'id': '0x19DdD94B94D3c68385c897846AB44Ac99DBFAe0f', - 'name': 'Augur' - }, { 'symbol': ... XBT', - 'id': '1JADsmDFX9d2TXis63 ... 9F9L8eDAXwJmnWE', + 'id': 'bc1qtt04zfgjxg7lpqhk9vk8hnmnwf88ucwww5arsd', 'name': 'Bitcoin', }, { 'symbol': 'BCH ... - ' ... ': ' ... BK6 ... 6vfLPDqZaBe ... d15oK5yx ... ymi1 ... ', + 'id': 'qrty ... 8w9yv6ffqtny ... gp56m8kztl3nwwzcqyzsv32k', 'name': 'Bitcoin Cash', }, { 'symbol': 'DASH', - 'id': 'Xkknor7eBf6vADMtP8VuNTPKsTsatCp8Xe', + 'id': 'XvF8mUwzKummA72GnkFojyeBuGByaG26mB', 'name': 'Dash', }, { 'symbol': 'ETH', - 'id': '0x19DdD94B94D3c68385c897846AB44Ac99DBFAe0f', + 'id': '0x532Fb5D00f40ced99B16d1E295C77Cda2Eb1BB4F', 'name': 'Ether', }, { ' ... ': ... L ... ', - ' ... ': ... if ... 8 ... DJ8 ... RP ... P ... zb ... Q ... ': ... },"
+   ],
+   "publishedDate": "2020-10-28T00:00:00.000Z"
+  },
+  {
+   "url": "https://lists.torproject.org/mailman3/hyperkitty/list/tor-commits@lists.torproject.org/latest?page=3707",
+   "title": "- tor-commits - lists.torproject.org",
+   "highlights": [
+    "[donate-static/master] Update cryptocurrencies wallet addresses by Sue and Isa request. by gus＠torproject.org 28 Oct '20 \n\n 28 Oct '20 \n\n commit 54162367035c610c51246d33789342a860f89fa3 Author: gus <gus(a)torproject.org> Date: Tue Oct 27 12:43:33 2020 -0400 Update cryptocurrencies wallet addresses by Sue and Isa request. ... , ... ), ... crypt ... { 'symbol': 'ETH', - 'id': '0x19DdD94B94D3c68385c897846AB44Ac99DBFAe0f', + 'id': '0x532Fb5D00f40ced99B16d1E295C77Cda2Eb1BB4F', 'name': 'Ether', },"
+   ]
+  },
+  {
+   "url": "https://archive.torproject.org/websites/lists.torproject.org/pipermail/tor-bugs/2019-December/206425.html",
+   "title": "[tor-bugs] #32623 [Applications/Tor Browser]: Tor Browser should support ENS",
+   "highlights": [
+    "> The mailarchive linked content could be interpreted to mean that the ENS\n smart contracts are owned by a multisig Ethereum private key requiring 4\n of 7 signatures in order to be used. Either that, or the private key was\n sharded into 7 parts.\n\n...\n\nDoin"
+   ]
+  },
+  {
+   "url": "https://check.torproject.org/exit-addresses",
+   "title": "",
+   "highlights": [
+    "ExitNode 64D74AAA74F30DC2CFB36343CE5D4451B9A4DBA8\nPublished 2026-12-30 04:04:44\nLastStatus 2026-12-30 08:00:00\nExitAddress 171.25.193.25 2026-12-30 08:30:33\nExitNode 0DC16FEAA5A5E27A974009CBF7748BB6FAAE6DE1\nPublished 2026-12-30 03:21:50\nLastStatus"
+   ]
+  },
+  {
+   "url": "https://gitlab.torproject.org/tpo/core/tor/-/raw/main/src/app/config/fallback_dirs.inc?ref_type=heads",
+   "title": "Fallback dirs.inc",
+   "highlights": [
+    "/* type=fallback */\n/* version=4.0.0 */\n/* timestamp=20210412000000 */\n/* source=offer-list */\n//\n// Generated on: Wed, 25 Mar 2026 14:14:46 +0000\n\n\"46.232.251.183 orport=9001 id=66EEF68A3307E63D59CE34969A710F1FA697DE83\"\n\""
+   ]
+  }
+ ]
+}

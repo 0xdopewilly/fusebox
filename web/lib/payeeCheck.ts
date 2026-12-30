@@ -28,8 +28,11 @@ const down = (address: Address, reason: "off" | "budget" | "error"): PayeeCheck 
   headline: "The web check isn't available right now. Nothing changes for the payment: the fuses decide as usual.",
 });
 
-/** Count one check (two searches) against today's budget; false when the day's checks are used up. */
-async function spend(): Promise<boolean> {
+/**
+ * Count one check against today's budget; false when the day's checks are used up. Shared by every Exa-backed check
+ * (payee, spender, invoice), so they all live inside the one EXA_DAILY_CAP.
+ */
+export async function spend(): Promise<boolean> {
   const day = new Date().toISOString().slice(0, 10), key = `exa/budget/${day}.json`;
   const now = (await getJson<{ n: number }>(key).catch(() => null))?.n ?? 0;
   if (now >= DAILY) return false;
@@ -37,12 +40,12 @@ async function spend(): Promise<boolean> {
   return true;
 }
 
-/** One Exa search for one spelling of the address. */
-async function search1(query: string): Promise<RawResult[]> {
+/** One Exa search. `extra` adds search options (includeDomains, contents…) over the payee check's defaults. */
+export async function exaSearch(query: string, extra: Record<string, unknown> = {}): Promise<RawResult[]> {
   const r = await fetch("https://api.exa.ai/search", {
     method: "POST",
     headers: { "x-api-key": process.env.EXA_API_KEY!, "content-type": "application/json" },
-    body: JSON.stringify({ query, type: "lite", numResults: 10, contents: { highlights: true } }),
+    body: JSON.stringify({ query, type: "lite", numResults: 10, contents: { highlights: true }, ...extra }),
     signal: AbortSignal.timeout(8000),
     cache: "no-store",
   });
@@ -57,7 +60,7 @@ async function search1(query: string): Promise<RawResult[]> {
  * little differently (Etherscan's labelled page can come back for one and not the other). One failing is fine.
  */
 async function search(address: Address): Promise<RawResult[]> {
-  const got = await Promise.allSettled([search1(address), search1(address.toLowerCase())]);
+  const got = await Promise.allSettled([exaSearch(address), exaSearch(address.toLowerCase())]);
   const ok = got.filter((g): g is PromiseFulfilledResult<RawResult[]> => g.status === "fulfilled");
   if (!ok.length) throw (got[0] as PromiseRejectedResult).reason;
   return ok.flatMap((g) => g.value);
