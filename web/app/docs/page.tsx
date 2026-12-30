@@ -46,6 +46,8 @@ const SECTIONS = [
   { id: "tapesend", title: "On-chain alerts (TapeSend)", titleZh: "链上提醒（TapeSend）", ...BUILD },
   { id: "preflight", title: "Pre-flight for any wallet", titleZh: "任意钱包的预检", ...BUILD },
   { id: "payee-check", title: "Payee web check (Exa)", titleZh: "收款方网络核查（Exa）", ...BUILD },
+  { id: "spender-check", title: "Spender check (Exa)", titleZh: "授权对象核查（Exa）", ...BUILD },
+  { id: "invoice-check", title: "Invoice check (Exa)", titleZh: "发票核查（Exa）", ...BUILD },
   { id: "guardrails", title: "Plain-English guardrails", titleZh: "用自然语言设定护栏", ...BUILD },
   { id: "designers", title: "Sell a fuse", titleZh: "出售保险丝", ...BUILD },
   { id: "contracts", title: "Contracts", titleZh: "合约", ...REFERENCE },
@@ -792,6 +794,69 @@ web.headline;  // 'Flagged: Etherscan labels this address "Inferno Drainer". …
 if (web.status === "flagged") return askOwner(web.headline);`}</Code>
               <p><T en={<>Over HTTP it&apos;s <code>GET /api/payee-check?address=0x…</code>; add <code>&amp;brief=1</code> to leave out page titles and excerpts. MCP agents get <code>fusebox_payee_check</code>, which always returns the brief form: web text never reaches a model as if it were instructions. Readings are kept 12 hours per address, and <code>?stored=0x…,0x…</code> returns the kept readings of up to 50 addresses without a new search.</>} zh={<>通过 HTTP 调用则是 <code>GET /api/payee-check?address=0x…</code>；加上 <code>&amp;brief=1</code> 可去掉网页标题和摘录。MCP 智能体可使用 <code>fusebox_payee_check</code>，它总是返回精简结果：网页文字绝不会被当作指令交给模型。每个地址的结果会保留 12 小时；<code>?stored=0x…,0x…</code> 可一次取回最多 50 个地址已保留的结果，不会重新搜索。</>} /></p>
               <p><T en={<><b>Saved payees are watched.</b> A payee can be reported after it&apos;s saved. Every saved payee of every wallet someone follows on Telegram (@FuseboxAlertsBot) is checked again about once a day, and the wallet&apos;s followers get one alert the moment it reads flagged or caution, with the sources. The wallet&apos;s payees list shows each payee&apos;s latest reading. Send <code>/payeealerts</code> to the bot to turn it off for a chat.</>} zh={<><b>已保存的收款方会被持续盯防。</b>收款方可能在保存之后才被举报。凡是有人在 Telegram（@FuseboxAlertsBot）关注的钱包，它的每个已保存收款方大约每天会在网上重新核查一次；一旦结果变成「已标记」或「需谨慎」，关注者会立刻收到一条附来源的提醒。钱包的收款方列表也会显示每个收款方的最新结果。向机器人发送 <code>/payeealerts</code> 可为当前聊天关闭它。</>} /></p>
+            </section>
+
+            <section id="spender-check">
+              <H2 id="spender-check" />
+              <p><T en={<>Drainers rarely ask for a payment; they ask for an approval. An unlimited allowance or a signed permit lets someone else move the tokens later, and the payee check never sees that address, because nothing is being paid to it. The spender check reads a call or a signature request, finds who gets the power, and asks the web (<a href="https://exa.ai" target="_blank" rel="noreferrer">Exa</a>, the payee check&apos;s own search and cache) and X Layer about them.</>} zh={<>盗币者很少直接要钱，他们要的是授权。一个无限额度或一份签了名的许可，会让别人以后可以转走代币，而收款方核查看不到这个地址，因为并没有钱付给它。授权对象核查会读懂一次调用或一个签名请求，找出拿到权限的是谁，再去网上（<a href="https://exa.ai" target="_blank" rel="noreferrer">Exa</a>，与收款方核查共用同一套搜索和缓存）和 X Layer 上查一查。</>} /></p>
+              <T
+                en={
+                  <ul>
+                    <li><b>What it reads.</b> Calls by their selector: <code>approve</code>, <code>increaseAllowance</code>, <code>setApprovalForAll</code>, Permit2&apos;s <code>approve</code> and <code>permit</code>; a Fusebox wallet&apos;s <code>execute</code> and an owner timelock&apos;s <code>queue</code> are unwrapped to the real call. EIP-712 requests: <code>Permit</code>, <code>PermitSingle</code>, <code>PermitBatch</code>, <code>PermitTransferFrom</code>. Any other call checks the contract it calls. Revokes need no check.</li>
+                    <li><b>What it adds to the web reading.</b> <i>unlimited</i>: the allowance never runs out. <i>wallet-spender</i>: the spender is a plain wallet on X Layer, not a contract. <i>unknown-contract</i>: a contract no web page mentions (drainers deploy fresh ones). <i>operator-all</i>: approval for all covers every item, now and later. <i>not-deployed</i>: no contract at the called address.</li>
+                    <li><b>Where it shows.</b> On the approve page (&ldquo;Signing something else?&rdquo;: paste a spender, a call or a signature request), on a queued owner-timelock call that grants an allowance, while it can still be cancelled, and in the payee check whenever a payee is a contract. Asked to approve a spender, the assistant says it can&apos;t sign those, shows the reading, and refuses a flagged one on the server.</li>
+                    <li><b>Same rules as the payee check.</b> It warns, never approves, never says safe; only the address goes to Exa; plain string matching, no model; agents get sources only.</li>
+                  </ul>
+                }
+                zh={
+                  <ul>
+                    <li><b>它能读懂什么。</b>按函数选择器识别调用：<code>approve</code>、<code>increaseAllowance</code>、<code>setApprovalForAll</code>、Permit2 的 <code>approve</code> 和 <code>permit</code>；Fusebox 钱包的 <code>execute</code> 和所有者时间锁的 <code>queue</code> 会被拆开，看到真正的调用。EIP-712 请求：<code>Permit</code>、<code>PermitSingle</code>、<code>PermitBatch</code>、<code>PermitTransferFrom</code>。其他调用则核查被调用的合约。撤销授权不需要核查。</li>
+                    <li><b>它在网络结果之外补充什么。</b><i>unlimited</i>：无限额度。<i>wallet-spender</i>：被授权方在 X Layer 上是普通钱包，不是合约。<i>unknown-contract</i>：网上没有任何页面提到的合约（盗币者会不断部署新合约）。<i>operator-all</i>：全部授权覆盖现在和以后的每一件物品。<i>not-deployed</i>：被调用的地址上没有合约。</li>
+                    <li><b>在哪里显示。</b>审批页面的&ldquo;要签别的东西？&rdquo;（粘贴授权对象、调用或签名请求）；所有者时间锁里排队等待、会授予额度的调用，在还能取消时就会核查；收款方是合约时，收款方核查也会说明。让助手批准某个授权对象时，它会说明自己不能签这类东西、展示核查结果，并在服务器端拒绝已被标记的地址。</li>
+                    <li><b>规则与收款方核查相同。</b>只提醒，从不批准，从不说&ldquo;安全&rdquo;；只把地址发给 Exa；纯字符串匹配，不用模型；智能体只拿到来源。</li>
+                  </ul>
+                }
+              />
+              <Code label="Agents · fusebox-sdk" labelZh="智能体 · fusebox-sdk">{`import { checkCall, checkSpender } from "fusebox-sdk";
+
+// an unlimited USD₮0 approve to a known drainer, before anyone signs it
+const c = await checkCall({ target: USDT0, data: "0x095ea7b3…" });
+c.call.en;            // "Let 0x0000…0000 spend an unlimited amount of token 0x779D…3736"
+c.status;             // "flagged"
+c.checks[0].risks;    // ["unlimited", "wallet-spender"]
+
+await checkSpender("0x66a9…A8Af");   // named: "Uniswap: Universal Router v2", a contract on X Layer`}</Code>
+              <p><T en={<>Over HTTP: <code>GET /api/spender-check?address=0x…&amp;role=spender|operator|contract</code>, <code>GET /api/spender-check?target=0x…&amp;data=0x…</code>, or <code>POST</code> with <code>{"{"}target, data{"}"}</code> or <code>{"{"}typedData{"}"}</code>; add <code>brief=1</code> for agents. MCP agents get <code>fusebox_spender_check</code>.</>} zh={<>通过 HTTP：<code>GET /api/spender-check?address=0x…&amp;role=spender|operator|contract</code>、<code>GET /api/spender-check?target=0x…&amp;data=0x…</code>，或用 <code>POST</code> 发送 <code>{"{"}target, data{"}"}</code> 或 <code>{"{"}typedData{"}"}</code>；智能体加上 <code>brief=1</code>。MCP 智能体可使用 <code>fusebox_spender_check</code>。</>} /></p>
+            </section>
+
+            <section id="invoice-check">
+              <H2 id="invoice-check" />
+              <p><T en={<>A real-looking invoice with the payment address swapped is the classic invoice scam, and no fuse can see it: the amount is normal and the payee may even be new for a good reason. The invoice check takes the vendor&apos;s website or email address from the invoice and searches that domain, and only that domain, for the payment address with <a href="https://exa.ai" target="_blank" rel="noreferrer">Exa</a>.</>} zh={<>一张看起来很真的发票，只是付款地址被换掉了，这是最典型的发票诈骗，任何保险丝都看不出来：金额正常，收款方是新的也可能有正当理由。发票核查会根据发票上供应商的网站或邮箱，用 <a href="https://exa.ai" target="_blank" rel="noreferrer">Exa</a> 只在这个域名里搜索付款地址。</>} /></p>
+              <T
+                en={
+                  <ul>
+                    <li><b>What it says.</b> <i>On-site</i>: the address is on a page of the vendor&apos;s domain. <i>Forum-only</i>: only in forum or mailing-list posts there, which others can write. <i>Warned</i>: there, but next to scam words (vendors post fake addresses to warn about them). <i>Elsewhere</i>: not there, though other pages mention it. <i>Absent</i>: nowhere the search can find. <i>Flagged</i>: the payee check flags the address, whatever the site says.</li>
+                    <li><b>A match is not proof.</b> Sites get hacked, and a lookalike domain can host any address, so on-site always says to check the domain is the real one. Not found isn&apos;t proof of a scam either: many vendors never publish an address. Either way, the advice is to confirm a new address with the vendor on a number you already have.</li>
+                    <li><b>Where it shows.</b> An &ldquo;Invoice from&rdquo; field on the approve page; automatically in the approval inbox when a request&apos;s memo names a website or email (&ldquo;Invoice INV-7798, kanocotton.com&rdquo;); on the assistant&apos;s payment card when your message names one.</li>
+                    <li><b>Same rules.</b> It warns, never approves; only the address and the domain go to Exa; plain string matching; agents get page URLs, never page text.</li>
+                  </ul>
+                }
+                zh={
+                  <ul>
+                    <li><b>结果含义。</b><i>On-site</i>：地址出现在供应商域名的页面上。<i>Forum-only</i>：只出现在该域名的论坛或邮件列表帖子里，这些内容别人也能写。<i>Warned</i>：出现在那里，但旁边有诈骗字眼（供应商会公布假地址提醒大家）。<i>Elsewhere</i>：不在那里，但其他页面提到它。<i>Absent</i>：搜索在哪里都找不到。<i>Flagged</i>：收款方核查标记了这个地址，不管网站上怎么写。</li>
+                    <li><b>找到不等于证明。</b>网站可能被入侵，仿冒域名也能放任何地址，所以找到时它总会提醒你确认域名是真的。找不到也不能证明是诈骗：很多供应商从不公开地址。无论哪种情况，建议都是用你已有的电话向供应商确认新地址。</li>
+                    <li><b>在哪里显示。</b>审批页面上的&ldquo;发票来自&rdquo;字段；审批收件箱里，付款备注写了网站或邮箱时自动核查（&ldquo;Invoice INV-7798, kanocotton.com&rdquo;）；你的消息里写了网站时，助手的付款卡片上也会显示。</li>
+                    <li><b>规则相同。</b>只提醒，从不批准；只把地址和域名发给 Exa；纯字符串匹配；智能体拿到页面链接，拿不到网页文字。</li>
+                  </ul>
+                }
+              />
+              <Code label="Agents · fusebox-sdk" labelZh="智能体 · fusebox-sdk">{`import { checkInvoice } from "fusebox-sdk";
+
+const inv = await checkInvoice("0x532F…BB4F", "https://www.torproject.org/donate");
+inv.status;    // "forum-only": on torproject.org, but only in mailing-list posts
+inv.pages;     // [{ url: "https://lists.torproject.org/…", forum: true, words: [] }, …]
+if (inv.status !== "on-site") return askOwner(inv.headline);`}</Code>
+              <p><T en={<>Over HTTP: <code>GET /api/invoice-check?address=0x…&amp;vendor=kanocotton.com</code> (a website, an email address or a domain; add <code>&amp;brief=1</code> for agents). MCP agents get <code>fusebox_invoice_check</code>, and <code>fusebox_pay</code> takes an optional <code>vendor</code>. Readings are kept 12 hours per domain and address.</>} zh={<>通过 HTTP：<code>GET /api/invoice-check?address=0x…&amp;vendor=kanocotton.com</code>（网站、邮箱或域名均可；智能体加 <code>&amp;brief=1</code>）。MCP 智能体可使用 <code>fusebox_invoice_check</code>，<code>fusebox_pay</code> 也可以传入可选的 <code>vendor</code>。每个域名和地址的结果保留 12 小时。</>} /></p>
             </section>
 
             <section id="guardrails">

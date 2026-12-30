@@ -190,6 +190,30 @@ Fusebox 不要求你相信它的界面。每个钱包的 `Decision` 事件都按
 
 `GET /api/payee-check?address=0x…`（智能体加 `&brief=1`）。文档：[收款方网络核查](https://usefusebox.com/docs?lang=zh#payee-check)。
 
+## 授权对象核查：一个授权把权限交给了谁
+
+盗币者很少直接要钱，他们要的是授权。一个无限额度或一份签了名的许可，会让别人以后可以转走代币，而收款方核查看不到这个地址，因为并没有钱付给它。所以 Fusebox 会读懂这次调用或签名请求，找出拿到权限的是谁，再核查它：与收款方核查相同的 Exa 搜索，加上 X Layer 上"它是不是合约"，再加上调用本身要了什么。
+
+- **按选择器读懂调用**：`approve`、`increaseAllowance`、`setApprovalForAll`、Permit2 的 `approve`、`permit`，并拆开 Fusebox 钱包的 `execute` 和所有者时间锁的 `queue`。**读懂 EIP-712 请求**：`Permit`、`PermitSingle`、`PermitBatch`、`PermitTransferFrom`。其他调用核查被调用的合约；撤销授权无需核查。
+- **在网络结果之外补充风险**：无限额度、被授权方是普通钱包、网上没人提到的合约、全部授权、调用的地址上没有代码。
+- **在签名的地方显示**：审批页面的"要签别的东西？"（粘贴授权对象、调用或签名请求）；时间锁里排队、会授予额度的调用会被如实命名，并在还能取消时核查被授权方；收款方是合约时，收款方核查也会说明。助手不会签授权，被问到时会展示核查结果，并在服务器端拒绝已被标记的被授权方。
+- **智能体**：`fusebox_spender_check`（MCP）、`checkSpender` 和 `checkCall`（SDK）、`GET/POST /api/spender-check`。文档：[授权对象核查](https://usefusebox.com/docs?lang=zh#spender-check)。
+
+## 发票核查：付款地址在供应商自己的网站上吗？
+
+一张看起来很真的发票，只是地址被换掉了，这是最典型的发票诈骗，任何保险丝都看不出来。发票核查会根据发票上供应商的网站或邮箱，用 Exa 只在这个域名里搜索付款地址。
+
+| 结果 | 含义 |
+|---|---|
+| **On-site** | 地址出现在供应商域名的页面上：这是吻合，不是证明（网站可能被入侵，仿冒域名能放任何地址） |
+| **Forum-only** / **Warned** | 只出现在该域名的论坛或邮件列表帖子里 / 出现在那里，但旁边有诈骗字眼 |
+| **Elsewhere** / **Absent** | 不在供应商网站上，但其他页面提到它 / 搜索在哪里都找不到 |
+| **Flagged**（红） | 收款方核查标记了这个地址，不管网站上怎么写 |
+
+它出现在审批页面的"发票来自"字段、审批收件箱（付款备注写了网站或邮箱时自动核查）和助手的付款卡片上。智能体：`fusebox_invoice_check`、带 `vendor` 的 `fusebox_pay`、`checkInvoice`、`GET /api/invoice-check?address=0x…&vendor=…`。文档：[发票核查](https://usefusebox.com/docs?lang=zh#invoice-check)。
+
+两者都遵守收款方核查的规则：只提醒、从不批准；只把公开信息发给 Exa（地址，发票核查再加域名）；纯字符串匹配；智能体只拿到来源；每笔付款仍由保险丝决定。
+
 ## 11 个日常场景模板，每个都在主网上运行
 
 搭建钱包从模板开始，每个模板都链接到 X Layer 主网上一个运行完全相同保险丝的团队钱包（按测试金额运行：以 0.001 USD₮0 为单位）。

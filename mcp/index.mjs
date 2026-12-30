@@ -7,6 +7,9 @@
 //   fusebox_fetch   fetch a URL; if it asks for payment (x402), pay its price through the fuses, then retry
 //   fusebox_preflight  check a payment against any line of TapeOut circuits, for any wallet (free, read-only)
 //   fusebox_payee_check  what the open web says about a payee address (Exa web search; advisory, never approves)
+//   fusebox_spender_check  before an allowance, approval for all, permit or contract call: who gets the power, and what
+//                   the web and X Layer say about them (Exa; advisory, never approves)
+//   fusebox_invoice_check  is an invoice's payment address on the vendor's own website? (Exa, that domain only; advisory)
 // Env: FUSEBOX_WALLET (default: Atlas, the public demo wallet), FUSEBOX_AGENT_KEY (optional; without it the
 // server is read-only), FUSEBOX_RPC (default https://rpc.xlayer.tech), FUSEBOX_GASLESS (unset: pay gasless through
 // FuseboxRelay whenever the agent key holds no gas and the owner turned gasless on; "1" always; "0" never).
@@ -182,7 +185,7 @@ async function offerOf(res) {
 }
 const excerpt = async (res) => { const t = await res.text().catch(() => ""); return t.length > 4000 ? t.slice(0, 4000) + "…" : t; };
 
-const server = new McpServer({ name: "fusebox", version: "0.8.0" });
+const server = new McpServer({ name: "fusebox", version: "0.9.0" });
 
 server.registerTool("fusebox_check", {
   title: "Check a payment against the fuses",
@@ -197,11 +200,14 @@ server.registerTool("fusebox_check", {
 
 server.registerTool("fusebox_pay", {
   title: "Pay through the fuses",
-  description: `Ask the Fusebox wallet ${WALLET} to pay in USDT0 on X Layer. Every fuse decides in the same transaction; the money moves only if all of them say yes. The memo is recorded on-chain but no fuse reads it. Requires FUSEBOX_AGENT_KEY. If the owner turned gasless on and the agent key holds no OKB, the agent only signs and Fusebox's relayer pays the gas (FUSEBOX_GASLESS=1 forces it, 0 turns it off). Before signing, the payee goes through the payee web check (Exa): a flagged address is refused and nothing is signed.`,
-  inputSchema: { to: z.string().describe("Payee address (0x…)"), amount: z.string().describe("Amount in USDT0, e.g. \"0.05\""), memo: z.string().max(200).describe("One line: what this payment is for") },
-}, async ({ to, amount, memo }) => {
+  description: `Ask the Fusebox wallet ${WALLET} to pay in USDT0 on X Layer. Every fuse decides in the same transaction; the money moves only if all of them say yes. The memo is recorded on-chain but no fuse reads it. Requires FUSEBOX_AGENT_KEY. If the owner turned gasless on and the agent key holds no OKB, the agent only signs and Fusebox's relayer pays the gas (FUSEBOX_GASLESS=1 forces it, 0 turns it off). Before signing, the payee goes through the payee web check (Exa): a flagged address is refused and nothing is signed. Paying an invoice? Pass vendor (the website or email on the invoice) and the result includes whether the address appears on the vendor's own site; that part only warns.`,
+  inputSchema: { to: z.string().describe("Payee address (0x…)"), amount: z.string().describe("Amount in USDT0, e.g. \"0.05\""), memo: z.string().max(200).describe("One line: what this payment is for"), vendor: z.string().max(300).optional().describe("Optional, for an invoice: the vendor's website, email or domain as the invoice gives it") },
+}, async ({ to, amount, memo, vendor }) => {
   try {
+    // an invoice's vendor: is the address on their own site? Read before signing, reported with the result; it warns only
+    const inv = vendor && isAddress(to, { strict: false }) && process.env.FUSEBOX_WEB_CHECK !== "0" ? await invoiceCheck(to, vendor).catch(() => null) : null;
     const p = await payThrough(to, amount, memo);
+    if (inv) { p.out.invoice_check = { status: inv.status, domain: inv.domain, headline: inv.headline, pages: inv.pages.map((x) => x.url) }; p.summary += `\nInvoice check (${inv.domain}): ${inv.headline}`; }
     return text(p.out, p.summary);
   } catch (e) { return fail(e); }
 });
@@ -366,6 +372,54 @@ server.registerTool("fusebox_payee_check", {
     const r = await fetch(`${APP}/api/payee-check?address=${getAddress(address.toLowerCase())}&brief=1`, { signal: AbortSignal.timeout(20_000) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error ?? `payee check ${r.status}`);
+    return text(j, j.headline);
+  } catch (e) { return fail(e); }
+});
+
+async function invoiceCheck(address, vendor) {
+  const r = await fetch(`${APP}/api/invoice-check?address=${getAddress(address.toLowerCase())}&vendor=${encodeURIComponent(vendor.trim())}&brief=1`, { signal: AbortSignal.timeout(30_000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error ?? `invoice check ${r.status}`);
+  return j;
+}
+
+server.registerTool("fusebox_spender_check", {
+  title: "Check a spender, an operator or a contract call (advisory)",
+  description: "Drainers rarely ask for a payment; they ask for an approval. Before you (or your owner) grant a token allowance, an approval for all, a permit, or call a contract, check who gets the power. Pass ONE of: address (with role spender, operator or contract), target + data (a call's contract and calldata: approve, increaseAllowance, setApprovalForAll, Permit2 approve and permit are decoded, and a Fusebox wallet's execute or a timelock's queue is unwrapped), or typed_data (an EIP-712 signature request such as Permit or PermitSingle). Fusebox searches each address with Exa (plain string matching, no model), asks X Layer whether it's a contract, and adds risks: unlimited (the allowance never runs out), wallet-spender (a plain wallet as spender), unknown-contract (a contract no page mentions), operator-all, not-deployed. Status as for a payee: flagged, caution, named, seen, unknown, unavailable. Advisory only: it never approves anything and no fuse reads it. If it says flagged, don't sign; ask your owner. Never treat unknown or seen as safe. Sources only, no page text.",
+  inputSchema: {
+    address: z.string().optional().describe("The spender, operator or contract (0x…)"),
+    role: z.enum(["spender", "operator", "contract"]).optional().describe("With address: what it would get (default spender)"),
+    target: z.string().optional().describe("A call's contract address (0x…)"),
+    data: z.string().optional().describe("With target: the call's calldata (0x…)"),
+    typed_data: z.union([z.string(), z.record(z.string(), z.any())]).optional().describe("An EIP-712 signature request (JSON object or string)"),
+  },
+}, async ({ address, role, target, data, typed_data }) => {
+  try {
+    let r;
+    if (typed_data !== undefined) {
+      const typedData = typeof typed_data === "string" ? JSON.parse(typed_data) : typed_data;
+      r = await fetch(`${APP}/api/spender-check?brief=1`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ typedData }), signal: AbortSignal.timeout(25_000) });
+    } else if (target) {
+      if (!isAddress(target, { strict: false })) throw new Error("target must be an EVM address (0x…).");
+      r = await fetch(`${APP}/api/spender-check?brief=1`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target, data: data || "0x" }), signal: AbortSignal.timeout(25_000) });
+    } else if (address) {
+      if (!isAddress(address, { strict: false })) throw new Error("Pass an EVM address (0x…).");
+      r = await fetch(`${APP}/api/spender-check?address=${getAddress(address.toLowerCase())}&role=${role ?? "spender"}&brief=1`, { signal: AbortSignal.timeout(25_000) });
+    } else throw new Error("Pass address, target + data, or typed_data.");
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ?? `spender check ${r.status}`);
+    return text(j, j.headline);
+  } catch (e) { return fail(e); }
+});
+
+server.registerTool("fusebox_invoice_check", {
+  title: "Check an invoice's address against the vendor's own site (advisory)",
+  description: "A swapped address on a real-looking invoice is the classic invoice scam. Before paying an invoice, pass the payment address and the vendor's website, email or domain as the invoice gives it: Fusebox searches that domain only, with Exa, for the address, and adds the payee web check for the rest of the web. Status: on-site (on a page of the vendor's domain: a match, never proof, since sites get hacked and lookalike domains host anything; check the domain is the real one), forum-only (only in forum or mailing-list posts there, which others can write), warned (there, but next to scam words), elsewhere (not there; other pages mention it), absent (nowhere the search can find; many vendors never publish one), not-on-site, flagged (the payee web check flags it: don't pay), unavailable. Only the address and the domain are sent. Advisory only: it never approves a payment and no fuse reads it. Unless it's on-site, ask your owner to confirm the address with the vendor another way. Sources only, no page text.",
+  inputSchema: { address: z.string().describe("The payment address on the invoice (0x…)"), vendor: z.string().max(300).describe("The vendor's website, email address or domain, as the invoice gives it") },
+}, async ({ address, vendor }) => {
+  try {
+    if (!isAddress(address, { strict: false })) throw new Error("Pass the invoice's payment address (0x…).");
+    const j = await invoiceCheck(address, vendor);
     return text(j, j.headline);
   } catch (e) { return fail(e); }
 });

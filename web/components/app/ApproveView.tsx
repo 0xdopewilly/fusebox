@@ -16,6 +16,9 @@ import { Glyph, Plate } from "./Pixel";
 import ApprovalInbox from "./ApprovalInbox";
 import ApproverAlerts from "./ApproverAlerts";
 import PayeeCheck from "./PayeeCheck";
+import InvoiceCheck from "./InvoiceCheck";
+import { CallCheckTool } from "./SpenderCheck";
+import { domainInMemo } from "@/lib/invoiceSignals";
 import { ApprovalPreview, StMotion } from "./StatePreviews";
 import HoldButton from "@/components/kit/HoldButton";
 import "@/app/app/v2-own.css";
@@ -28,12 +31,14 @@ export default function ApproveView() {
   const [wallet, setWallet] = useState<string>(DEP.atlas);
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
+  const [vendor, setVendor] = useState("");
   // Deep links (?wallet=&to=&amount=) are read after mount, so the page hydrates with the template's reveal intact.
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
     if (sp.get("wallet")) setWallet(sp.get("wallet")!);
     if (sp.get("to")) setTo(sp.get("to")!);
     if (sp.get("amount")) setAmount(sp.get("amount")!);
+    if (sp.get("vendor")) setVendor(sp.get("vendor")!);
   }, []);
   const [seats, setSeats] = useState<Address[] | null>(null);
   const [mask, setMask] = useState(0);
@@ -74,11 +79,11 @@ export default function ApproveView() {
       <PageChrome title={t("Approvals", "审批")} sub={t("Two of three sign big payments", "大额付款需三人中两人签名")}
         info={<p>{t(<>Above its threshold, a wallet with the Two of Three fuse pays only what two of its three approvers have signed off: this exact payee, this exact amount. Approvals expire {Math.round(ttl / 3600)} hours after the first one.</>, <>超过阈值时，装有 Two of Three 保险丝的钱包只支付三位审批人中两位签过名的付款：收款方和金额都必须完全一致。审批在第一个签名后 {Math.round(ttl / 3600)} 小时过期。</>)}</p>} />
       {account && <ApproverAlerts account={account} />}
-      {account && <ApprovalInbox account={account} onPick={(r) => { setWallet(r.wallet); setTo(r.to); setAmount(r.amount); setTimeout(() => document.getElementById("m-approve")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />}
+      {account && <ApprovalInbox account={account} onPick={(r) => { setWallet(r.wallet); setTo(r.to); setAmount(r.amount); setVendor(domainInMemo(r.memo) ?? ""); setTimeout(() => document.getElementById("m-approve")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />}
       <MLabel>{t("Approve a payment", "批准付款")}</MLabel>
       <div id="m-approve" />
       {waiting.length > 0 && <div className="mrows">
-        {waiting.slice(0, 6).map((d) => <MRow key={d.id} onClick={() => { setTo(d.to); setAmount(d.amount); }} className={payee?.toLowerCase() === d.to.toLowerCase() && amount === d.amount ? "sel" : ""}
+        {waiting.slice(0, 6).map((d) => <MRow key={d.id} onClick={() => { setTo(d.to); setAmount(d.amount); setVendor(domainInMemo(d.memo) ?? ""); }} className={payee?.toLowerCase() === d.to.toLowerCase() && amount === d.amount ? "sel" : ""}
           icon={<Glyph name="stop" size={16} color="var(--red)" />} title={d.memo || t("No memo", "无备注")} sub={t(`#${d.id} · to ${short(d.to)}`, `#${d.id} · 付给 ${short(d.to)}`)} value={fmt(d.amount, 2)} valueSub="USD₮0" chev={false} />)}
       </div>}
       <div className="mcard mpay">
@@ -88,7 +93,9 @@ export default function ApproveView() {
         {threshold !== null && amt && Number(amount) <= threshold && <p className="mnote">{t(<>{amount} USD₮0 is under the {threshold} USD₮0 threshold, so Two of Three already lets it through.</>, <>{amount} USD₮0 低于 {threshold} USD₮0 的阈值，Two of Three 本来就会放行。</>)}</p>}
         {unasked && <p className="mnote red" role="note">{UNASKED}</p>}
         {two < 0 && data && <p className="mnote">{t("This wallet has no Two of Three fuse.", "这个钱包没有安装 Two of Three 保险丝。")}</p>}
+        <label className="mfield"><span className="m">{t("Invoice from · optional", "发票来自 · 选填")}</span><input aria-label={t("Vendor's website or email", "供应商网站或邮箱")} value={vendor} onChange={(e) => setVendor(e.target.value)} placeholder={t("kanocotton.com or billing@…", "kanocotton.com 或 billing@…")} spellCheck={false} autoCapitalize="off" /></label>
         <PayeeCheck address={payee} />
+        <InvoiceCheck address={payee} vendor={vendor} />
       </div>
       <MLabel right={<span className={count >= 2 ? "lime" : ""}>{t(`${count} of 2 needed`, `已签 ${count} / 2`)}</span>}>{t("Approvers", "审批人")}</MLabel>
       <div className="mrows">
@@ -101,6 +108,8 @@ export default function ApproveView() {
         : mySeat < 0 ? <p className="mnote">{t(<>Your connected wallet {short(account)} isn&apos;t one of this wallet&apos;s approvers.</>, <>你连接的钱包 {short(account)} 不是这个钱包的审批人。</>)}</p>
         : !payee || !amt ? <p className="mnote">{t("Pick a stopped payment, or enter the payee and amount.", "选择一笔被拦截的付款，或输入收款方和金额。")}</p>
         : <MSticky>{approvedByMe ? <button className="btn" disabled={q.running} onClick={() => act("revokeApproval")}>{t("Revoke my approval", "撤回我的批准")}</button> : <HoldButton disabled={q.running} label={t(`Hold to approve as seat ${mySeat + 1}`, `按住以席位 ${mySeat + 1} 批准`)} doneLabel={t("Sign in your wallet", "请在钱包中签名")} hint={t("Press and hold for a second to approve this exact payment", "按住约一秒，批准这笔付款")} onHold={() => act("approvePayment")} />}</MSticky>}
+      <MLabel>{t("Signing something else?", "要签别的东西？")}</MLabel>
+      <div className="mcard"><p className="mnote">{t("Before you sign an approval, a permit or a contract call anywhere, check who it hands power to.", "在任何地方签授权、许可或合约调用之前，先看看它把权限交给了谁。")}</p><CallCheckTool /></div>
     </div>
   );
 
@@ -132,7 +141,7 @@ export default function ApproveView() {
         </section>
       )}
       {account && <ApproverAlerts account={account} />}
-      {account && <ApprovalInbox account={account} onPick={(r) => { setWallet(r.wallet); setTo(r.to); setAmount(r.amount); setTimeout(() => document.getElementById("approve-one")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />}
+      {account && <ApprovalInbox account={account} onPick={(r) => { setWallet(r.wallet); setTo(r.to); setAmount(r.amount); setVendor(domainInMemo(r.memo) ?? ""); setTimeout(() => document.getElementById("approve-one")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />}
       <h2 className="sr" id="approve-one">{t("Approve a payment", "批准付款")}</h2>
       <section className="wz">
         <div className="wz-main" data-a>
@@ -143,7 +152,7 @@ export default function ApproveView() {
               {waiting.length > 0 && (
                 <div className="tricks" style={{ marginBottom: 20 }}>
                   {waiting.slice(0, 6).map((d) => (
-                    <button key={d.id} className={`trick${payee?.toLowerCase() === d.to.toLowerCase() && amount === d.amount ? " on" : ""}`} onClick={() => { setTo(d.to); setAmount(d.amount); }} data-cursor={t("Load", "载入")}>
+                    <button key={d.id} className={`trick${payee?.toLowerCase() === d.to.toLowerCase() && amount === d.amount ? " on" : ""}`} onClick={() => { setTo(d.to); setAmount(d.amount); setVendor(domainInMemo(d.memo) ?? ""); }} data-cursor={t("Load", "载入")}>
                       <span className="n">#{d.id}</span><span>{fmt(d.amount, 2)} USD₮0 → {short(d.to)} · “{d.memo.slice(0, 48)}”</span><span className="go">{t("Load", "载入")}</span>
                     </button>
                   ))}
@@ -155,11 +164,13 @@ export default function ApproveView() {
                   <div className="field" style={{ flex: 2 }}><label>{t("Pay to", "付给")}</label><input aria-label={t("Pay to", "付给")} value={to} onChange={(e) => setTo(e.target.value)} placeholder="0x…" spellCheck={false} /></div>
                   <div className="field"><label>{t("Amount, USD₮0", "金额，USD₮0")}</label><input aria-label={t("Amount, USD₮0", "金额，USD₮0")} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" /></div>
                 </div>
+                <div className="field"><label>{t("Invoice from (website or email, optional)", "发票来自（网站或邮箱，选填）")}</label><input aria-label={t("Vendor's website or email", "供应商网站或邮箱")} value={vendor} onChange={(e) => setVendor(e.target.value)} placeholder={t("kanocotton.com or billing@kanocotton.com", "kanocotton.com 或 billing@kanocotton.com")} spellCheck={false} /></div>
                 {threshold !== null && amt && Number(amount) <= threshold && <div className="hint2">{t(<>{amount} USD₮0 is under this wallet&apos;s {threshold} USD₮0 threshold, so Two of Three already lets it through.</>, <>{amount} USD₮0 低于这个钱包 {threshold} USD₮0 的阈值，Two of Three 本来就会放行。</>)}</div>}
                 {unasked && <div className="hint2 red" role="note">{UNASKED}</div>}
                 {two < 0 && data && <div className="hint2">{t("This wallet has no Two of Three fuse.", "这个钱包没有安装 Two of Three 保险丝。")}</div>}
               </div>
               <PayeeCheck address={payee} />
+              <InvoiceCheck address={payee} vendor={vendor} />
             </div>
           </div>
         </div>
@@ -184,6 +195,17 @@ export default function ApproveView() {
                 : <HoldButton disabled={q.running} label={t(`Hold to approve as seat ${mySeat + 1}`, `按住以席位 ${mySeat + 1} 批准`)} doneLabel={t("Sign in your wallet", "请在钱包中签名")} hint={t("Press and hold for a second to approve this exact payment", "按住约一秒，批准这笔付款")} onHold={() => act("approvePayment")} />}
               {last && <p className="m mute" style={{ marginTop: 10 }}>{zh ? <>{last.label}：{last.state === "done" ? "完成" : last.state === "error" ? errZh(last.error ?? "") : "请在钱包中签名…"}</> : <>{last.label}: {last.state === "done" ? "done" : last.state === "error" ? last.error : "sign in your wallet…"}</>}{last.hash ? <> · <a className="lime" href={`${OKLINK}/tx/${last.hash}`} target="_blank" rel="noreferrer">tx ↗</a></> : null}</p>}
               {count >= 2 && <div className="done-card"><h4>{t("Cleared.", "已放行。")}</h4><p style={{ color: "var(--soft)", fontSize: 14, lineHeight: 1.5 }}>{t("Two approvers signed this exact payment. When the agent retries it, Two of Three holds, and the other fuses still decide.", "两位审批人已为这笔付款签名。智能体重试时 Two of Three 会通过，其他保险丝照常判定。")}</p></div>}
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="wz ow-signcheck">
+        <div className="wz-main" data-a>
+          <div className="wz-sec">
+            <div>
+              <h3>{t("Signing something else?", "要签别的东西？")}</h3>
+              <p className="lead">{t("Drainers rarely ask for a payment; they ask for an approval. Before you sign an allowance, a permit or a contract call anywhere, paste it here to see who it hands power to and what the web says about them.", "盗币者很少直接要钱，他们要的是授权。在任何地方签额度授权、许可或合约调用之前，把它粘贴到这里，看看它把权限交给了谁，以及网上怎么说。")}</p>
+              <CallCheckTool />
             </div>
           </div>
         </div>

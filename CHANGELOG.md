@@ -4,6 +4,34 @@ Releases of the npm packages in this repo: [`fusebox-sdk`](sdk/), [`fusebox-mcp`
 Dates are when the version reached npm (UTC). The app at [usefusebox.com](https://usefusebox.com) and the contracts
 ship continuously from `main`; their history is in the commit log.
 
+## 0.9.0 (app live Dec 30, 2026; npm release pending)
+
+`fusebox-sdk` 0.9.0, `fusebox-mcp` 0.9.0, and the app at usefusebox.com
+
+- **Spender check, powered by Exa** ([#5](https://github.com/0xdopewilly/fusebox/issues/5)). Drainers rarely ask
+  for a payment; they ask for an approval, and the payee check never sees the spender. `/api/spender-check` decodes
+  a call by its selector (approve, increaseAllowance, setApprovalForAll, Permit2 approve, permit; a Fusebox wallet's
+  `execute` and a timelock's `queue` are unwrapped) or an EIP-712 request (Permit, PermitSingle, PermitBatch,
+  PermitTransferFrom), then checks each address that gets power: the payee check's Exa reading, X Layer's answer to
+  "is it a contract", and risks (`unlimited`, `wallet-spender`, `unknown-contract`, `operator-all`, `not-deployed`).
+  - App: the approve page has "Signing something else?" (paste a spender, a call or a signature request); a queued
+    owner-timelock call that grants an allowance is named as one and its spender checked while it can still be
+    cancelled; payee checks now say when a payee is a contract (approve page, approval inbox, assistant).
+  - Assistant: asked to approve a spender or call a contract, it says it can't sign those, shows the reading, and
+    refuses a flagged one server-side.
+  - SDK `checkSpender`, `checkCall`; MCP `fusebox_spender_check`.
+- **Invoice check, powered by Exa** ([#3](https://github.com/0xdopewilly/fusebox/issues/3)). `/api/invoice-check`
+  searches the vendor's own domain (from a website, an email address or a bare domain) for an invoice's payment
+  address and says `on-site`, `forum-only`, `warned`, `elsewhere`, `absent` or `flagged`, with the pages. A match is
+  never called proof: sites get hacked, and lookalike domains host anything.
+  - App: an "Invoice from" field on the approve page, an automatic check in the approval inbox when a request's memo
+    names a website or email, and a reading on the assistant's payment card when the message names one.
+  - SDK `checkInvoice`; MCP `fusebox_invoice_check`, and `fusebox_pay` takes an optional `vendor`.
+- Same rules as the payee check for both: they warn and never approve, only public identifiers go to Exa (the
+  address, and for invoices the domain), plain rules read the results (no model reads page text), agents get
+  sources only, results are cached 12 hours inside the same `EXA_DAILY_CAP`, and the fuses still decide every
+  payment.
+
 ## 0.8.0 (Dec 24, 2026)
 
 `fusebox-sdk` 0.8.0, `fusebox-mcp` 0.8.0

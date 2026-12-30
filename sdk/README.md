@@ -8,6 +8,13 @@ taped out on [TapeOut](https://tapeout.net) and evaluated on X Layer in the same
 npm install fusebox-sdk viem
 ```
 
+**New in 0.9.0**
+- **Spender check:** `checkSpender(address, { role })` and `checkCall({ target, data })` / `checkCall({ typedData })`
+  look at whoever an allowance, approval for all, permit or contract call would hand power to: the web reading
+  (Exa), whether it's a contract on X Layer, and risks like an unlimited allowance. Advisory, sources only.
+- **Invoice check:** `checkInvoice(address, vendor)` says whether an invoice's payment address appears on the
+  vendor's own website (Exa, that domain only): `on-site` is a match, never proof.
+
 **New in 0.8.0**
 - **Payee web check:** `checkPayee(address)` asks what the open web says about a payee before your agent pays it
   (Exa search, read with plain string matching): `flagged`, `caution`, `named`, `seen` or `unknown`, with sources.

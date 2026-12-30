@@ -198,6 +198,30 @@ Built so it can't weaken a fuse:
 
 `GET /api/payee-check?address=0x…` (add `&brief=1` for agents; `?stored=0x…,0x…` returns kept readings without a new search). Docs: [Payee web check](https://usefusebox.com/docs#payee-check).
 
+## Spender check: who an approval hands power to
+
+Drainers rarely ask for a payment; they ask for an approval. An unlimited allowance or a signed permit lets someone take the tokens later, and the payee check never sees that address, because nothing is paid to it. So Fusebox reads the call or the signature request, finds who gets the power, and checks them: the same Exa search as the payee check, plus X Layer's answer to "is it a contract", plus what the call itself asks for.
+
+- **Reads calls by selector**: `approve`, `increaseAllowance`, `setApprovalForAll`, Permit2 `approve`, `permit`, and unwraps a Fusebox wallet's `execute` and an owner timelock's `queue`. **Reads EIP-712 requests**: `Permit`, `PermitSingle`, `PermitBatch`, `PermitTransferFrom`. Any other call checks the contract it calls; a revoke needs no check.
+- **Adds risks to the web reading**: an unlimited allowance, a plain wallet as spender, a contract no page mentions, approval for all, a call to an address with no code.
+- **Shows where people sign**: "Signing something else?" on the approve page (paste a spender, a call or a signature request); a queued timelock call that grants an allowance is named as one and its spender checked while it can still be cancelled; the payee check says when a payee is a contract. The assistant won't sign allowances, shows the reading when asked, and refuses a flagged spender on the server.
+- **Agents**: `fusebox_spender_check` (MCP), `checkSpender` and `checkCall` (SDK), `GET/POST /api/spender-check`. Tests: [`web/test/callIntent.test.ts`](web/test/callIntent.test.ts), [`web/test/spenderSignals.test.ts`](web/test/spenderSignals.test.ts). Docs: [Spender check](https://usefusebox.com/docs#spender-check).
+
+## Invoice check: is the address on the vendor's own site?
+
+A real-looking invoice with the address swapped is the classic invoice scam, and no fuse can see it. The invoice check takes the vendor's website or email from the invoice and searches that domain, and only that domain, for the payment address with Exa.
+
+| Status | When |
+|---|---|
+| **On-site** | the address is on a page of the vendor's domain: a match, never proof (sites get hacked; lookalike domains host anything) |
+| **Forum-only** / **Warned** | only in forum or mailing-list posts there / there, but next to scam words |
+| **Elsewhere** / **Absent** | not on the vendor's site, though other pages mention it / nowhere the search can find |
+| **Flagged** (red) | the payee check flags the address, whatever the site says |
+
+It shows as an "Invoice from" field on the approve page, automatically in the approval inbox when a request's memo names a website or email, and on the assistant's payment card. Agents: `fusebox_invoice_check`, `fusebox_pay` with `vendor`, `checkInvoice`, `GET /api/invoice-check?address=0x…&vendor=…`. Tested on real Exa searches of torproject.org ([`web/test/invoiceSignals.test.ts`](web/test/invoiceSignals.test.ts)). Docs: [Invoice check](https://usefusebox.com/docs#invoice-check).
+
+Both follow the payee check's rules: they warn and never approve, only public identifiers go to Exa (the address, and for invoices the domain), plain string matching reads the results, agents get sources only, and the fuses still decide every payment.
+
 ## Everyday jobs: 11 templates, each running on mainnet
 
 Wallet setup starts from a template, and each template links to a team wallet on X Layer mainnet that runs exactly that line of fuses (at test size: 0.001 USD₮0 steps).
@@ -354,8 +378,8 @@ const g = await agent.pay("0x69dB89385E8a69278a49335C432d0c70ec86A6C4", "12.5", 
 
 | Package | What it gives an agent |
 |---|---|
-| [`fusebox-mcp`](https://www.npmjs.com/package/fusebox-mcp) (in the [official MCP Registry](https://registry.modelcontextprotocol.io)) | `fusebox_check`, `fusebox_pay`, `fusebox_status`, `fusebox_preflight`, `fusebox_rules`, `fusebox_setup_link`, `fusebox_fetch` (x402), `fusebox_payee_check` (what the web says about a payee) |
-| [`fusebox-sdk`](sdk) | check, pay (checked first), **gasless pay** (sign, and the relay sends it), pay per call (x402), approve, freeze, watch and history, ready-made rules by name, **pre-flight**: run any payment through TapeOut circuits before signing it from *any* wallet, and **`checkPayee`**: what the web says about a payee |
+| [`fusebox-mcp`](https://www.npmjs.com/package/fusebox-mcp) (in the [official MCP Registry](https://registry.modelcontextprotocol.io)) | `fusebox_check`, `fusebox_pay`, `fusebox_status`, `fusebox_preflight`, `fusebox_rules`, `fusebox_setup_link`, `fusebox_fetch` (x402), `fusebox_payee_check`, `fusebox_spender_check` and `fusebox_invoice_check` (what the web says about a payee, a spender, an invoice) |
+| [`fusebox-sdk`](sdk) | check, pay (checked first), **gasless pay** (sign, and the relay sends it), pay per call (x402), approve, freeze, watch and history, ready-made rules by name, **pre-flight**: run any payment through TapeOut circuits before signing it from *any* wallet, and **`checkPayee`**, **`checkSpender`** / **`checkCall`**, **`checkInvoice`**: what the web says about a payee, a spender, an invoice |
 | [`fusebox-tools`](tools) | the same tools for the Vercel AI SDK, LangChain and ElizaOS |
 
 **Gasless relay, any language:** `GET /api/relay?signer=0x…` returns the EIP-712 domain, the types and the signer's next nonce; `POST /api/relay` submits a signed payment or freeze and returns the transaction and the verdict. Gasless in the SDK (`{ gasless: true }`, `signPayment`) and in `fusebox-mcp` (`FUSEBOX_GASLESS`) since version 0.7.0, on npm.
@@ -437,6 +461,8 @@ Atlas and its twin are public demo wallets with small balances.
 | Circuits | `cd circuits && npm test` | 36 tests: TAP-02's official vectors, every input of every fuse (all 2^24 for Daily Cap, all 2^19 for Two of Three, all 2^33 for Payee Guard by BDD), the latches, the rival designs |
 | Contracts | `cd contracts && forge test` | 132 tests, including 12 invariants over 256 runs of 256 random calls from every role, 13 for the owner timelock and 20 for the gasless relay |
 | X Layer fork | `forge test --match-path test/fork/... --fork-url https://rpc.xlayer.tech` | the live TapeOut processor, the registries and the TapeSend hub (10 tests for FuseboxHerald alone), and the relay on live wallets: a relayed verdict must equal the wallet's own `check()` |
+| Web checks | `cd web && npm test` | 35 tests on real Exa results: the payee reading, the saved-payee watch, call and permit decoding (approve, Permit2, execute and queue unwrapped), the spender wording, and the invoice check on torproject.org |
+| Agent web checks | `node mcp/test/payee.mjs`, `node mcp/test/spender.mjs` | the SDK and a real MCP client against the live app: drainer flagged as payee, spender and permit; Tor's address found on its own domain |
 | Mutation check | `python3 contracts/test/invariant/mutation.py` | 14 realistic bugs planted one at a time; every one is caught |
 | End to end (fork) | driven by a test wallet | 19 desktop and 11 phone flows, 35 owner-console flows, 17 rival-fuse flows, 17 Fuse Studio flows, 11 approver flows, 24 simulator-vs-wallet payments |
 

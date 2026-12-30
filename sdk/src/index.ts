@@ -216,6 +216,100 @@ export async function checkPayee(address: Address | string, opts: { api?: string
   return j;
 }
 
+/** What a call, a signature or an address would hand over, and what the web says about whoever gets it: see checkSpender. */
+export type SpenderRole = "spender" | "operator" | "contract";
+export type SpenderRisk = "unlimited" | "wallet-spender" | "unknown-contract" | "operator-all" | "not-deployed";
+export interface SpenderWebCheck {
+  address: Address;
+  role: SpenderRole | "recipient";
+  /** flagged / caution / named / seen / unknown, as for a payee; unavailable: the web check couldn't run */
+  status: PayeeWebStatus;
+  /** what the chain and the call add: an unlimited allowance, a plain wallet as spender, a contract nobody writes about… */
+  risks: SpenderRisk[];
+  /** code at the address on X Layer; null when the chain couldn't be read */
+  contract: boolean | null;
+  headline: string;
+  lead: string;
+  reason?: string;
+  token?: Address;
+  amount?: string;
+  unlimited?: boolean;
+  /** the payee web check's reading of the same address (sources only, no page text) */
+  web: PayeeWebCheck;
+  by: "Exa";
+}
+export interface CallWebCheck {
+  /** the decoded call: kind (allowance, operator, permit, transfer, call, none), function, target, and who gets what */
+  call: { kind: "allowance" | "operator" | "permit" | "transfer" | "call" | "none"; fn?: string; target?: Address; en: string; via?: "execute" | "queue"; subjects: { role: SpenderRole | "recipient"; address: Address; token?: Address; amount?: string; unlimited?: boolean; revoke?: boolean }[] };
+  checks: SpenderWebCheck[];
+  /** the worst of the checks, or "nothing-to-check" (a revoke, a plain transfer) */
+  status: PayeeWebStatus | "nothing-to-check";
+  headline: string;
+}
+
+const API = (opts: { api?: string }) => (opts.api ?? "https://usefusebox.com").replace(/\/$/, "");
+async function getJson<T>(url: string, init: RequestInit | undefined, what: string): Promise<T> {
+  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(25_000) });
+  const j = (await r.json().catch(() => ({}))) as T & { error?: string };
+  if (!r.ok) throw new FuseboxError(j.error ?? `${what} unavailable (${r.status}).`);
+  return j;
+}
+
+/**
+ * Before an agent (or anyone) grants an allowance, an approval for all or a contract call, ask what the open web says
+ * about the address that would get the power (Exa, through Fusebox) and whether it's a contract on X Layer. Only the
+ * address is sent to Exa. Advisory: it never approves anything and no fuse reads it. Treat "flagged" as a stop.
+ */
+export async function checkSpender(address: Address | string, opts: { api?: string; role?: SpenderRole } = {}): Promise<SpenderWebCheck> {
+  if (!isAddress(String(address), { strict: false })) throw new FuseboxError("checkSpender needs an EVM address (0x…).");
+  return getJson(`${API(opts)}/api/spender-check?address=${getAddress(String(address).toLowerCase())}&role=${opts.role ?? "spender"}&brief=1`, undefined, "Spender check");
+}
+
+/**
+ * Decode a call (target + calldata) or an EIP-712 signature request (Permit, PermitSingle, PermitBatch…) and check
+ * every address it would hand power to. Unwraps a Fusebox wallet's execute and a timelock's queue.
+ */
+export async function checkCall(input: { target: Address | string; data?: Hex | string } | { typedData: unknown }, opts: { api?: string } = {}): Promise<CallWebCheck> {
+  if (!("typedData" in input) && !isAddress(String(input.target), { strict: false })) throw new FuseboxError("checkCall needs the target contract's address (0x…).");
+  return getJson(`${API(opts)}/api/spender-check?brief=1`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) }, "Spender check");
+}
+
+/** Does an invoice's payment address appear on the vendor's own website? See checkInvoice. */
+export type InvoiceStatus = "on-site" | "forum-only" | "warned" | "elsewhere" | "absent" | "not-on-site" | "flagged" | "unavailable";
+export interface InvoiceWebCheck {
+  address: Address;
+  /** the vendor's domain, read from the website, email or domain you passed */
+  domain: string;
+  /** on-site: on a page of the vendor's domain (a match, not proof). forum-only: only in forum or mailing-list posts
+   *  there. warned: there, but next to scam words. elsewhere: not there, other pages mention it. absent: nowhere the
+   *  search can find. not-on-site: not there (the wider web check couldn't run). flagged: the payee web check flags
+   *  it. unavailable: the site search couldn't run. */
+  status: InvoiceStatus;
+  /** anyone can publish on the domain (github.com, medium.com…), so a match there says little */
+  shared: boolean;
+  /** the vendor's pages that show the address: URL, host, forum or not, scam words next to it (no page text) */
+  pages: { url: string; host: string; forum: boolean; words: string[]; date?: string }[];
+  /** pages off the vendor's domain that mention it */
+  elsewhere: { url: string; domain: string; source: string; kind: string; report: boolean; words: string[] }[];
+  web: PayeeWebStatus;
+  headline: string;
+  payee: PayeeWebCheck;
+  checkedAt: number;
+  by: "Exa";
+}
+
+/**
+ * Before paying an invoice, check that its payment address appears on the vendor's own website: Fusebox searches
+ * that domain only, with Exa. `vendor` is the vendor's website, email address or domain. Only the address and the
+ * domain are sent. Found on the site is a match, never proof (sites get hacked); not found isn't proof of a scam
+ * (many vendors never publish one). Advisory: it never approves a payment and no fuse reads it.
+ */
+export async function checkInvoice(address: Address | string, vendor: string, opts: { api?: string } = {}): Promise<InvoiceWebCheck> {
+  if (!isAddress(String(address), { strict: false })) throw new FuseboxError("checkInvoice needs the invoice's payment address (0x…).");
+  if (!String(vendor ?? "").trim()) throw new FuseboxError("checkInvoice needs the vendor's website, email or domain.");
+  return getJson(`${API(opts)}/api/invoice-check?address=${getAddress(String(address).toLowerCase())}&vendor=${encodeURIComponent(String(vendor).trim())}&brief=1`, undefined, "Invoice check");
+}
+
 export interface FuseboxOptions {
   /** the Fusebox wallet (default: Atlas, the public demo wallet) */
   wallet?: Address;

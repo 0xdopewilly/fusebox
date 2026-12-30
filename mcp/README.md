@@ -13,11 +13,22 @@ MCP tools for an AI agent that pays through a [Fusebox](https://usefusebox.com) 
 | `fusebox_rules` | Lists Fuse Studio's 13 ready-made rules: who each is for, whether it's already a live fuse a wallet can install, and a Studio link to build it. |
 | `fusebox_setup_link` | Turns ready-made rule names and limits into a link that opens Fusebox's wallet setup with those fuses on and filled in. The owner connects and signs; nothing is sent from the server. |
 | `fusebox_fetch` | Fetches a URL. If it asks for payment over x402 (a `fusebox` offer on X Layer), the price is paid through the fuses only if they all allow it, then the response comes back. `max_price` caps what it pays (0.10 USDT0 when not set; `FUSEBOX_MAX_PRICE` changes the default), it only fetches public hosts (`FUSEBOX_ALLOW_PRIVATE_URLS=1` for local tests), and the proof it sends back is signed by the agent key so nobody else can redeem the payment; `dry_run` only reports the price and the fuses' answer. |
+| `fusebox_spender_check` | Before an allowance, an approval for all, a permit or a contract call: who would get the power, and what the web (Exa) and X Layer say about them. Pass an `address` (with `role` spender, operator or contract), a call's `target` + `data` (approve, increaseAllowance, setApprovalForAll, Permit2 approve and permit are decoded; a Fusebox wallet's `execute` or a timelock's `queue` is unwrapped), or an EIP-712 `typed_data` request. Adds risks: an unlimited allowance, a plain wallet as spender, a contract no page mentions. Advisory, sources only. |
+| `fusebox_invoice_check` | Is an invoice's payment address on the vendor's own website? Searches that domain only, with Exa: `on-site` (a match, never proof), `forum-only`, `warned`, `elsewhere`, `absent`, `flagged`, with the pages. Only the address and the domain are sent. Advisory, sources only. |
 | `fusebox_payee_check` | What the open web says about a payee address, searched with Exa: `flagged` (an explorer or intel label with scam words, an explorer phishing warning, a sanctions list), `caution`, `named`, `seen` or `unknown`, with sources but no page text. Advisory: it never approves a payment and no fuse reads it. Only the address is sent. |
 
 Every tool explains all five kinds of fuse (the five sockets), whichever of the nine listed designs a wallet runs on them, including the **Repeat Guard** on v2 wallets (the same invoice sent twice is paid once).
 
 After each payment, `fusebox_pay` tells Fusebox the transaction hash, so anyone following the wallet on Telegram ([@FuseboxAlertsBot](https://t.me/FuseboxAlertsBot)) gets a message: paid, or stopped and why.
+
+**New in 0.9.0**
+- **Spender check:** `fusebox_spender_check` looks at the address an allowance, approval for all, permit or contract
+  call would hand power to, before anyone signs. Drainers rarely ask for a payment; they ask for an approval, and a
+  payee check never sees the spender. Calls and EIP-712 requests are decoded by selector; risks such as an
+  unlimited allowance or a plain wallet as spender are added to the web reading.
+- **Invoice check:** `fusebox_invoice_check` searches the vendor's own domain for an invoice's payment address, the
+  classic swapped-address scam the fuses can't see. `fusebox_pay` takes an optional `vendor` and reports the same
+  reading with the payment (it warns; it doesn't refuse on its own).
 
 **New in 0.8.0**
 - **Payee web check:** `fusebox_payee_check` asks what the open web says about a payee before your agent pays it
