@@ -10,7 +10,7 @@ import type { Finding, SourceKind } from "@/lib/payeeSignals";
  * a payee. Only the address is sent (a stopped payment is already public on X Layer; a saved payee is about to be).
  * It warns in red or amber and never in lime: a web check can't say an address is safe, and no fuse reads it.
  */
-const KIND: Record<SourceKind, [string, string]> = {
+export const KIND: Record<SourceKind, [string, string]> = {
   explorer: ["Explorer", "浏览器"], intel: ["Intel", "情报"], sanctions: ["Sanctions", "制裁"],
   community: ["Scam report", "诈骗举报"], research: ["Security research", "安全研究"], page: ["Web page", "网页"],
 };
@@ -28,9 +28,9 @@ function sayZh(c: Check): string {
   return "网上没有页面提到这个地址。新地址通常如此，新的诈骗地址也一样。";
 }
 
-const ago = (t: number, zh: boolean) => { const s = Math.max(0, (Date.now() - t) / 1000); return zh ? (s < 90 ? "刚刚" : s < 5400 ? `${Math.round(s / 60)} 分钟前` : `${Math.round(s / 3600)} 小时前`) : s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
+export const ago = (t: number, zh: boolean) => { const s = Math.max(0, (Date.now() - t) / 1000); return zh ? (s < 90 ? "刚刚" : s < 5400 ? `${Math.round(s / 60)} 分钟前` : `${Math.round(s / 3600)} 小时前`) : s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
 
-function Source({ f }: { f: Finding }) {
+export function Source({ f }: { f: Finding }) {
   const { t, zh } = useLang();
   return (
     <li>
@@ -49,7 +49,7 @@ export default function PayeeCheck({ address, compact = false, auto = true }: { 
   const valid = !!address && isAddress(address.trim(), { strict: false });
   const a = valid ? address!.trim().toLowerCase() : "";
   const [on, setOn] = useState(auto);
-  const [c, setC] = useState<Check | null>(null);
+  const [c, setC] = useState<(Check & { contract?: boolean | null }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(!compact);
   useEffect(() => { setOn(auto); }, [auto, a]);
@@ -85,6 +85,9 @@ export default function PayeeCheck({ address, compact = false, auto = true }: { 
     <div className={`pc pc-${c.status}${compact ? " pc-compact" : ""}`} role={c.status === "flagged" ? "alert" : "status"}>
       <div className="pc-head"><b>{title}</b><span className="m mute">{t("Web check", "网络核查")} · <a href="https://exa.ai" target="_blank" rel="noreferrer">Exa</a></span></div>
       <p className="pc-say">{say}</p>
+      {c.contract === true && <ul className="pc-risk"><li>{t(
+        c.available && c.status === "unknown" ? "This payee is a contract on X Layer, and no web page mentions it. Money sent to a contract does whatever its code says, and drainers deploy fresh contracts for each campaign." : "This payee is a contract on X Layer, not a person's wallet. Money sent to a contract does whatever its code says: check it's the contract you meant to pay.",
+        c.available && c.status === "unknown" ? "这个收款方是 X Layer 上的合约，网上没有任何页面提到它。转给合约的钱会按它的代码处理，而盗币者每次行动都会部署新合约。" : "这个收款方是 X Layer 上的合约，不是个人钱包。转给合约的钱会按它的代码处理：请确认这就是你要付款的合约。")}</li></ul>}
       {sources.length > 0 && (compact && !open
         ? <button type="button" className="pc-more m" onClick={() => setOpen(true)}>{t(`Show ${sources.length} source${sources.length > 1 ? "s" : ""}`, `显示 ${sources.length} 个来源`)}</button>
         : <ul className="pc-src">{sources.map((f) => <Source key={f.url} f={f} />)}</ul>)}

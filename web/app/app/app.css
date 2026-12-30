@@ -1836,3 +1836,18 @@ html.sp-on, html.sp-on body { overflow: hidden; }
 .mv-x:hover { color: var(--ink); }
 .mv-inline { margin: 0 0 14px; padding: 12px 14px; }
 .mv-inline p { flex-basis: 220px; font-size: 13px; }
+
+/* spender and invoice checks (same card as the payee check: red and amber warn, never lime) */
+.pc-risk { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.pc-risk li { position: relative; padding-left: 14px; font-size: 12.5px; line-height: 1.45; color: var(--soft); }
+.pc-risk li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 6px; height: 6px; background: #ffb340; }
+.pc-flagged .pc-risk li::before { background: var(--red); }
+.pc-call { margin: 0; font: 500 11px/1.45 var(--mono); color: var(--mute); overflow-wrap: anywhere; }
+.pc-src .pc-host { color: var(--ink); }
+.pc-src .pc-date { margin-left: 8px; color: var(--dim); font: 500 9.5px/1 var(--mono); }
+.pc-warned { border-color: rgba(255, 179, 64, 0.45); } .pc-warned::before { background: #ffb340; } .pc-warned .pc-head b { color: #ffb340; }
+.pc-tool { display: grid; gap: 10px; }
+.pc-tool textarea { width: 100%; min-height: 84px; resize: vertical; padding: 10px 12px; border: 1px solid var(--hair2); background: var(--panel); color: var(--ink); font: 500 12px/1.45 var(--mono); }
+.pc-tool .pc-modes { display: flex; gap: 6px; flex-wrap: wrap; }
+.pc-tool .pc-modes button { padding: 6px 10px; border: 1px solid var(--hair2); background: none; color: var(--mute); font: 500 11px/1 var(--mono); cursor: pointer; }
+.pc-tool .pc-modes button.on { color: var(--ink); border-color: var(--ink); }

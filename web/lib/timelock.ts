@@ -2,6 +2,7 @@ import { decodeFunctionData, formatUnits, type Address, type Hex } from "viem";
 import { fuseboxTimelockAbi, fuseboxWalletAbi } from "./abi";
 import { erc20Abi } from "./erc20";
 import { describe } from "./sockets";
+import { readCall } from "./callIntent";
 
 /**
  * Owner Timelock: a FuseboxTimelock that owns a wallet. Tightening (freeze, pause, switch an agent off, drop a payee)
@@ -78,6 +79,14 @@ export function describeOp(op: { target: Address; data: Hex; value?: string }, w
               const t = decodeFunctionData({ abi: erc20Abi, data: inner });
               if (t.functionName === "transfer") { const [to, amt] = t.args as [Address, bigint]; return { en: `Move ${usd(amt)} out to ${sh(to)}`, zh: `转出 ${usd(amt)} 到 ${sh(to)}`, loosens: true }; }
             } catch { /* not a transfer */ }
+          }
+          const it = readCall(target, inner);
+          if (it.kind === "allowance" || it.kind === "operator" || it.kind === "permit") {
+            const sub = it.subjects[0], tok = same(sub.token, usdt0) ? "USD₮0" : `token ${sh(sub.token ?? target)}`;
+            if (it.kind === "operator") return sub.revoke ? { en: `Take away ${sh(sub.address)}'s control of collection ${sh(target)}`, zh: `收回 ${sh(sub.address)} 对合集 ${sh(target)} 的控制权`, loosens: false } : { en: `Let ${sh(sub.address)} move every item in collection ${sh(target)}`, zh: `允许 ${sh(sub.address)} 转移合集 ${sh(target)} 的所有物品`, loosens: true };
+            if (sub.revoke) return { en: `Take away ${sh(sub.address)}'s allowance on ${tok}`, zh: `收回 ${sh(sub.address)} 对 ${tok} 的额度`, loosens: false };
+            const amt = sub.unlimited ? null : same(sub.token, usdt0) ? usd(BigInt(sub.amount ?? "0")) : `${sub.amount} base units of ${tok}`;
+            return { en: amt ? `Let ${sh(sub.address)} spend up to ${amt}` : `Let ${sh(sub.address)} spend unlimited ${tok}`, zh: amt ? `允许 ${sh(sub.address)} 动用最多 ${amt}` : `允许 ${sh(sub.address)} 无限额度动用 ${tok}`, loosens: true };
           }
           return { en: `Call ${sh(target)}${value ? ` with ${formatUnits(value, 18)} OKB` : ""}`, zh: `调用 ${sh(target)}${value ? `，附带 ${formatUnits(value, 18)} OKB` : ""}`, loosens: true };
         }

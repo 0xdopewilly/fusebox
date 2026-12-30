@@ -1,6 +1,7 @@
-import { isAddress } from "viem";
+import { getAddress, isAddress } from "viem";
 import { ipKey } from "@/lib/clientIp";
 import { brief, checkPayee, storedReading } from "@/lib/payeeCheck";
+import { isContract } from "@/lib/spenderCheck";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
@@ -36,8 +37,9 @@ export async function GET(req: Request) {
   }, { headers: CORS });
   if (!isAddress(a, { strict: false })) return Response.json({ error: "Pass ?address=0x… (an EVM address)." }, { status: 400, headers: CORS });
   if (!allow(ipKey(req))) return Response.json({ error: "Twenty checks a minute is the limit. Try again shortly." }, { status: 429, headers: CORS });
-  const c = await checkPayee(a);
-  return Response.json(sp.get("brief") === "1" ? brief(c) : c, { headers: { ...CORS, "cache-control": "no-store" } });
+  // is the payee a contract on X Layer? Paying one runs its code (the spender check's chain read, cached an hour)
+  const [c, contract] = await Promise.all([checkPayee(a), isContract(getAddress(a.toLowerCase()))]);
+  return Response.json({ ...(sp.get("brief") === "1" ? brief(c) : c), contract }, { headers: { ...CORS, "cache-control": "no-store" } });
 }
 
 export const OPTIONS = () => new Response(null, { status: 204, headers: CORS });

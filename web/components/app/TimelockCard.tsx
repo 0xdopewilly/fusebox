@@ -10,9 +10,15 @@ import { useLang } from "@/lib/i18n";
 import { errZh } from "@/lib/errZh";
 import { txError } from "@/lib/txError";
 import { useWallet } from "./WalletProvider";
+import SpenderCheck from "./SpenderCheck";
+import { readCall, toCheck } from "@/lib/callIntent";
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+/** The addresses a queued wallet call would hand power to: only calls the wallet makes through execute count. */
+function powerTo(o: TimelockOp) {
+  try { const it = readCall(o.target, o.data); return it.via === "execute" && it.kind !== "transfer" && it.kind !== "none" ? toCheck(it).slice(0, 2) : []; } catch { return []; }
+}
 
 /**
  * A wallet owned by a Fusebox owner timelock, in public: who holds it, how long changes wait, and every change queued,
@@ -75,6 +81,8 @@ export default function TimelockCard({ data }: { data: Atlas }) {
             <div>
               <h3>{zh ? d.zh : d.en}</h3>
               <div className="oc-say m">#{o.id} · {when(o)}{live ? ` · ${new Date(o.eta * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC` : ""}</div>
+              {/* a waiting call that hands power to another address (an allowance, an operator, a contract): what the web says about it, while it can still be cancelled */}
+              {live && powerTo(o).map((sub) => <SpenderCheck key={sub.address} compact address={sub.address} role={sub.role} />)}
             </div>
             <div className="oc-act">
               {live && isOwner && now >= o.eta && <button className="btn lime" disabled={busy} onClick={() => act(t("Run the change", "执行变更"), () => write({ ...T, functionName: "execute", args: [BigInt(o.id)] }))}>{t("Run it", "执行")}</button>}
