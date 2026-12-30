@@ -4,7 +4,7 @@ Releases of the npm packages in this repo: [`fusebox-sdk`](sdk/), [`fusebox-mcp`
 Dates are when the version reached npm (UTC). The app at [usefusebox.com](https://usefusebox.com) and the contracts
 ship continuously from `main`; their history is in the commit log.
 
-## 0.9.0 (app live Dec 30, 2026; npm release pending)
+## 0.9.0 (Dec 30, 2026)
 
 `fusebox-sdk` 0.9.0, `fusebox-mcp` 0.9.0, and the app at usefusebox.com
 
